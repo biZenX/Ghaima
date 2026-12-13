@@ -55,27 +55,36 @@ def svg_for(shapes, style):
             )
         return f"url(#{gid})"
 
-    def solid(d, colour=None):
-        body.append(f'<path d="{d}" fill="{css(colour or g.GLASS["body"])}"/>')
-
-    def behind(d, colour):
-        body.append(f'<path d="{d}" fill="{css(colour)}"/>')
+    def glass(d, top=None, bottom=None):
+        """The same four layers the drawable gets: gradient body, sheen, lit rim, deep edge."""
+        top = top or g.GLASS["body_top"]
+        bottom = bottom or g.GLASS["body_bottom"]
+        fill = gradient("linear", [(0, top), (1, bottom)], (10, 2, 14, 22))
+        sheen = gradient("radial", [(0, "#5CFFFFFF"), (1, "#00FFFFFF")], (9, 4, 13))
+        body.append(
+            f'<path d="{d}" fill="{fill}"/>'
+            f'<path d="{d}" fill="{sheen}"/>'
+            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_light"])}" stroke-width="1.5" '
+            f'stroke-linejoin="round" stroke-opacity="0.85"/>'
+            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_deep"])}" stroke-width="0.9" '
+            f'stroke-linejoin="round" stroke-opacity="0.35"/>'
+        )
 
     ordered = sorted(shapes, key=lambda sh: g.GLASS_ORDER.get(sh[1], 1)) if style == "glass" else shapes
     for d, role in ordered:
         if style == "glass":
             if role == "sun_body":
-                solid(d, g.GLASS["sun"])
+                glass(d, g.GLASS["sun_top"], g.GLASS["sun_bottom"])
             elif role in g.BODY_ROLES:
                 sx, tx, ty = g.CLOUD_GROUPS.get(role, (1.0, 0.0, 0.0))
                 inner = len(body)
-                solid(d)
+                glass(d)
                 if (sx, tx, ty) != (1.0, 0.0, 0.0):
                     moved = body[inner:]
                     del body[inner:]
                     body.append(f'<g transform="translate({tx},{ty}) scale({sx})">{"".join(moved)}</g>')
             elif role in g.COLOUR_ROLES:
-                behind(d, g.GLASS[role])
+                glass(d, g.GLASS.get(role + "_top"), g.GLASS.get(role + "_bottom"))
             elif role == "ink":
                 body.append(f'<path d="{d}" fill="{css(g.GLASS["line"])}"/>')
             elif role == "line":

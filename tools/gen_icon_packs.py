@@ -20,12 +20,22 @@ CLOUD = (
 
 # The cool pack. Every value is fully opaque: a translucent glyph picks up whatever is behind
 # it, which is what made the old frosted set look like a smudge at strip size.
+# Liquid glass, drawn so it survives at 24dp: the body is a saturated colour with a vertical
+# gradient rather than a neutral frost, because a neutral translucent body disappears on a light
+# card and turns to mush on a dark one. A bright rim hugs the top contour, a deep edge closes the
+# bottom, and one broad sheen sits over the upper third. No grain: at 24dp it is noise.
 GLASS = {
-    "body": "#C9D5E9",
-    "sun": "#FFD166",
-    "drop": "#7FB4F5",
-    "bolt": "#FFCB5C",
-    "line": "#93A6C4",
+    "body_top": "#CFE3F7",
+    "body_bottom": "#8FAFCF",
+    "rim_light": "#EAF4FF",
+    "rim_deep": "#1F3A57",
+    "sun_top": "#FFE7A8",
+    "sun_bottom": "#F2A63F",
+    "drop_top": "#B7DCFF",
+    "drop_bottom": "#4E8FE0",
+    "bolt_top": "#FFE7A0",
+    "bolt_bottom": "#EF9F32",
+    "line": "#A8BFD8",
 }
 CLAY = {
     "body": "#DCD3F0",
@@ -44,9 +54,39 @@ BODY_ROLES = {
 COLOUR_ROLES = ("sun", "drop", "bolt")
 
 
-def solid_body_xml(d, indent="  "):
-    """One flat, opaque silhouette. No gradient, no rim, no grain."""
-    return f'{indent}<path android:pathData="{d}" android:fillColor="{GLASS["body"]}"/>'
+def _gradient(kind, stops, indent, **geo):
+    """A vector gradient fill, written the way a drawable expects it."""
+    coords = " ".join(f'android:{k}="{v}"' for k, v in geo.items())
+    items = "".join(
+        f'\n{indent}      <item android:offset="{o}" android:color="{c}"/>' for o, c in stops
+    )
+    return (
+        f'{indent}<aapt:attr name="android:fillColor">\n'
+        f'{indent}  <gradient android:type="{kind}" {coords}>{items}\n'
+        f'{indent}  </gradient>\n'
+        f'{indent}</aapt:attr>'
+    )
+
+
+def solid_body_xml(d, indent="  ", top=None, bottom=None):
+    """A glass body: vertical gradient, a lit rim along the top, a deep edge, one broad sheen."""
+    top = top or GLASS["body_top"]
+    bottom = bottom or GLASS["body_bottom"]
+    return "\n".join(
+        [
+            f'{indent}<path android:pathData="{d}">\n'
+            + _gradient("linear", [(0, top), (1, bottom)], indent + "  ", startX="10", startY="2", endX="14", endY="22")
+            + f'\n{indent}</path>',
+            f'{indent}<path android:pathData="{d}">\n'
+            + _gradient("radial", [(0, "#5CFFFFFF"), (1, "#00FFFFFF")], indent + "  ",
+                        centerX="9", centerY="4", gradientRadius="13")
+            + f'\n{indent}</path>',
+            f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim_light"]}" '
+            f'android:strokeWidth="1.5" android:strokeLineJoin="round" android:strokeAlpha="0.85"/>',
+            f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim_deep"]}" '
+            f'android:strokeWidth="0.9" android:strokeLineJoin="round" android:strokeAlpha="0.35"/>',
+        ]
+    )
 
 
 def solid_colour_xml(d, colour, indent="  "):
@@ -254,8 +294,9 @@ def body_path(d, palette, style, indent="    ", warm=False):
 
 def shape_xml(d, role, palette, style):
     if role == "sun_body":
-        colour = GLASS["sun"] if style == "glass" else CLAY["sun"]
-        return f'  <path android:pathData="{d}" android:fillColor="{colour}"/>' 
+        if style == "glass":
+            return solid_body_xml(d, "  ", GLASS["sun_top"], GLASS["sun_bottom"])
+        return f'  <path android:pathData="{d}" android:fillColor="{CLAY["sun"]}"/>' 
     if role in ("cloud", "cloud_up", "cloud_small", "cloud_low"):
         sx, tx, ty = CLOUD_GROUPS[role]
         inner = body_path(d, palette, style, "      ")
@@ -288,13 +329,13 @@ def shape_xml(d, role, palette, style):
     if role == "ink":
         color = GLASS["line"] if style == "glass" else CLAY["line"]
         return f'  <path android:pathData="{d}" android:fillColor="{color}"/>'
-    color = {
-        "sun": palette["sun"],
-        "drop": palette["drop"],
-        "bolt": palette["bolt"],
-    }[role]
     if style == "glass":
-        return solid_colour_xml(d, color)
+        return solid_colour_xml(d, role)
+    color = {
+        "sun": CLAY["sun"],
+        "drop": CLAY["drop"],
+        "bolt": CLAY["bolt"],
+    }[role]
     return f'  <path android:pathData="{d}" android:fillColor="{color}"/>'
 
 
@@ -310,6 +351,7 @@ def render(shapes, palette, style):
     parts = [shape_xml(d, role, palette, style) for d, role in ordered]
     return (
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    xmlns:aapt="http://schemas.android.com/aapt"\n'
 
         '    android:width="24dp"\n'
         '    android:height="24dp"\n'
