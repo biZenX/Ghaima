@@ -133,6 +133,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -199,6 +200,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import dev.bizenx.ghaima.weather.effects.WeatherEffectLayer
 import java.util.concurrent.ConcurrentHashMap
@@ -1045,15 +1047,19 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 progress = morph,
                 gap = lerp(4f, 16f, morph).dp,
                 digits = {
-                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.heatHaze(hazeStrength)) {
-                        DegreeSign(size, font, Color.Transparent)
-                        RollingClock(
-                            number,
-                            palette.onBase,
-                            numberRising,
-                            TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp),
-                        )
-                        DegreeSign(size, font, palette.onBase)
+                    // A number is not a sentence: keep it left to right so the degree sign
+                    // stays on the right of the digits in Arabic.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(verticalAlignment = Alignment.Top, modifier = Modifier.heatHaze(hazeStrength)) {
+                            DegreeSign(size, font, Color.Transparent)
+                            RollingClock(
+                                number,
+                                palette.onBase,
+                                numberRising,
+                                TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp),
+                            )
+                            DegreeSign(size, font, palette.onBase)
+                        }
                     }
                 },
                 condition = {
@@ -1357,7 +1363,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.width(36.dp),
                         )
-                        Text(WeatherFormat.temperature(day.lowC, unit), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
+                        Text(WeatherFormat.temperature(day.lowC, unit), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(min = 38.dp), textAlign = TextAlign.End)
                         Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
                             val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
                             val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
@@ -1367,7 +1373,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                                 if (end < 1f) Spacer(Modifier.weight(1f - end))
                             }
                         }
-                        Text(WeatherFormat.temperature(day.highC, unit), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(38.dp))
+                        Text(WeatherFormat.temperature(day.highC, unit), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(min = 38.dp))
                     }
                 }
             }
