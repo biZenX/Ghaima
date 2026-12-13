@@ -19,8 +19,8 @@ CLOUD = (
 
 GLASS = {
     "top": "#F2FFFFFF",
-    "bottom": "#A6BEE9FF",
-    "rim": "#B3FFFFFF",
+    "bottom": "#9EB8ECFF",
+    "rim": "#8C6E93C4",
     "sun": "#FFE7A3",
     "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
