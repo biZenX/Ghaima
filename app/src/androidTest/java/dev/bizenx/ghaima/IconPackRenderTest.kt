@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -38,44 +37,56 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Draws the two hand-built packs at the size they are used in the app and at twice that, so the
- * shapes can be looked at rather than assumed from the vector source.
+ * Draws the hand-built packs at the size the app uses them, on a dark surface and a light one,
+ * so the shapes are judged as icons rather than as vector source.
  */
 @RunWith(AndroidJUnit4::class)
 class IconPackRenderTest {
     @get:Rule
     val rule = createComposeRule()
 
+    private val packs = listOf(WeatherIconStyle.GLASS, WeatherIconStyle.CLAY)
+
     @Test
-    fun theGlassAndClayPacksDraw() {
+    fun theGlassAndClayPacksDrawOnBothSurfaces() {
         rule.setContent {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0B1220)).testTag("iconRoot")) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WeatherIconStyle.entries.filter { it == WeatherIconStyle.GLASS || it == WeatherIconStyle.CLAY }.forEach { style ->
-                        Text(style.id, color = Color.White)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            WeatherIconSlot.entries.forEach { slot ->
-                                WeatherIcon(slot, Color(0xFFA9C6FF), Modifier.size(24.dp), style)
-                            }
+            Column(Modifier.fillMaxSize()) {
+                surface("iconDark", Color(0xFF0B1220), Color.White, Modifier.weight(1f).fillMaxWidth())
+                surface("iconLight", Color(0xFFF4F1FA), Color(0xFF191428), Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+        rule.waitForIdle()
+        listOf("iconDark", "iconLight").forEach { tag ->
+            val bitmap = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+            File(dir, "$tag.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertTrue("$tag capture is empty", bitmap.width > 100 && bitmap.height > 100)
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun surface(tag: String, background: Color, ink: Color, modifier: Modifier) {
+        Box(modifier.background(background).testTag(tag)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                packs.forEach { style ->
+                    Text(style.id, color = ink)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        WeatherIconSlot.entries.forEach { slot ->
+                            WeatherIcon(slot, ink, Modifier.size(24.dp), style)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WeatherDetailSlot.entries.forEach { slot ->
-                                WeatherDetailIcon(slot, Color(0xFFA9C6FF), Modifier.size(24.dp), style)
-                            }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WeatherDetailSlot.entries.forEach { slot ->
+                            WeatherDetailIcon(slot, ink, Modifier.size(24.dp), style)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WeatherIconSlot.entries.take(6).forEach { slot ->
-                                WeatherIcon(slot, Color(0xFFA9C6FF), Modifier.size(48.dp), style)
-                            }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WeatherIconSlot.entries.take(7).forEach { slot ->
+                            WeatherIcon(slot, ink, Modifier.size(48.dp), style)
                         }
                     }
                 }
             }
         }
-        rule.waitForIdle()
-        val bitmap = rule.onNodeWithTag("iconRoot").captureToImage().asAndroidBitmap()
-        val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
-        File(dir, "icon_packs.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue("the pack capture is empty", bitmap.width > 100 && bitmap.height > 100)
     }
 }

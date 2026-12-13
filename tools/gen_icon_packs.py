@@ -1,33 +1,38 @@
 #!/usr/bin/env python3
 """Generates the glass and clay icon packs as vector drawables.
 
-Both packs draw the same geometry; only the palette and the surface treatment
-differ, so the shapes live here once and the styling is a parameter.
+One geometry, two treatments: glass fills the silhouette with a top-lit gradient and
+a pale rim, clay lays a soft offset shadow behind a matte pastel body. Shapes are
+single silhouettes on a 24x24 grid so they stay readable at 24dp.
 """
 import math
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res", "drawable")
 
+# The classic cloud silhouette: one closed path, x 0..24, y 4..20.
+CLOUD = (
+    "M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 "
+    "2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 "
+    "0,-2.64 -2.05,-4.78 -4.65,-4.96z"
+)
+
 GLASS = {
-    "body": "#B8DCEEFF",
-    "body2": "#8FB6D8FF",
-    "light": "#E6FFFFFF",
-    "accent": "#A9C6FF",
-    "sun": "#FFE9A8",
-    "drop": "#BFD9FF",
+    "top": "#F2FFFFFF",
+    "bottom": "#B8C6E6FF",
+    "rim": "#8CFFFFFF",
+    "sun": "#FFE7A3",
+    "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
-    "edge": "#66FFFFFF",
+    "line": "#E6FFFFFF",
 }
 CLAY = {
-    "body": "#E9E3F5",
-    "body2": "#D6CCEB",
-    "light": "#FFF7FF",
-    "accent": "#8E7BC4",
+    "body": "#EFE9F8",
+    "shadow": "#2E6B5FA0",
     "sun": "#FFC65C",
     "drop": "#7FB4F5",
     "bolt": "#FFD166",
-    "edge": "#00000000",
+    "line": "#8E7BC4",
 }
 
 
@@ -38,195 +43,234 @@ def circle(cx, cy, r):
     )
 
 
-def rounded(x, y, w, h, r):
-    return (
-        f"M{x + r:.2f},{y:.2f} h{w - 2 * r:.2f} a{r:.2f},{r:.2f} 0 0 1 {r:.2f},{r:.2f} "
-        f"v{h - 2 * r:.2f} a{r:.2f},{r:.2f} 0 0 1 {-r:.2f},{r:.2f} h{-(w - 2 * r):.2f} "
-        f"a{r:.2f},{r:.2f} 0 0 1 {-r:.2f},{-r:.2f} v{-(h - 2 * r):.2f} "
-        f"a{r:.2f},{r:.2f} 0 0 1 {r:.2f},{-r:.2f} z"
-    )
-
-
 def drop(cx, cy, s=1.0):
     return (
-        f"M{cx:.2f},{cy - 3.2 * s:.2f} c0,0 {1.9 * s:.2f},{2.6 * s:.2f} {1.9 * s:.2f},{3.9 * s:.2f} "
-        f"a{1.9 * s:.2f},{1.9 * s:.2f} 0 0 1 {-3.8 * s:.2f},0 c0,{-1.3 * s:.2f} {1.9 * s:.2f},{-3.9 * s:.2f} {1.9 * s:.2f},{-3.9 * s:.2f} z"
+        f"M{cx:.2f},{cy - 3.4 * s:.2f} c0,0 {2.0 * s:.2f},{2.9 * s:.2f} {2.0 * s:.2f},{4.2 * s:.2f} "
+        f"a{2.0 * s:.2f},{2.0 * s:.2f} 0 0 1 {-4.0 * s:.2f},0 "
+        f"c0,{-1.3 * s:.2f} {2.0 * s:.2f},{-4.2 * s:.2f} {2.0 * s:.2f},{-4.2 * s:.2f} z"
     )
 
 
-def cloud_parts(dx=0.0, dy=0.0, s=1.0):
-    return [
-        circle(8.2 * s + dx, 13.6 * s + dy, 3.1 * s),
-        circle(12.0 * s + dx, 11.2 * s + dy, 4.3 * s),
-        circle(16.0 * s + dx, 13.6 * s + dy, 2.9 * s),
-        rounded(7.4 * s + dx, 13.2 * s + dy, 9.6 * s, 3.4 * s, 1.7 * s),
-    ]
-
-
-def sun_parts(cx=12.0, cy=12.0, r=4.4, rays=True, length=1.8):
-    parts = [("fill", circle(cx, cy, r))]
-    if rays:
-        for i in range(8):
-            a = math.radians(i * 45)
-            x1 = cx + math.cos(a) * (r + 1.4)
-            y1 = cy + math.sin(a) * (r + 1.4)
-            x2 = cx + math.cos(a) * (r + 1.4 + length)
-            y2 = cy + math.sin(a) * (r + 1.4 + length)
-            parts.append(("stroke", f"M{x1:.2f},{y1:.2f} L{x2:.2f},{y2:.2f}"))
-    return parts
-
-
-def crescent(cx=12.0, cy=12.0, r=7.2, bite=6.2, ox=3.4, oy=-1.6):
-    return (
-        circle(cx, cy, r) + " " + circle(cx + ox, cy + oy, bite)
-    )
-
-
-def bolt():
-    return "M12.8,3.6 L7.2,13.2 h3.4 L9.6,20.4 L16.8,10.4 h-3.6 z"
+def rays(cx, cy, inner, outer, count=8):
+    out = []
+    for i in range(count):
+        a = math.radians(i * (360.0 / count))
+        x1 = cx + math.cos(a) * inner
+        y1 = cy + math.sin(a) * inner
+        x2 = cx + math.cos(a) * outer
+        y2 = cy + math.sin(a) * outer
+        out.append((f"M{x1:.2f},{y1:.2f} L{x2:.2f},{y2:.2f}", "line"))
+    return out
 
 
 def flake(cx, cy, s=1.0):
     out = []
     for i in range(3):
         a = math.radians(i * 60)
-        x1 = cx - math.cos(a) * 1.7 * s
-        y1 = cy - math.sin(a) * 1.7 * s
-        x2 = cx + math.cos(a) * 1.7 * s
-        y2 = cy + math.sin(a) * 1.7 * s
-        out.append(f"M{x1:.2f},{y1:.2f} L{x2:.2f},{y2:.2f}")
-    return " ".join(out)
+        x1 = cx - math.cos(a) * 2.0 * s
+        y1 = cy - math.sin(a) * 2.0 * s
+        x2 = cx + math.cos(a) * 2.0 * s
+        y2 = cy + math.sin(a) * 2.0 * s
+        out.append((f"M{x1:.2f},{y1:.2f} L{x2:.2f},{y2:.2f}", "line"))
+    return out
 
 
-def shapes(slot):
-    """Geometry for one slot, as (kind, path) pairs. kind is fill/stroke/accent."""
+BOLT = "M13.4,3.2 L6.4,13.8 h3.8 L9.6,20.8 L17.6,10.0 h-3.9 z"
+
+# A cloud lifted and shrunk so precipitation fits underneath it.
+CLOUD_UP = (0.86, 1.7, -2.0)
+
+
+def scaled(d, sx, tx, ty):
+    """Wrap a path in a group transform instead of recomputing its coordinates."""
+    return (sx, tx, ty)
+
+
+def slot_shapes(slot):
+    """Returns a list of (pathData, role)."""
+    sun = [(circle(12, 12, 5.0), "sun")] + rays(12, 12, 6.6, 9.2)
     if slot == "clear_day":
-        return sun_parts()
+        return sun
     if slot == "clear_night":
-        return [("fill", crescent())]
+        return [(circle(11.2, 12, 8.4) + " " + circle(16.2, 8.6, 7.6), "crescent")]
     if slot == "partly_cloudy_day":
-        return sun_parts(cx=9.4, cy=9.0, r=3.6) + [("fill", p) for p in cloud_parts(dx=1.6, dy=2.6, s=0.92)]
+        return (
+            [(circle(8.4, 8.4, 3.5), "sun")]
+            + rays(8.4, 8.4, 4.7, 6.3)
+            + [(CLOUD, "cloud_small")]
+        )
     if slot == "partly_cloudy_night":
-        return [("fill", crescent(cx=9.6, cy=9.0, r=4.6, bite=4.0, ox=2.4, oy=-1.2))] + [
-            ("fill", p) for p in cloud_parts(dx=1.6, dy=2.6, s=0.92)
+        return [
+            (circle(8.6, 8.6, 4.6) + " " + circle(11.6, 6.6, 4.2), "crescent_small"),
+            (CLOUD, "cloud_small"),
         ]
     if slot == "cloudy":
-        return [("fill", p) for p in cloud_parts(dy=0.4)]
+        return [(CLOUD, "cloud")]
     if slot == "fog":
         return (
-            [("fill", p) for p in cloud_parts(dy=-1.6, s=0.94)]
-            + [("stroke", f"M6.4,17.6 L17.6,17.6"), ("stroke", f"M8.4,20.4 L15.6,20.4")]
+            [(CLOUD, "cloud_up")]
+            + [(f"M5.6,18.6 L18.4,18.6", "line"), (f"M7.6,21.2 L16.4,21.2", "line")]
         )
     if slot == "drizzle":
-        return [("fill", p) for p in cloud_parts(dy=-1.4, s=0.94)] + [
-            ("accent", drop(9.2, 19.0, 0.62)),
-            ("accent", drop(13.6, 20.2, 0.62)),
-        ]
+        return [(CLOUD, "cloud_up")] + [(drop(9.6, 20.0, 0.62), "drop"), (drop(14.4, 20.6, 0.62), "drop")]
     if slot == "rain":
-        return [("fill", p) for p in cloud_parts(dy=-1.6, s=0.94)] + [
-            ("accent", drop(8.4, 18.6, 0.66)),
-            ("accent", drop(12.0, 20.0, 0.66)),
-            ("accent", drop(15.6, 18.6, 0.66)),
-        ]
+        return (
+            [(CLOUD, "cloud_up")]
+            + [(drop(8.0, 19.6, 0.66), "drop"), (drop(12.0, 21.0, 0.66), "drop"), (drop(16.0, 19.6, 0.66), "drop")]
+        )
     if slot == "heavy_rain":
-        return [("fill", p) for p in cloud_parts(dy=-1.8, s=0.94)] + [
-            ("accent", drop(7.6, 18.0, 0.62)),
-            ("accent", drop(10.6, 20.4, 0.62)),
-            ("accent", drop(13.6, 18.0, 0.62)),
-            ("accent", drop(16.4, 20.4, 0.62)),
-        ]
+        return (
+            [(CLOUD, "cloud_up")]
+            + [
+                (drop(7.2, 19.2, 0.6), "drop"),
+                (drop(10.4, 21.2, 0.6), "drop"),
+                (drop(13.6, 19.2, 0.6), "drop"),
+                (drop(16.8, 21.2, 0.6), "drop"),
+            ]
+        )
     if slot == "sleet":
-        return [("fill", p) for p in cloud_parts(dy=-1.8, s=0.94)] + [
-            ("accent", drop(9.0, 19.0, 0.6)),
-            ("accent", flake(15.0, 19.4, 0.9)),
-        ]
+        return [(CLOUD, "cloud_up")] + [(drop(9.2, 20.0, 0.62), "drop")] + flake(15.0, 20.2, 0.9)
     if slot == "snow":
-        return [("fill", p) for p in cloud_parts(dy=-1.8, s=0.94)] + [
-            ("accent", flake(8.6, 19.4, 1.0)),
-            ("accent", flake(12.4, 20.8, 1.0)),
-            ("accent", flake(16.0, 19.4, 1.0)),
-        ]
+        return (
+            [(CLOUD, "cloud_up")]
+            + flake(8.4, 20.2, 1.0)
+            + flake(12.4, 21.6, 1.0)
+            + flake(16.2, 20.2, 1.0)
+        )
     if slot == "hail":
-        return [("fill", p) for p in cloud_parts(dy=-1.8, s=0.94)] + [
-            ("accent", circle(9.2, 19.4, 1.3)),
-            ("accent", circle(14.8, 19.4, 1.3)),
-        ]
+        return [(CLOUD, "cloud_up")] + [(circle(9.4, 20.4, 1.5), "drop"), (circle(14.8, 20.4, 1.5), "drop")]
     if slot == "thunderstorm":
-        return [("fill", p) for p in cloud_parts(dy=-2.2, s=0.94)] + [("bolt", bolt())]
+        return [(CLOUD, "cloud_up"), (BOLT, "bolt")]
     raise SystemExit("unknown slot " + slot)
 
 
 DETAIL = {
-    "humidity": [("accent", drop(12, 12, 1.5))],
-    "wind": [("stroke", "M4,9.6 L14.4,9.6"), ("stroke", "M4,13.2 L18.4,13.2"), ("stroke", "M4,16.8 L12.4,16.8")],
-    "gusts": [("stroke", "M4,8.8 L15.2,8.8"), ("stroke", "M4,13 L18.6,13"), ("stroke", "M7.2,17.2 L15.2,17.2")],
-    "rain_chance": [("accent", drop(9.6, 12.4, 1.2)), ("accent", drop(15.4, 12.4, 0.9))],
-    "precipitation": [("accent", drop(8.8, 12, 1.0)), ("accent", drop(13.2, 14, 1.0)), ("accent", drop(17, 11, 0.8))],
-    "uv": [("accent", circle(12, 12, 3.6))] + [("stroke", p) for k, p in sun_parts(r=3.6, length=1.6)[1:]],
-    "temperature": [("stroke", "M12,5.2 a2.4,2.4 0 0 1 2.4,2.4 v7.6 a4.2,4.2 0 1 1 -4.8,0 v-7.6 a2.4,2.4 0 0 1 2.4,-2.4 z")],
-    "pressure": [("stroke", circle(12, 12, 7.2)), ("stroke", "M12,12 L15.6,8.6")],
-    "visibility": [
-        ("stroke", "M3.6,12 C6.4,7.8 9.2,6.4 12,6.4 C14.8,6.4 17.6,7.8 20.4,12 C17.6,16.2 14.8,17.6 12,17.6 C9.2,17.6 6.4,16.2 3.6,12 z"),
-        ("accent", circle(12, 12, 2.6)),
+    "humidity": [(drop(12, 12.4, 1.6), "drop")],
+    "wind": [
+        ("M4,9.4 L14.2,9.4", "line"),
+        ("M4,13.2 L18.6,13.2", "line"),
+        ("M4,17.0 L12.2,17.0", "line"),
     ],
-    "dew_point": [("accent", drop(12, 9.6, 1.1)), ("stroke", "M7,18.4 L17,18.4")],
-    "cloud_cover": [("fill", p) for p in cloud_parts(dy=0.2, s=0.92)],
+    "gusts": [
+        ("M4,8.6 L15.4,8.6", "line"),
+        ("M4,13.0 L19.0,13.0", "line"),
+        ("M7.4,17.4 L15.4,17.4", "line"),
+    ],
+    "rain_chance": [(drop(9.4, 12.6, 1.25), "drop"), (drop(15.6, 13.6, 0.95), "drop")],
+    "precipitation": [(drop(8.4, 11.4, 1.0), "drop"), (drop(12.6, 14.4, 1.0), "drop"), (drop(16.6, 10.6, 0.8), "drop")],
+    "uv": [(circle(12, 12, 3.4), "sun")] + rays(12, 12, 4.6, 6.6),
+    "temperature": [("M12,5.0 a2.4,2.4 0 0 1 2.4,2.4 v7.8 a4.3,4.3 0 1 1 -4.8,0 v-7.8 a2.4,2.4 0 0 1 2.4,-2.4 z", "line")],
+    "pressure": [(circle(12, 12, 7.4), "line"), ("M12,12 L15.8,8.4", "line")],
+    "visibility": [
+        ("M3.4,12 C6.3,7.6 9.1,6.2 12,6.2 C14.9,6.2 17.7,7.6 20.6,12 C17.7,16.4 14.9,17.8 12,17.8 C9.1,17.8 6.3,16.4 3.4,12 z", "line"),
+        (circle(12, 12, 2.7), "sun"),
+    ],
+    "dew_point": [(drop(12, 9.8, 1.2), "drop"), ("M6.6,18.6 L17.4,18.6", "line")],
+    "cloud_cover": [(CLOUD, "cloud")],
+}
+
+CLOUD_GROUPS = {
+    "cloud": (1.0, 0.0, 0.0),
+    "cloud_up": (0.86, 1.7, -2.0),
+    "cloud_small": (0.74, 4.0, 5.2),
 }
 
 
-def render(slot_shapes, palette, style):
-    out = []
-    for kind, d in slot_shapes:
-        if kind == "stroke":
-            color = palette["accent"] if style == "clay" else palette["light"]
-            out.append(
-                f'  <path android:pathData="{d}" android:strokeColor="{color}" '
-                f'android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>'
-            )
-        elif kind == "bolt":
-            out.append(f'  <path android:pathData="{d}" android:fillColor="{palette["bolt"]}"/>')
-        elif kind == "accent":
-            out.append(f'  <path android:pathData="{d}" android:fillColor="{palette["accent"] if style == "clay" else palette["drop"]}"/>')
-        else:
-            out.append(f'  <path android:pathData="{d}" android:fillColor="{palette["body"] if style == "glass" else palette["body"]}"/>')
+def body_path(d, palette, style, indent="    "):
     if style == "glass":
-        # A highlight along the top of the body and a cool edge, so the shape reads as glass
-        # rather than a flat silhouette.
-        out.append('  <path android:pathData="M5.2,7.4 C8.4,4.4 15.6,4.4 18.8,7.4" '
-                   'android:strokeColor="#8CFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round"/>')
-    else:
-        out.append('  <path android:pathData="M6.2,18.2 C10,19.6 14.4,19.6 17.8,18.2" '
-                   'android:strokeColor="#33A08FC0" android:strokeWidth="1.6" android:strokeLineCap="round"/>')
+        return (
+            f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
+            f'{indent}  <aapt:attr name="android:fillColor">\n'
+            f'{indent}    <gradient android:type="linear" android:startX="8" android:startY="3"\n'
+            f'{indent}        android:endX="16" android:endY="21">\n'
+            f'{indent}      <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
+            f'{indent}      <item android:offset="1" android:color="{GLASS["bottom"]}"/>\n'
+            f'{indent}    </gradient>\n'
+            f'{indent}  </aapt:attr>\n'
+            f'{indent}</path>'
+        )
+    return f'{indent}<path android:pathData="{d}" android:fillColor="{CLAY["body"]}"/>'
+
+
+def shape_xml(d, role, palette, style):
+    if role in ("cloud", "cloud_up", "cloud_small"):
+        sx, tx, ty = CLOUD_GROUPS[role]
+        inner = body_path(d, palette, style, "      ")
+        if style == "clay":
+            shadow = f'      <path android:pathData="{d}" android:fillColor="{CLAY["shadow"]}"/>'
+            return (
+                f'  <group android:scaleX="{sx}" android:scaleY="{sx}" android:translateX="{tx}" android:translateY="{ty}">\n'
+                f'    <group android:translateY="0.9">\n{shadow}\n    </group>\n{inner}\n  </group>'
+            )
+        return (
+            f'  <group android:scaleX="{sx}" android:scaleY="{sx}" android:translateX="{tx}" android:translateY="{ty}">\n'
+            f'{inner}\n  </group>'
+        )
+    if role in ("crescent", "crescent_small"):
+        if style == "glass":
+            return (
+                f'  <path android:pathData="{d}" android:fillType="evenOdd" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
+                f'    <aapt:attr name="android:fillColor">\n'
+                f'      <gradient android:type="linear" android:startX="6" android:startY="3" android:endX="18" android:endY="21">\n'
+                f'        <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
+                f'        <item android:offset="1" android:color="{GLASS["bottom"]}"/>\n'
+                f'      </gradient>\n'
+                f'    </aapt:attr>\n'
+                f'  </path>'
+            )
+        return (
+            f'  <group android:translateY="0.9"><path android:pathData="{d}" android:fillType="evenOdd" android:fillColor="{CLAY["shadow"]}"/></group>\n'
+            f'  <path android:pathData="{d}" android:fillType="evenOdd" android:fillColor="{CLAY["body"]}"/>'
+        )
+    if role == "line":
+        color = GLASS["line"] if style == "glass" else CLAY["line"]
+        width = "1.9" if style == "glass" else "2.1"
+        return (
+            f'  <path android:pathData="{d}" android:strokeColor="{color}" android:strokeWidth="{width}" '
+            f'android:strokeLineCap="round" android:strokeLineJoin="round"/>'
+        )
+    color = {
+        "sun": palette["sun"],
+        "drop": palette["drop"],
+        "bolt": palette["bolt"],
+    }[role]
+    return f'  <path android:pathData="{d}" android:fillColor="{color}"/>'
+
+
+def render(shapes, palette, style):
+    parts = [shape_xml(d, role, palette, style) for d, role in shapes]
     return (
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    xmlns:aapt="http://schemas.android.com/aapt"\n'
         '    android:width="24dp"\n'
         '    android:height="24dp"\n'
         '    android:viewportWidth="24"\n'
         '    android:viewportHeight="24">\n'
-        + "\n".join(out)
+        + "\n".join(parts)
         + "\n</vector>\n"
     )
 
 
-def write(name, slot_shapes, palette, style):
-    path = os.path.join(OUT, name + ".xml")
-    with open(path, "w") as f:
-        f.write(render(slot_shapes, palette, style))
-    return path
+def write(name, shapes, palette, style):
+    with open(os.path.join(OUT, name + ".xml"), "w") as f:
+        f.write(render(shapes, palette, style))
 
 
 def main():
-    written = []
-    for slot in [
+    slots = [
         "clear_day", "clear_night", "partly_cloudy_day", "partly_cloudy_night", "cloudy",
         "fog", "drizzle", "rain", "heavy_rain", "sleet", "snow", "hail", "thunderstorm",
-    ]:
-        written.append(write(f"glass_{slot}", shapes(slot), GLASS, "glass"))
-        written.append(write(f"clay_{slot}", shapes(slot), CLAY, "clay"))
+    ]
+    count = 0
+    for slot in slots:
+        write(f"glass_{slot}", slot_shapes(slot), GLASS, "glass")
+        write(f"clay_{slot}", slot_shapes(slot), CLAY, "clay")
+        count += 2
     for slot, geo in DETAIL.items():
-        written.append(write(f"glass_d_{slot}", geo, GLASS, "glass"))
-        written.append(write(f"clay_d_{slot}", geo, CLAY, "clay"))
-    print(len(written), "files")
+        write(f"glass_d_{slot}", geo, GLASS, "glass")
+        write(f"clay_d_{slot}", geo, CLAY, "clay")
+        count += 2
+    print(count, "files")
 
 
 if __name__ == "__main__":
