@@ -1,0 +1,69 @@
+name: shots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the debug APK
+        run: ./gradlew :app:assembleGithubDebug --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take the screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # The emulator boots in UTC. The app labels hours in the place's own zone, so a UTC
+          # clock in the status bar sat two hours behind every label and made a contiguous strip
+          # look like it had skipped hours. emulator-options replaces the action's defaults, so
+          # they are all repeated here: without -noaudio the emulator cannot find libpulse and
+          # never boots at all.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -timezone Africa/Cairo
+          script: bash ci/screens.sh
+
+      # The one failure he actually reports: the glass quietly stops drawing. A page with the
+      # backdrop on must differ from the same page with it off.
+      - name: Check the backdrop blur is really drawing
+        if: always()
+        run: |
+          python3 -m pip --quiet install pillow || true
+          python3 ci/glass_check.py
+          python3 ci/blur_check.py
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: shots/**
+          if-no-files-found: warn
