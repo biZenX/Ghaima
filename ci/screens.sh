@@ -253,7 +253,14 @@ XML
 seed_system_units
 open_settings
 scroll_down 3
+# The units row sits just above the Display section at this scroll depth on this device; the
+# accessibility dump is unreliable here, so the tap is by position and the capture shows whether it
+# opened.
+adb shell input tap 540 1277 || true
+sleep 2
 shoot settings-units-ar-system
+scroll_down 1
+shoot settings-units-ar-system-2
 
 # Settings with the decimal-places control set to two, so the picker is seen holding a value.
 seed_decimals() {
