@@ -456,11 +456,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 val isolationRamp = headerIsolationRamp(collapse.floatValue)
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
+                    // No blur across the top any more. That band was the header's isolation, and it
+                    // blurred the effects layer under the header, which is where the moon and the
+                    // stars are: the owner saw the art washed out behind the location pill, a soft
+                    // rectangle across the middle of a card once the page scrolled under it, and the
+                    // hour labels smeared where it reached the first row. The header sits on plain
+                    // sky now, which is what he asked for, and only the cards are frosted.
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier
                             .matchParentSize()
-                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
                             .progressiveBlur(blurRadius = 14f, height = effectsBottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                         strength = 1.7f * effectRamp,
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
