@@ -256,8 +256,24 @@ adb shell am force-stop $PKG || true
 launch
 shoot home-ar-short-large-font
 adb shell settings put system font_scale 1.0 || true
+# Frame timing on the screen the owner is looking at: the platform's own numbers while the page
+# scrolls with the cards and the glass on. Percentiles and jank, not an average, and the display's
+# own mode list so a capped refresh rate would show up.
 adb shell wm size reset || true
 adb shell wm density reset || true
+sleep 2
+seed_language ar
+seed "القاهرة"
+launch
+sleep 8
+adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
+for i in 1 2 3 4 5 6; do
+  adb shell input swipe 540 1500 540 700 200 || true
+  adb shell input swipe 540 700 540 1500 200 || true
+done
+adb shell dumpsys gfxinfo $PKG > shots/framestats.txt 2>/dev/null || true
+adb shell dumpsys display > shots/display.txt 2>/dev/null || true
+python3 ci/frame_stats.py shots/framestats.txt || true
 sleep 2
 
 # The launcher label, which is the first thing the owner looks at.
