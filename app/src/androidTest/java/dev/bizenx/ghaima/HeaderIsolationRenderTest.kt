@@ -137,7 +137,7 @@ class HeaderIsolationRenderTest {
         }
         rule.waitForIdle()
         val bitmap = rule.onNodeWithTag("root").captureToImage().asAndroidBitmap()
-        val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
+        val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
         File(dir, "header_isolation_collapsed.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }

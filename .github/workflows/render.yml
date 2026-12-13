@@ -43,7 +43,7 @@ jobs:
           script: |
             ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:connectedGithubDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.bizenx.ghaima.HeaderIsolationRenderTest --stacktrace
             mkdir -p render-out
-            adb pull /sdcard/Android/data/dev.bizenx.ghaima/files/ render-out/ || true
+            adb exec-out run-as dev.bizenx.ghaima cat files/header_isolation_collapsed.png > render-out/header_isolation_collapsed.png || true
             ls -l render-out
 
       - name: Upload render
