@@ -1,7 +1,5 @@
 package dev.bizenx.ghaima.weather
 
-import dev.bizenx.ghaima.R
-import dev.bizenx.ghaima.weather.model.WeatherCondition
 import java.util.Locale
 import kotlin.math.roundToInt
 
