@@ -1,8 +1,8 @@
 name: Feature Request
-description: Suggest a new feature for the Essentials Android app
+description: Suggest a new feature for Ghaima
 title: "[Feature]: "
 labels: ["enhancement"]
-assignees: ["sameerasw"]
+assignees: ["biZenX"]
 body:
   - type: markdown
     attributes:

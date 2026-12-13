@@ -1,37 +1,35 @@
-# Overcast ☁️
-<img width="100" height="100" alt="ic_playstore" src="https://github.com/user-attachments/assets/2f3e9b3f-6d22-48f4-af5c-91d9a1723258" />
+# غيمة · Ghaima
 
-Weather is also Essential.
-An immersive weather app for Android built with Material 3 Expressive. Further integrate with [Essentials](https://github.com/sameerasw/essentials) island and brief.
+An immersive weather app for Android, built with Material 3 Expressive. Ghaima is Arabic for "cloud".
 
 <p align="center">
-  <a href="https://github.com/sameerasw/Overcast/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sameerasw/Overcast?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
-  <a href="https://github.com/sameerasw/Overcast/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
-  <a href="https://github.com/sameerasw/Overcast/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
+  <a href="https://github.com/biZenX/Ghaima/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/biZenX/Ghaima?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
+  <a href="https://github.com/biZenX/Ghaima/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
+  <a href="https://github.com/biZenX/Ghaima/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
 </p>
-
-<p align="center">
-<img width="33%" alt="rain" src="https://github.com/user-attachments/assets/93e83128-bb93-40c1-8472-ea5e689d877f" />
-<img width="33%" alt="snow" src="https://github.com/user-attachments/assets/49997203-5c13-483a-b651-23f7e3b67a69" />
-<img width="33%" alt="hot" src="https://github.com/user-attachments/assets/b877dbed-0814-4b73-9b43-10e00b57fcb3" />
-</p>
-
 
 ---
 
 ## Navigation
 
+- [Languages](#languages)
 - [Forecast sources](#forecast-sources)
+- [Units](#units)
 - [Essentials integration](#essentials-integration)
 - [Installation](#installation)
 - [Building](#building)
 - [Contributing](#contributing)
 - [Credits](#credits)
 
+## Languages
+
+Ghaima ships in English and Arabic, with an Egyptian Arabic locale. Every string exists in `values`, `values-ar` and `values-ar-rEG`, and the app follows the system language or the per-app language setting.
+
+The Arabic is written the way people speak it, not in formal register.
 
 ## Forecast sources
 
-Overcast reads from the source you choose in settings. API keys are kept on the device.
+Ghaima reads from the source you choose in settings. API keys are kept on the device.
 
 | Source | API key | Notes |
 | --- | --- | --- |
@@ -47,50 +45,60 @@ Overcast reads from the source you choose in settings. API keys are kept on the 
 
 Alert coverage depends on the source. Not every provider returns alerts for every region.
 
+## Units
+
+Units default to the scientific set: Celsius, centimetres for precipitation, atmospheres for pressure, kilometres for visibility and distance. Every unit has its own picker, and temperature decimals can be set from zero to two places.
+
 ## Essentials integration
 
-Overcast is a Dynamic Island provider for [Essentials](https://github.com/sameerasw/essentials). Essentials binds to Overcast's island service once the user enables it there, and Overcast pushes its own icons, text and the expanded view.
+Ghaima is a Dynamic Island provider for [Essentials](https://github.com/sameerasw/essentials). Essentials binds to Ghaima's island service once the user enables it there, and Ghaima pushes its own icons, text and the expanded view.
 
 - The service is declared with the `com.sameerasw.island.PROVIDER` action and only accepts the Essentials package.
-- The compact pill and line are sent as data; the expanded view is rendered by Overcast and embedded by Essentials.
-- Island options (when to show, alert peeks, effects) live in Overcast's settings.
+- The compact pill and line are sent as data; the expanded view is rendered by Ghaima and embedded by Essentials.
+- Island options (when to show, alert peeks, effects) live in Ghaima's settings.
 
 ## Installation
 
-Download the latest APK from the [releases page](https://github.com/sameerasw/Overcast/releases/latest) and install it.
+Download the latest APK from the [releases page](https://github.com/biZenX/Ghaima/releases/latest) and install it.
 
-Requires Android 13 or newer.
+Requires Android 8.0 (API 26) or newer.
 
 ## Building
 
-You need Android Studio with a recent Android SDK (the project compiles against API 37.1) and JDK 21.
+You need a recent Android SDK (the project compiles against API 37.1) and JDK 21.
 
 ```bash
-git clone https://github.com/sameerasw/Overcast.git
-cd Overcast
+git clone https://github.com/biZenX/Ghaima.git
+cd Ghaima
 ./gradlew assembleGithubDebug
 ```
 
 The debug APK is written to `app/build/outputs/apk/github/debug/`.
 
+Release builds need `keystore.properties` in the project root:
+
+```properties
+storeFile=path/to/keystore.jks
+storePassword=…
+keyAlias=…
+keyPassword=…
+```
+
+CI does the same through the `GHAIMA_KEYSTORE_BASE64`, `GHAIMA_KEYSTORE_PASSWORD`, `GHAIMA_KEY_ALIAS` and `GHAIMA_KEY_PASSWORD` secrets.
+
 ## Contributing
 
-Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/sameerasw/Overcast/issues/new/choose) to report a problem or suggest something.
+Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/biZenX/Ghaima/issues/new/choose) to report a problem or suggest something.
 
 Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before contributing.
 
 ## Credits
+
+Ghaima is a fork of [Overcast](https://github.com/sameerasw/Overcast) by Sameera Wijerathna, used under the MIT licence. The fork keeps Overcast's history and MIT notice; the interface, branding, Arabic translation and unit handling are Ghaima's own.
 
 - [Open-Meteo](https://open-meteo.com) for the default forecast and geocoding data
 - Everyone behind the other forecast sources listed above.
 
 ## License
 
-[MIT](LICENSE)
-
-
-<p align="center">
-  <a href="https://www.reddit.com/r/MadebySameerasw"><img  width="49%"  alt=" reddit-banner" src="https://github.com/user-attachments/assets/a5197458-d64a-4c6a-a6a3-9e1f36030205" /></a>
-  <a href="https://t.me/tidwib"><img  width="49%"  alt=" telegram-banner" src="https://github.com/user-attachments/assets/425b3cc1-9ac6-46ec-8f48-71c7af9c9ca2" /></a>
-</p>
-
+[MIT](LICENSE). Copyright (c) Sameera Wijerathna, biZenX and Monk.

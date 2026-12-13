@@ -1,8 +1,8 @@
 name: Bug Report
-description: Report a bug in the Essentials Android app
+description: Report a bug in Ghaima
 title: "[Bug]: "
 labels: ["bug"]
-assignees: ["sameerasw"]
+assignees: ["biZenX"]
 body:
   - type: markdown
     attributes:
