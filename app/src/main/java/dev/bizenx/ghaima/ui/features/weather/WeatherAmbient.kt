@@ -1,0 +1,355 @@
+package dev.bizenx.ghaima.ui.features.weather
+
+import androidx.compose.foundation.background
+import android.content.SharedPreferences
+import androidx.compose.runtime.DisposableEffect
+import dev.bizenx.ghaima.data.repository.SettingsRepository
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.WeatherRepository
+import dev.bizenx.ghaima.weather.scene.SceneRepository
+import dev.bizenx.ghaima.weather.scene.SceneType
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
+import dev.bizenx.ghaima.utils.CompatibilityMode
+import dev.bizenx.ghaima.ui.modifiers.rainOnGlass
+import dev.bizenx.ghaima.weather.effects.WeatherEffectLayer
+import dev.bizenx.ghaima.weather.effects.WeatherEffectSpec
+import dev.bizenx.ghaima.weather.effects.WeatherEffects
+import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
+import dev.bizenx.ghaima.utils.HapticUtil
+import kotlin.math.roundToInt
+import androidx.compose.runtime.setValue
+import java.util.Calendar
+
+internal val AMBIENT_EDGE_GAP = 16.dp
+internal const val AMBIENT_SURFACE_PREFIX = "ambient-hourly"
+
+// The gradient and the sun or moon, shared by the main screen and the screensaver.
+@Composable
+internal fun BoxScope.WeatherSkyBackground(
+    snapshot: WeatherSnapshot?,
+    now: () -> Long,
+    palette: WeatherPalette,
+    collapse: () -> Float,
+    rise: () -> Float = { 1f },
+) {
+    Box(
+        Modifier
+            .matchParentSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to palette.glow,
+                    0.4f to palette.glowSecondary,
+                    0.8f to palette.base,
+                    1f to palette.base,
+                ),
+            ),
+    )
+    snapshot?.let { SkyBody(it, now, collapse, rise) }
+    LocationScene(snapshot, palette, collapse)
+}
+
+@Composable
+private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, collapse: () -> Float) {
+    val scene = rememberLocationScene(snapshot)
+    Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { type ->
+        if (type == null) return@Crossfade
+        Box(Modifier.fillMaxWidth().height(SKY_HEIGHT + SCENE_DROP)) {
+            Image(
+                painter = painterResource(type.drawableRes),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                colorFilter = ColorFilter.tint(sceneTint(palette)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = SCENE_ALPHA * (1f - collapse() * 1.4f).coerceIn(0f, 1f)
+                        translationY = -collapse() * 30.dp.toPx()
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var settingsVersion by remember { mutableIntStateOf(0) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settingsVersion++ }
+        settings.registerChangeListener(listener)
+        onDispose { settings.unregisterChangeListener(listener) }
+    }
+    val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
+    val simulated = remember(settingsVersion) { settings.getSimulatedScene()?.let { id -> SceneType.entries.firstOrNull { it.name == id } } }
+    val scene by produceState<SceneType?>(null, snapshot?.locationName, enabled, simulated) {
+        value = null
+        if (!enabled) return@produceState
+        if (simulated != null) {
+            value = simulated
+            return@produceState
+        }
+        if (snapshot == null) return@produceState
+        val location = WeatherRepository.lastKnownLocation(context) ?: return@produceState
+        value = SceneRepository.sceneFor(context, location.latitude, location.longitude, snapshot.locationName)
+    }
+    return scene
+}
+
+private const val SCENE_ALPHA = 0.85f
+private val SCENE_DROP = 150.dp
+
+internal fun sceneTint(palette: WeatherPalette): Color =
+    if (palette.glow.luminance() < 0.03f) lerp(palette.glow, palette.accent, 0.2f) else palette.base
+
+internal val SceneType.drawableRes: Int
+    get() = when (this) {
+        SceneType.CITY -> R.drawable.scene_city
+        SceneType.COASTAL_CITY -> R.drawable.scene_coastal_city
+        SceneType.COAST -> R.drawable.scene_coast
+        SceneType.MOUNTAINS -> R.drawable.scene_mountains
+        SceneType.HILLS -> R.drawable.scene_hills
+        SceneType.FOREST -> R.drawable.scene_forest
+        SceneType.FIELDS -> R.drawable.scene_fields
+        SceneType.DESERT -> R.drawable.scene_desert
+    }
+
+// The rain-on-glass refraction, lit from wherever the sun or moon currently is.
+@Composable
+internal fun Modifier.weatherGlass(
+    spec: WeatherEffectSpec,
+    snapshot: WeatherSnapshot?,
+    now: () -> Long,
+    collapse: () -> Float,
+    intensityScale: Float = 1f,
+    enabled: Boolean = true,
+    rise: () -> Float = { 1f },
+): Modifier {
+    val density = LocalDensity.current
+    val rain = spec.layers.filterIsInstance<WeatherEffectLayer.Rain>().maxByOrNull { it.intensity }.takeIf { enabled }
+    val skyHeightPx = with(density) { SKY_HEIGHT.toPx() }
+    val collapseShiftPx = with(density) { 60.dp.toPx() }
+    val fallbackYPx = with(density) { 150.dp.toPx() }
+    return rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
+        val sky = snapshot?.let { skyState(it, now()) }
+        if (sky == null) {
+            Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
+        } else {
+            val t = sky.first * rise()
+            Offset(
+                0.9f - 0.8f * t,
+                skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberMinuteClock(): State<Long> = produceState(System.currentTimeMillis()) {
+    while (true) {
+        value = System.currentTimeMillis()
+        delay(60_000L - value % 60_000L)
+    }
+}
+
+// The hourly forecast pinned to the bottom edge, with the same gap the clock leaves at the top.
+@Composable
+internal fun AmbientForecast(
+    ambient: () -> Float,
+    snapshot: WeatherSnapshot,
+    unit: dev.bizenx.ghaima.weather.TemperatureUnit,
+    palette: WeatherPalette,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+            .padding(bottom = AMBIENT_EDGE_GAP)
+            .graphicsLayer {
+                val reveal = ((ambient() - 0.4f) / 0.6f).coerceIn(0f, 1f)
+                alpha = reveal
+                translationY = (1f - reveal) * 16.dp.toPx()
+            },
+    ) {
+        HourlySection(snapshot, unit, palette, AMBIENT_SURFACE_PREFIX)
+    }
+}
+
+// The screensaver: the main screen's ambient mode, standing on its own.
+@Composable
+internal fun AmbientWeatherScene(
+    presentation: WeatherPresentation,
+    showForecast: Boolean,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
+    animateIntro: Boolean = false,
+    autoAnimate: Boolean = false,
+) {
+    val snapshot = presentation.snapshot
+    val spec = presentation.effectSpec
+    val minute by rememberMinuteClock()
+    // A slow drift keeps static text from sitting on the same pixels for hours.
+    val steps = Calendar.getInstance().apply { timeInMillis = minute }.get(Calendar.MINUTE) / 5
+    val clockPx = remember { mutableIntStateOf(0) }
+    val forecastPx = remember { mutableIntStateOf(0) }
+    val rainSurfaces = remember { mutableStateMapOf<String, RainSurfaceSource>() }
+    val cards = { rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) } }
+    val timeline = presentation.timeline
+    val scope = rememberCoroutineScope()
+    val stepPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() } / TIMELINE_STEPS_PER_SCREEN
+    val showReturn by remember(timeline) { derivedStateOf { (timeline?.value ?: 0f) > 0.05f } }
+    SideEffect { timeline?.loop = autoAnimate }
+    LaunchedEffect(timeline, autoAnimate) {
+        if (timeline == null || !autoAnimate) return@LaunchedEffect
+        while (true) {
+            delay(TIMELINE_IDLE_MS)
+            val end = timeline.maxPosition
+            animate(0f, end, animationSpec = tween((end * TIMELINE_STEP_MS).toInt(), easing = LinearEasing)) { v, _ -> timeline.set(v) }
+            timeline.set(0f)
+        }
+    }
+    val animate = animateIntro && !CompatibilityMode.reducedMotion
+    val intro = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(animate) {
+        if (animate) intro.animateTo(1f, tween(AMBIENT_INTRO_MS, easing = LinearEasing))
+    }
+    val stage = { from: Float, to: Float -> FastOutSlowInEasing.transform(((intro.value - from) / (to - from)).coerceIn(0f, 1f)) }
+    val riseStage = { stage(0f, 0.9f) }
+    CompositionLocalProvider(LocalWeatherIconStyle provides presentation.iconStyle, LocalRainSurfaces provides rainSurfaces) {
+        BoxWithConstraints(
+            modifier.fillMaxSize()
+                .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
+                .dismissOnTouch(onDismiss)
+                .then(if (timeline != null && !autoAnimate) Modifier.timelineGestures(timeline, scope, stepPx, onVerticalDrag = {}, onVerticalEnd = {}) else Modifier),
+        ) {
+            WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
+            WeatherEffects(
+                spec = spec,
+                modifier = Modifier.matchParentSize(),
+                strength = 1.7f * stage(0.1f, 0.6f),
+                surfaces = cards,
+                cover = cards,
+            )
+            if (snapshot != null) {
+                val maxHeightPx = this@BoxWithConstraints.constraints.maxHeight
+                val forecastShown = showForecast && timeline == null && ambientForecastFits(maxHeightPx, clockPx.intValue, forecastPx.intValue)
+                Box(Modifier.fillMaxSize().offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3)) {
+                    Header(
+                        snapshot,
+                        presentation.units.temperature,
+                        presentation.palette,
+                        0f,
+                        1f,
+                        Modifier
+                            .padding(horizontal = SIDE_PADDING)
+                            .ambientCenter(1f, maxHeightPx, rememberAnimatedAvailable(ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0)))
+                            .graphicsLayer {
+                                val reveal = stage(0.15f, 0.65f)
+                                alpha = reveal
+                                translationY = (1f - reveal) * 48.dp.toPx()
+                            },
+                    )
+                    AmbientClock(
+                        { 0.4f + 0.6f * stage(0.3f, 0.75f) },
+                        presentation.palette,
+                        Modifier.align(Alignment.TopCenter).onSizeChanged { clockPx.intValue = it.height },
+                        timeMillis = presentation.clockLabel.takeIf { timeline != null },
+                        showReturn = showReturn && !autoAnimate,
+                        atNow = presentation.timelineAtNow,
+                        onReturn = { timeline?.animateTo(scope, 0f) },
+                    )
+                    if (timeline != null) {
+                        TimelineRain(
+                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
+                            snapshot.chanceOfRain,
+                            presentation.palette,
+                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
+                        )
+                    }
+                    if (forecastShown) {
+                        AmbientForecast(
+                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
+                            snapshot,
+                            presentation.units.temperature,
+                            presentation.palette,
+                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val AMBIENT_INTRO_MS = 2600
+private const val TIMELINE_STEPS_PER_SCREEN = 4f
+private const val TIMELINE_IDLE_MS = 14_000L
+private const val TIMELINE_STEP_MS = 900
+
+private fun Modifier.dismissOnTouch(onDismiss: (() -> Unit)?): Modifier =
+    if (onDismiss == null) {
+        this
+    } else {
+        this.pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) }
+    }

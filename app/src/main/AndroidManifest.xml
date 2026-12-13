@@ -130,23 +130,6 @@
                 android:name="android.service.dream"
                 android:resource="@xml/dream" />
         </service>
-
-        <service
-            android:name=".weather.island.WeatherIslandService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.sameerasw.island.PROVIDER" />
-            </intent-filter>
-            <meta-data
-                android:name="com.sameerasw.island.provider.label"
-                android:value="@string/island_provider_label" />
-            <meta-data
-                android:name="com.sameerasw.island.provider.description"
-                android:value="@string/island_provider_description" />
-            <meta-data
-                android:name="com.sameerasw.island.provider.priority"
-                android:value="58" />
-        </service>
         <service
             android:name=".weather.wallpaper.OvercastWallpaperService"
             android:exported="true"

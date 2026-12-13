@@ -20,17 +20,15 @@ kotlin {
 }
 
 android {
-    namespace = "com.sameerasw.overcast"
+    namespace = "dev.bizenx.ghaima"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.sameerasw.overcast"
+        applicationId = "dev.bizenx.ghaima"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 5
         versionName = "2.1"
 
@@ -105,7 +103,6 @@ dependencies {
     "playImplementation"(libs.play.billing.ktx)
     implementation(libs.gson)
     implementation(libs.mlkit.genai.prompt)
-    implementation(project(":island-sdk-compose"))
     implementation(libs.coil.compose)
     implementation(libs.aboutlibraries.core)
     implementation(libs.aboutlibraries.compose.m3)

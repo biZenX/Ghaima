@@ -1,4 +1,4 @@
-package com.sameerasw.overcast
+package dev.bizenx.ghaima
 
 import org.junit.Test
 
