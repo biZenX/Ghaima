@@ -1068,16 +1068,14 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     val fontScale = LocalDensity.current.fontScale
     
     val heightCap = ((screenHeightDp * 0.6f - HEADER_EXTRAS_DP) / 0.86f / fontScale).coerceAtLeast(64f)
-    // Measured against the owner's recording with the row-profile measurement in ci/, which ignores
-    // the location chip and the condition word: his expanded digits are 260 px tall in an 884 px
-    // frame, and 229 sp measured 183, so 325 sp is the size that lands on his 260.
-    val expanded = minOf(if (number.length >= 3) 244f else 325f, heightCap)
-    // Weight read off his recording instead of eyeballed. His digits carry a stroke 42 px wide on a
-    // 260 px cap height, 0.162 of the height; ours were 0.101, a hairline. On the device, weight 550
-    // on width 100 measures 0.169, which is his face, and 700 measures 0.219, too heavy. So the rest
-    // end is 550, easing to 560 on width 70 once collapsed.
-    val weightAxis = lerp(550f, 560f, progress).roundToInt()
-    val widthAxis = lerp(100f, 70f, progress).roundToInt()
+    // His current app, measured from the screenshots he sent on 13 December: the reading is 628 px
+    // tall in an 884 px frame with a stroke 0.020 of that, which is this face at its lightest. An
+    // earlier recording showed a smaller bold reading; that recording is superseded.
+    val expanded = minOf(if (number.length >= 3) 290f else 390f, heightCap)
+    // The lightest weight and the narrow width at rest, which is what his current app shows: a
+    // stroke 0.020 of the cap. It eases to the bold condensed state as the header collapses.
+    val weightAxis = lerp(1f, 800f, progress).roundToInt()
+    val widthAxis = lerp(52f, 125f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
     // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
@@ -1113,7 +1111,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                                             // degree as a hairline that reads as a speck. The sign
                                             // gets its own weight so it stays legible.
                                             fontFamily = degreeFont,
-                                            fontSize = size * 0.40f,
+                                            fontSize = size * 0.30f,
                                             baselineShift = BaselineShift.Superscript,
                                         ),
                                     ) {
