@@ -1,6 +1,8 @@
 package dev.bizenx.ghaima.ui.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,12 +36,33 @@ fun ReusableTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val view = LocalView.current
+    // The bar used to be fully transparent, so a scrolling row slid under the title and collided with it.
+    // This plate ramps in as the bar collapses: a soft surface that keeps the title legible on any content.
+    val collapsedFraction = scrollBehavior?.state?.collapsedFraction ?: 0f
+    val scrim = (collapsedFraction * 1.5f).coerceIn(0f, 1f)
+    val surface = MaterialTheme.colorScheme.surface
     LargeFlexibleTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = containerColor,
             scrolledContainerColor = containerColor,
         ),
-        modifier = Modifier.padding(horizontal = 8.dp),
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .drawBehind {
+                if (scrim > 0.01f) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                surface.copy(alpha = 0.94f * scrim),
+                                surface.copy(alpha = 0.80f * scrim),
+                                Color.Transparent,
+                            ),
+                            startY = 0f,
+                            endY = size.height,
+                        ),
+                    )
+                }
+            },
         expandedHeight = 120.dp,
         collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight,
         title = {
