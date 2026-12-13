@@ -29,10 +29,14 @@ adb shell "run-as $PKG cat shared_prefs/overcast_prefs.xml" || true
 mkdir -p shots
 
 launch() {
+  # A fresh emulator has no fix at all, so the app asks for a place and shows its
+  # empty state. Give it Cairo and let it fetch.
+  adb shell settings put secure location_mode 3 || true
+  adb emu geo fix 31.2357 30.0444 || true
   adb shell am force-stop $PKG
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /tmp/launch.txt 2>&1
   tail -3 /tmp/launch.txt
-  sleep 16
+  sleep 22
   adb shell dumpsys activity activities | grep -m1 mResumedActivity || echo "nothing resumed"
 }
 
