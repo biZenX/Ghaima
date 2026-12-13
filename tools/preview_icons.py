@@ -15,10 +15,19 @@ SLOTS = [
 ]
 
 
+def css(argb):
+    """Android colours are #AARRGGBB; CSS wants #RRGGBBAA or rgba(). Convert, so the preview
+    shows the same colours the device does."""
+    if not isinstance(argb, str) or not argb.startswith("#") or len(argb) != 9:
+        return argb
+    a = int(argb[1:3], 16)
+    return f"rgba({int(argb[3:5], 16)},{int(argb[5:7], 16)},{int(argb[7:9], 16)},{a / 255:.3f})"
+
+
 def svg_for(shapes, style):
     pal = g.GLASS if style == "glass" else g.CLAY
-    body = "url(#glass)" if style == "glass" else pal["body"]
-    rim = f' stroke="{g.GLASS["rim"]}" stroke-width="0.7"' if style == "glass" else ""
+    body = "url(#glass)" if style == "glass" else css(pal["body"])
+    rim = f' stroke="{css(g.GLASS["rim"])}" stroke-width="0.7"' if style == "glass" else ""
     out = []
     for d, role in shapes:
         if role in g.CLOUD_GROUPS:
@@ -27,7 +36,7 @@ def svg_for(shapes, style):
             if style == "clay":
                 out.append(
                     f'<g transform="translate({tx},{ty}) scale({sx})">'
-                    f'<g transform="translate(0,0.9)"><path d="{d}" fill="{g.CLAY["shadow"]}"/></g>'
+                    f'<g transform="translate(0,0.9)"><path d="{d}" fill="{css(g.CLAY["shadow"])}"/></g>'
                     f'{inner}</g>'
                 )
             else:
@@ -35,19 +44,19 @@ def svg_for(shapes, style):
         elif role in ("crescent", "crescent_small"):
             if style == "clay":
                 out.append(
-                    f'<g transform="translate(0,0.9)"><path d="{d}" fill-rule="evenodd" fill="{g.CLAY["shadow"]}"/></g>'
-                    f'<path d="{d}" fill-rule="evenodd" fill="{g.CLAY["body"]}"/>'
+                    f'<g transform="translate(0,0.9)"><path d="{d}" fill-rule="evenodd" fill="{css(g.CLAY["shadow"])}"/></g>'
+                    f'<path d="{d}" fill-rule="evenodd" fill="{css(g.CLAY["body"])}"/>'
                 )
             else:
                 out.append(f'<path d="{d}" fill-rule="evenodd" fill="{body}"{rim}/>')
         elif role == "line":
-            color = g.GLASS["line"] if style == "glass" else g.CLAY["line"]
+            color = css(g.GLASS["line"]) if style == "glass" else css(g.CLAY["line"])
             out.append(
                 f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{1.9 if style == "glass" else 2.1}" '
                 f'stroke-linecap="round" stroke-linejoin="round"/>'
             )
         else:
-            out.append(f'<path d="{d}" fill="{pal[role]}"/>')
+            out.append(f'<path d="{d}" fill="{css(pal[role])}"/>')
     return "".join(out)
 
 

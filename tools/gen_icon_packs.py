@@ -24,7 +24,7 @@ GLASS = {
     "sun": "#FFE7A3",
     "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
-    "line": "#E6FFFFFF",
+    "line": "#E67F9AC4",
 }
 CLAY = {
     "body": "#DCD3F0",

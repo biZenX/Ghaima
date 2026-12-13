@@ -16,7 +16,7 @@
       </path>
   </group>
   <path android:pathData="M9.20,17.89 c0,0 1.24,1.80 1.24,2.60 a1.24,1.24 0 0 1 -2.48,0 c0,-0.81 1.24,-2.60 1.24,-2.60 z" android:fillColor="#CFE3FF"/>
-  <path android:pathData="M13.20,20.20 L16.80,20.20" android:strokeColor="#E6FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-  <path android:pathData="M14.10,18.64 L15.90,21.76" android:strokeColor="#E6FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-  <path android:pathData="M15.90,18.64 L14.10,21.76" android:strokeColor="#E6FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  <path android:pathData="M13.20,20.20 L16.80,20.20" android:strokeColor="#E67F9AC4" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  <path android:pathData="M14.10,18.64 L15.90,21.76" android:strokeColor="#E67F9AC4" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  <path android:pathData="M15.90,18.64 L14.10,21.76" android:strokeColor="#E67F9AC4" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
 </vector>
