@@ -2,6 +2,9 @@ name: render
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'fix/**'
 
 jobs:
   header-render:
@@ -38,7 +41,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            ./gradlew :app:connectedGithubDebugAndroidTest --stacktrace \
+            ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:connectedGithubDebugAndroidTest --stacktrace \
               -Pandroid.testInstrumentationRunnerArguments.class=dev.bizenx.ghaima.HeaderIsolationRenderTest
             mkdir -p render-out
             adb pull /sdcard/Android/data/dev.bizenx.ghaima/files/ render-out/ || true
