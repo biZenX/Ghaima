@@ -138,10 +138,16 @@ class HeaderIsolationRenderTest {
             }
         }
         rule.waitForIdle()
-        val withDegree = rule.onNodeWithTag(HERO_READING_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().width
+        val withDegree = rule.onNodeWithTag(HERO_READING_TAG, useUnmergedTree = true).run {
+            val bounds = getUnclippedBoundsInRoot()
+            bounds.right - bounds.left
+        }
         rule.runOnIdle { degrees = false }
         rule.waitForIdle()
-        val without = rule.onNodeWithTag(HERO_READING_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().width
+        val without = rule.onNodeWithTag(HERO_READING_TAG, useUnmergedTree = true).run {
+            val bounds = getUnclippedBoundsInRoot()
+            bounds.right - bounds.left
+        }
         assertTrue(
             "the run did not grow by a degree sign: $withDegree with it, $without without it",
             withDegree > without,
