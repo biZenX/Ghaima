@@ -939,7 +939,7 @@ internal fun headerIsolationRamp(collapse: Float): Float {
 private const val QUARTER_HOUR_MS = 15 * 60_000L
 private const val TIMELINE_STEPS_PER_SCREEN = 4f
 private val TIMELINE_RETURN_SIZE = 48.dp
-private const val TWO_PANE_MIN_WIDTH_DP = 600
+private const val TWO_PANE_MIN_WIDTH_DP = 840
 
 @Composable
 private fun rememberVerticalFold(): State<android.graphics.Rect?> {
@@ -1160,7 +1160,7 @@ private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
     // The digits are drawn with a tight line height, so their glyphs sit above the top of
     // their line box. Aligning the two boxes at the top therefore drops the degree sign to
     // the middle of the number; lift it back up to the digits' shoulder.
-    val lift = with(LocalDensity.current) { (size.toPx() * 0.34f).toDp() }
+    val lift = with(LocalDensity.current) { (size.toPx() * 0.2f).toDp() }
     Text(
         "°",
         color = color,
