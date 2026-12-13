@@ -199,6 +199,9 @@ shoot home-ar-device
 adb shell input swipe 540 1400 540 800 300 || true
 sleep 2
 shoot home-ar-scrolled
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 2
+shoot home-ar-glow
 open_settings
 sleep 2
 shoot settings-ar
@@ -214,6 +217,11 @@ shoot home-en-device
 adb shell input swipe 540 1400 540 800 300 || true
 sleep 2
 shoot home-en-scrolled
+# One more swipe puts the hourly strip under the sun's glow, which is the only place the backdrop
+# blur can actually be seen.
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 2
+shoot home-en-glow
 open_settings
 sleep 2
 shoot settings-en
@@ -266,7 +274,7 @@ scroll_down 3
 # The units row sits just above the Display section at this scroll depth on this device; the
 # accessibility dump is unreliable here, so the tap is by position and the capture shows whether it
 # opened.
-adb shell input tap 540 1277 || true
+adb shell input tap 540 1125 || true
 sleep 2
 shoot settings-units-ar-system
 scroll_down 1
