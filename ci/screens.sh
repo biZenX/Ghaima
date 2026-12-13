@@ -331,8 +331,25 @@ adb shell input swipe 540 1700 540 1100 300 || true
 sleep 2
 shoot settings-about-en
 
+# Blur detector: the same page with the backdrop switched off and on. The two frames have to differ
+# inside a card. Identical frames mean the backdrop drew nothing, which is the failure he sees.
+seed_language en
+seed "Cairo"
+adb shell settings put global atmo_no_glass 0 || true
+launch
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 3
+shoot glass-on
+adb shell settings put global atmo_no_glass 1 || true
+launch
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 3
+shoot glass-off
+adb shell settings put global atmo_no_glass 0 || true
+
 adb shell wm size reset || true
 adb shell wm density reset || true
+adb logcat -d -s AtmoGlass > shots/glass.txt 2>/dev/null || true
 adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 adb logcat -d -b crash > shots/crash.txt 2>/dev/null || true
 adb logcat -d | grep -A 40 "FATAL EXCEPTION" > shots/fatal.txt 2>/dev/null || true

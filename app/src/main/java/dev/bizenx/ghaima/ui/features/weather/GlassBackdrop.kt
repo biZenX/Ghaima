@@ -10,6 +10,8 @@
 package dev.bizenx.ghaima.ui.features.weather
 
 import android.os.Build
+import android.provider.Settings
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -46,6 +48,19 @@ import androidx.compose.ui.unit.dp
  * Only shapes the app has already placed are masked, and the layer is skipped entirely where blur
  * is unavailable or switched off, so the page falls back to the plain translucent tint.
  */
+/**
+ * What the last drawn frame actually masked.
+ *
+ * The failure the owner reports is not a wrong blur, it is the blur quietly going away until the
+ * app's cache is cleared. A backdrop that draws nothing looks exactly like a design choice, so the
+ * numbers behind it are recorded here: zero masked rects while cards are on screen is the bug.
+ */
+internal object GlassBackdropStats {
+    @Volatile var enabled: Boolean = false
+    @Volatile var registeredSurfaces: Int = 0
+    @Volatile var maskedRects: Int = 0
+}
+
 @Composable
 internal fun GlassBackdrop(
     snapshot: WeatherSnapshot?,
@@ -57,10 +72,25 @@ internal fun GlassBackdrop(
 ) {
     val context = LocalContext.current
     val isPowerSave = remember(context) { dev.bizenx.ghaima.utils.DeviceUtils.isPowerSaveMode(context) }
+    // A switch the screenshot harness flips to capture the page with and without the backdrop. The
+    // two frames must differ inside a card; if they do not, the backdrop is drawing nothing.
+    val switchedOff = remember(context) {
+        Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1
+    }
     val enabled =
-        !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled &&
+        !switchedOff && !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    if (!enabled) return
+    GlassBackdropStats.enabled = enabled
+    val lastLogged = remember { intArrayOf(-1) }
+    if (!enabled) {
+        if (lastLogged[0] != -2) {
+            Log.d("AtmoGlass", "backdrop off: switchedOff=$switchedOff powerSave=$isPowerSave")
+            lastLogged[0] = -2
+        }
+        GlassBackdropStats.maskedRects = 0
+        GlassBackdropStats.registeredSurfaces = surfaces.size
+        return
+    }
 
     Box(
         modifier
@@ -74,6 +104,7 @@ internal fun GlassBackdrop(
         }
         // Keep only what falls under a card, using the rounded rects the cards registered.
         Canvas(Modifier.fillMaxSize()) {
+            var masked = 0
             surfaces.forEach { (key, source) ->
                 val surface: RainSurface = source.resolve(key) ?: return@forEach
                 drawRoundRect(
@@ -83,6 +114,13 @@ internal fun GlassBackdrop(
                     cornerRadius = CornerRadius(surface.cornerRadius, surface.cornerRadius),
                     blendMode = BlendMode.DstIn,
                 )
+                masked++
+            }
+            GlassBackdropStats.maskedRects = masked
+            GlassBackdropStats.registeredSurfaces = surfaces.size
+            if (masked != lastLogged[0]) {
+                Log.d("AtmoGlass", "masked=$masked registered=${surfaces.size}")
+                lastLogged[0] = masked
             }
         }
     }

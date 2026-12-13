@@ -51,6 +51,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -timezone Africa/Cairo
           script: bash ci/screens.sh
 
+      # The one failure he actually reports: the glass quietly stops drawing. A page with the
+      # backdrop on must differ from the same page with it off.
+      - name: Check the backdrop blur is really drawing
+        if: always()
+        run: |
+          python3 -m pip --quiet install pillow || true
+          python3 ci/blur_check.py
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
