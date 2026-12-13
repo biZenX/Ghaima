@@ -44,11 +44,22 @@ launch() {
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /tmp/launch.txt 2>&1
   tail -3 /tmp/launch.txt
   sleep 22
-  # The emulator's launcher sometimes throws an ANR dialog over the app; clear it
-  # so the capture is Ghaima and not a system dialog.
-  adb shell input keyevent KEYCODE_BACK || true
-  sleep 2
-  adb shell dumpsys activity activities | grep -m1 mResumedActivity || echo "nothing resumed"
+  # The emulator's launcher sometimes throws an ANR dialog over the app. Dismiss it
+  # only when Ghaima is not the resumed activity, and bring the app back if the
+  # dismissal took it away, so the capture is always the app itself.
+  for _ in 1 2 3; do
+    resumed=$(adb shell dumpsys activity activities | grep -m1 mResumedActivity || true)
+    echo "resumed: $resumed"
+    case "$resumed" in
+      *$PKG*) break ;;
+      *)
+        adb shell input keyevent KEYCODE_BACK || true
+        sleep 2
+        adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
+        sleep 8
+        ;;
+    esac
+  done
 }
 
 shoot() { # name
