@@ -137,7 +137,9 @@ class HeaderIsolationRenderTest {
         }
         rule.waitForIdle()
         val bitmap = rule.onNodeWithTag("root").captureToImage().asAndroidBitmap()
-        val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
+        // The internal files dir, not the external one: scoped storage blocks an adb pull of
+        // /sdcard/Android/data, but run-as can read this one out of a debug build.
+        val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
         File(dir, "header_isolation_collapsed.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
