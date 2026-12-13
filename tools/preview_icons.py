@@ -60,14 +60,14 @@ def svg_for(shapes, style):
         top = top or g.GLASS["body_top"]
         bottom = bottom or g.GLASS["body_bottom"]
         fill = gradient("linear", [(0, top), (1, bottom)], (10, 2, 14, 22))
-        sheen = gradient("radial", [(0, "#5CFFFFFF"), (1, "#00FFFFFF")], (9, 4, 13))
+        sheen = gradient("radial", [(0, "#47FFFFFF"), (1, "#00FFFFFF")], (9, 4, 12))
         body.append(
             f'<path d="{d}" fill="{fill}"/>'
             f'<path d="{d}" fill="{sheen}"/>'
-            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_light"])}" stroke-width="1.5" '
-            f'stroke-linejoin="round" stroke-opacity="0.85"/>'
-            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_deep"])}" stroke-width="0.9" '
-            f'stroke-linejoin="round" stroke-opacity="0.35"/>'
+            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_light"])}" stroke-width="1.6" '
+            f'stroke-linejoin="round" stroke-opacity="0.9"/>'
+            f'<path d="{d}" fill="none" stroke="{css(g.GLASS["rim_deep"])}" stroke-width="1.0" '
+            f'stroke-linejoin="round" stroke-opacity="0.62"/>'
         )
 
     ordered = sorted(shapes, key=lambda sh: g.GLASS_ORDER.get(sh[1], 1)) if style == "glass" else shapes

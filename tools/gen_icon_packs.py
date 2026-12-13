@@ -25,16 +25,19 @@ CLOUD = (
 # card and turns to mush on a dark one. A bright rim hugs the top contour, a deep edge closes the
 # bottom, and one broad sheen sits over the upper third. No grain: at 24dp it is noise.
 GLASS = {
-    "body_top": "#CFE3F7",
-    "body_bottom": "#8FAFCF",
-    "rim_light": "#EAF4FF",
-    "rim_deep": "#1F3A57",
-    "sun_top": "#FFE7A8",
-    "sun_bottom": "#F2A63F",
-    "drop_top": "#B7DCFF",
-    "drop_bottom": "#4E8FE0",
-    "bolt_top": "#FFE7A0",
-    "bolt_bottom": "#EF9F32",
+    # Tuned against the hard case: 24dp on a white card. The body is deep enough to hold its own
+    # shape there, and the same values still read on the dark page at 48dp, so one set covers both
+    # sizes rather than the small size being a faded copy of the large one.
+    "body_top": "#A9C6E4",
+    "body_bottom": "#4F7099",
+    "rim_light": "#FFFFFF",
+    "rim_deep": "#0E2233",
+    "sun_top": "#FFDE96",
+    "sun_bottom": "#E08A1E",
+    "drop_top": "#A6D2FF",
+    "drop_bottom": "#2F6FBE",
+    "bolt_top": "#FFD98A",
+    "bolt_bottom": "#DB8615",
     "line": "#A8BFD8",
 }
 CLAY = {
@@ -78,13 +81,13 @@ def solid_body_xml(d, indent="  ", top=None, bottom=None):
             + _gradient("linear", [(0, top), (1, bottom)], indent + "  ", startX="10", startY="2", endX="14", endY="22")
             + f'\n{indent}</path>',
             f'{indent}<path android:pathData="{d}">\n'
-            + _gradient("radial", [(0, "#5CFFFFFF"), (1, "#00FFFFFF")], indent + "  ",
-                        centerX="9", centerY="4", gradientRadius="13")
+            + _gradient("radial", [(0, "#47FFFFFF"), (1, "#00FFFFFF")], indent + "  ",
+                        centerX="9", centerY="4", gradientRadius="12")
             + f'\n{indent}</path>',
             f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim_light"]}" '
-            f'android:strokeWidth="1.5" android:strokeLineJoin="round" android:strokeAlpha="0.85"/>',
+            f'android:strokeWidth="1.6" android:strokeLineJoin="round" android:strokeAlpha="0.9"/>',
             f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim_deep"]}" '
-            f'android:strokeWidth="0.9" android:strokeLineJoin="round" android:strokeAlpha="0.35"/>',
+            f'android:strokeWidth="1.0" android:strokeLineJoin="round" android:strokeAlpha="0.62"/>',
         ]
     )
 
