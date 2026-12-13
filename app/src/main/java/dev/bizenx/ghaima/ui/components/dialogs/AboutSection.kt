@@ -187,7 +187,7 @@ fun AboutSection(
                     Button(
                         onClick = {
                             HapticUtil.performUIHaptic(view)
-                            val websiteUrl = "https://sameerasw.com"
+                            val websiteUrl = "https://t.me/inxjet"
                             val intent = Intent(Intent.ACTION_VIEW, websiteUrl.toUri())
                             context.startActivity(intent)
                         },
@@ -202,12 +202,12 @@ fun AboutSection(
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.rounded_globe_24),
+                            painter = painterResource(id = R.drawable.brand_telegram),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_website))
+                        Text(stringResource(R.string.action_telegram))
                     }
 
                     Button(
@@ -245,7 +245,7 @@ fun AboutSection(
                     Button(
                         onClick = {
                             HapticUtil.performUIHaptic(view)
-                            val websiteUrl = "https://t.me/tidwib"
+                            val websiteUrl = "https://t.me/inxjet"
                             val intent = Intent(Intent.ACTION_VIEW, websiteUrl.toUri())
                             context.startActivity(intent)
                         },
@@ -269,7 +269,6 @@ fun AboutSection(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 RepoDetailsRow()
-                ContributorsCarousel(modifier = Modifier.padding(top = 12.dp))
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -329,11 +328,6 @@ fun AboutSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         maxItemsInEachRow = 3,
                     ) {
-                        OtherAppButton(R.drawable.app_icon_essentials, R.string.app_essentials, "https://github.com/sameerasw/essentials")
-                        OtherAppButton(R.drawable.app_icon_airsync, R.string.app_airsync, "https://play.google.com/store/apps/details?id=com.sameerasw.airsync&hl=en")
-                        OtherAppButton(R.drawable.app_icon_zenzero, R.string.app_zenzero, "https://sameerasw.com/zen")
-                        OtherAppButton(R.drawable.app_icon_canvas, R.string.app_canvas, "https://github.com/sameerasw/canvas")
-                        OtherAppButton(R.drawable.app_icon_tasks, R.string.app_tasks, "https://github.com/sameerasw/tasks")
                     }
                 }
             }

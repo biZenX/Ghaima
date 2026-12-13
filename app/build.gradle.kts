@@ -19,6 +19,22 @@ kotlin {
     }
 }
 
+val keystoreProperties = java.util.Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(key: String, env: String): String? =
+    keystoreProperties.getProperty(key) ?: System.getenv(env)
+
+val releaseStoreFile = signingValue("storeFile", "GHAIMA_KEYSTORE_FILE")
+val releaseStorePassword = signingValue("storePassword", "GHAIMA_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "GHAIMA_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "GHAIMA_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile != null && releaseStorePassword != null &&
+    releaseKeyAlias != null && releaseKeyPassword != null &&
+    rootProject.file(releaseStoreFile ?: "").exists()
+
 android {
     namespace = "dev.bizenx.ghaima"
     compileSdk {
@@ -49,6 +65,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
 //        optimized dev build
 //           debug {
@@ -63,6 +90,7 @@ android {
 //        end
 
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
