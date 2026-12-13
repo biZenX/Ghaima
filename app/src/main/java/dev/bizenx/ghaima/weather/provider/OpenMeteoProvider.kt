@@ -15,10 +15,14 @@ import org.json.JSONObject
 import java.util.Locale
 
 object OpenMeteoModels {
-    class Model(val id: String?, val label: String)
+    /**
+     * A provider name is a brand and stays as it is in every language. The auto entry is prose, so
+     * it carries a string resource and is translated like the label around it.
+     */
+    class Model(val id: String?, val label: String, val labelRes: Int? = null)
 
     val all = listOf(
-        Model(null, "Auto (best match)"),
+        Model(null, "Auto (best match)", dev.bizenx.ghaima.R.string.forecast_model_auto),
         Model("ecmwf_ifs025", "ECMWF IFS"),
         Model("gfs_seamless", "NOAA GFS / HRRR"),
         Model("icon_seamless", "DWD ICON"),

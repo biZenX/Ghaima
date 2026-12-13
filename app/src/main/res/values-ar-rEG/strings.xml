@@ -72,6 +72,7 @@
     <string name="weather_section_saved">الأماكن المحفوظة</string>
     <string name="weather_section_recent">اللي فات</string>
     <string name="weather_provider_title">مصدر الجو</string>
+    <string name="forecast_model_auto">تلقائي (الأحسن)</string>
     <string name="weather_model_title">موديل التوقعات</string>
     <string name="weather_refresh_interval_title">كل قد إيه يتحدّث</string>
     <string name="weather_effects_title">المؤثرات</string>

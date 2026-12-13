@@ -268,15 +268,18 @@ fun WeatherSettingsUI(
                 }
                 if (provider.id == "openmeteo") {
                     var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
+                    val modelLabel: @Composable (OpenMeteoModels.Model) -> String = { model ->
+                        model.labelRes?.let { stringResource(it) } ?: model.label
+                    }
                     ConfigPickerItem(
                         title = stringResource(R.string.weather_model_title),
-                        selectedValue = OpenMeteoModels.label(modelId),
+                        selectedValue = modelLabel(OpenMeteoModels.all.firstOrNull { it.id == modelId } ?: OpenMeteoModels.all.first()),
                         iconRes = R.drawable.rounded_model_training_24,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         OpenMeteoModels.all.forEach { option ->
                             SegmentedDropdownMenuItem(
-                                text = { Text(option.label) },
+                                text = { Text(modelLabel(option)) },
                                 onClick = {
                                     if (option.id != modelId) {
                                         settings.setWeatherOpenMeteoModel(option.id)
