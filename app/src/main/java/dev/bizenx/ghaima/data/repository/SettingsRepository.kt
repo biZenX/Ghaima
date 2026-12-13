@@ -178,10 +178,17 @@ class SettingsRepository(
     fun deviceCountryIso(): String {
         val telephony = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
         val sim = runCatching { telephony?.simCountryIso }.getOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
-        if (sim.length == 2) return sim
         val network = runCatching { telephony?.networkCountryIso }.getOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
-        if (network.length == 2) return network
-        return appContext.resources.configuration.locales[0]?.country.orEmpty().uppercase(java.util.Locale.ROOT)
+        val region = appContext.resources.configuration.locales[0]?.country.orEmpty().uppercase(java.util.Locale.ROOT)
+        // Which of the three answered, so a capture of the units can say why rather than leave it to
+        // inference. The screenshot harness reads this line.
+        val resolved = when {
+            sim.length == 2 -> sim
+            network.length == 2 -> network
+            else -> region
+        }
+        android.util.Log.d("AtmoUnits", "sim=[$sim] network=[$network] region=[$region] -> [$resolved]")
+        return resolved
     }
 
     fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC

@@ -369,6 +369,7 @@ shoot home-en-1604-scrolled
 # The units follow the country the phone is in, and the resolver prefers the SIM and the network over
 # the locale, so an emulator that reports a US network resolves imperial no matter what the locale
 # says. Both are set here so the Egyptian path is the one being exercised.
+adb shell settings put system system_locales ar-EG || true
 adb shell setprop gsm.sim.operator.iso-country eg || true
 adb shell setprop gsm.operator.iso-country eg || true
 adb shell setprop persist.sys.locale ar-EG || true
@@ -387,6 +388,7 @@ sleep 1
 tap_text "الوحدات" || true
 sleep 2
 shoot settings-units-ar-eg
+adb logcat -d -s AtmoUnits > shots/units-country.txt 2>/dev/null || true
 
 adb shell wm size reset || true
 adb shell wm density reset || true
