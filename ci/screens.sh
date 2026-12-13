@@ -345,6 +345,8 @@ sleep 3
 shoot glass-off
 adb shell settings put global atmo_no_glass 0 || true
 sleep 2
+# The reboot below clears logcat, so the backdrop log is taken here, right after the pair.
+adb logcat -d -s AtmoGlass > shots/glass.txt 2>/dev/null || true
 
 # The recording is 4:04 in the afternoon, so the palette can only be compared like for like with the
 # clock in the same place.
@@ -365,6 +367,9 @@ adb reboot || true
 adb wait-for-device || true
 sleep 75
 adb shell settings put global hide_error_dialogs 1 || true
+# The reboot also loses the app's own language choice, so the Arabic page has to be seeded again
+# before the units capture, or the card is read in English and proves nothing.
+seed_language ar
 seed_system_units
 open_settings
 scroll_until_text "الوحدات" 16 || true
@@ -376,7 +381,6 @@ shoot settings-units-ar-eg
 
 adb shell wm size reset || true
 adb shell wm density reset || true
-adb logcat -d -s AtmoGlass > shots/glass.txt 2>/dev/null || true
 adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 adb logcat -d -b crash > shots/crash.txt 2>/dev/null || true
 adb logcat -d | grep -A 40 "FATAL EXCEPTION" > shots/fatal.txt 2>/dev/null || true
