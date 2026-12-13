@@ -1,6 +1,6 @@
 package dev.bizenx.ghaima.weather.provider
 
-import dev.bizenx.ghaima.OvercastApp
+import dev.bizenx.ghaima.GhaimaApp
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.DailyForecast
@@ -31,7 +31,7 @@ object OpenMeteoModels {
     fun label(id: String?): String = all.firstOrNull { it.id == id }?.label ?: all.first().label
 
     fun selected(): String? =
-        SettingsRepository(OvercastApp.context).getWeatherOpenMeteoModel()?.takeIf { id -> all.any { it.id == id } }
+        SettingsRepository(GhaimaApp.context).getWeatherOpenMeteoModel()?.takeIf { id -> all.any { it.id == id } }
 }
 
 class OpenMeteoProvider : WeatherProvider {

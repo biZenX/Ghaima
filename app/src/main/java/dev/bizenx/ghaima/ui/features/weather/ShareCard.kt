@@ -83,8 +83,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
-import dev.bizenx.ghaima.ui.core.sheets.OvercastBottomSheet
-import dev.bizenx.ghaima.ui.theme.OvercastTheme
+import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
+import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.TemperatureUnit
 import dev.bizenx.ghaima.weather.WeatherFormat
@@ -218,8 +218,8 @@ fun ShareSheet(
         }
     }
 
-    OvercastTheme {
-        OvercastBottomSheet(onDismissRequest = onDismiss) {
+    GhaimaTheme {
+        GhaimaBottomSheet(onDismissRequest = onDismiss) {
             Column(
                 Modifier
                     .fillMaxWidth()

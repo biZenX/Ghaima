@@ -41,7 +41,7 @@ import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.ui.components.ReusableTopAppBar
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.core.pickers.SegmentedPicker
-import dev.bizenx.ghaima.ui.theme.OvercastTheme
+import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
 import dev.bizenx.ghaima.weather.widget.defaultWidgetSpacing
@@ -69,7 +69,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)
             ?.provider?.className == WeatherWidgetReceiver::class.java.name
         setContent {
-            OvercastTheme {
+            GhaimaTheme {
                 val context = LocalContext.current
                 val view = LocalView.current
                 val store = remember { WidgetConfigStore(context) }

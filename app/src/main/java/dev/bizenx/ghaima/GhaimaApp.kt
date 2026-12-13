@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class OvercastApp : Application() {
+class GhaimaApp : Application() {
     companion object {
         lateinit var context: Context
             private set

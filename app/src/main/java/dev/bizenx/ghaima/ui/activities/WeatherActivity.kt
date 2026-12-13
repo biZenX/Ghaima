@@ -25,7 +25,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.onboarding.OnboardingScreen
 import dev.bizenx.ghaima.ui.features.weather.WeatherScreen
-import dev.bizenx.ghaima.ui.theme.OvercastTheme
+import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.weather.WeatherRepository
 
 class WeatherActivity : ComponentActivity() {
@@ -57,7 +57,7 @@ class WeatherActivity : ComponentActivity() {
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    OvercastTheme(darkTheme = true) {
+                    GhaimaTheme(darkTheme = true) {
                         OnboardingScreen(
                             onFinished = {
                                 settings.setOnboardingCompleted(true)

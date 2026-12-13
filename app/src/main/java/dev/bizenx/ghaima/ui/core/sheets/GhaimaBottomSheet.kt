@@ -3,8 +3,8 @@
  * License: MIT License
  *
  * Feature Module: UI Core Components
- * File: OvercastBottomSheet.kt
- * Description: Reusable core UI component for OvercastBottomSheet.kt.
+ * File: GhaimaBottomSheet.kt
+ * Description: Reusable core UI component for GhaimaBottomSheet.kt.
  */
 
 package dev.bizenx.ghaima.ui.core.sheets
@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OvercastBottomSheet(
+fun GhaimaBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

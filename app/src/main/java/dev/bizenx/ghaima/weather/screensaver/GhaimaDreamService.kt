@@ -23,10 +23,10 @@ import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.weather.AmbientWeatherScene
 import dev.bizenx.ghaima.ui.features.weather.WeatherTimeline
 import dev.bizenx.ghaima.ui.features.weather.rememberWeatherPresentation
-import dev.bizenx.ghaima.ui.theme.OvercastTheme
+import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.weather.WeatherRepository
 
-class OvercastDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+class GhaimaDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
     private val store = ViewModelStore()
@@ -51,7 +51,7 @@ class OvercastDreamService : DreamService(), LifecycleOwner, SavedStateRegistryO
         decor.setViewTreeLifecycleOwner(this)
         decor.setViewTreeSavedStateRegistryOwner(this)
         decor.setViewTreeViewModelStoreOwner(this)
-        setContentView(ComposeView(this).apply { setContent { OvercastTheme { DreamContent(onDismiss = { this@OvercastDreamService.finish() }) } } })
+        setContentView(ComposeView(this).apply { setContent { GhaimaTheme { DreamContent(onDismiss = { this@GhaimaDreamService.finish() }) } } })
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
     }
 

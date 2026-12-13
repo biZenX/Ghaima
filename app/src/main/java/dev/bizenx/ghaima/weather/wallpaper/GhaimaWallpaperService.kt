@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 
-class OvercastWallpaperService : WallpaperService() {
+class GhaimaWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = WeatherEngine()
 
     private inner class WeatherEngine : Engine() {

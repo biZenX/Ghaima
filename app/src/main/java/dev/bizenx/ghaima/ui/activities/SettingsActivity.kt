@@ -55,7 +55,7 @@ import dev.bizenx.ghaima.ui.modifiers.BlurDirection
 import dev.bizenx.ghaima.ui.modifiers.progressiveBlur
 import dev.bizenx.ghaima.BuildConfig
 import dev.bizenx.ghaima.ui.components.SupportBanner
-import dev.bizenx.ghaima.ui.theme.OvercastTheme
+import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 
 class SettingsActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +63,7 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            OvercastTheme {
+            GhaimaTheme {
                 val context = LocalContext.current
                 val density = LocalDensity.current
                 val settings = remember { SettingsRepository(context) }

@@ -42,7 +42,7 @@ import dev.bizenx.ghaima.utils.HapticUtil
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.IconButton
-import dev.bizenx.ghaima.ui.core.sheets.OvercastBottomSheet
+import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
 import dev.bizenx.ghaima.weather.WeatherDetailSlot
 import dev.bizenx.ghaima.weather.WeatherFormat
 import dev.bizenx.ghaima.weather.WeatherUnits
@@ -224,7 +224,7 @@ internal fun dayDetails(context: Context, day: DailyForecast, units: WeatherUnit
 
 @Composable
 internal fun ForecastDetailSheet(title: String, details: List<Detail>, palette: WeatherPalette, onDismiss: () -> Unit) {
-    OvercastBottomSheet(onDismissRequest = onDismiss, containerColor = palette.card.compositeOver(palette.base)) {
+    GhaimaBottomSheet(onDismissRequest = onDismiss, containerColor = palette.card.compositeOver(palette.base)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Text(
                 title,

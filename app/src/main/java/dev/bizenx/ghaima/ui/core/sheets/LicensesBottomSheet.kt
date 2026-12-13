@@ -193,7 +193,7 @@ fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
         customSections + libList
     }
 
-    OvercastBottomSheet(
+    GhaimaBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
     ) {

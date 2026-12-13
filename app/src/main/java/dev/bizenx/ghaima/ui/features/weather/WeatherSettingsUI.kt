@@ -11,7 +11,7 @@ package dev.bizenx.ghaima.ui.features.weather
 
 import android.app.WallpaperManager
 import android.content.ComponentName
-import dev.bizenx.ghaima.weather.wallpaper.OvercastWallpaperService
+import dev.bizenx.ghaima.weather.wallpaper.GhaimaWallpaperService
 import android.Manifest
 import android.os.Build
 import android.text.format.DateFormat
@@ -73,7 +73,7 @@ import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
 import dev.bizenx.ghaima.ui.core.cards.ConfigPickerItem
 import dev.bizenx.ghaima.ui.core.cards.IconToggleItem
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
-import dev.bizenx.ghaima.ui.core.sheets.OvercastBottomSheet
+import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
 import dev.bizenx.ghaima.utils.CompatibilityFeature
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.DistanceUnit
@@ -699,7 +699,7 @@ fun WeatherSettingsUI(
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         val preview = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                            .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, OvercastWallpaperService::class.java))
+                            .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, GhaimaWallpaperService::class.java))
                         runCatching { context.startActivity(preview) }
                             .onFailure { runCatching { context.startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) } }
                     },
@@ -773,7 +773,7 @@ fun WeatherSettingsUI(
 @Composable
 private fun SectionsSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
     val view = LocalView.current
-    OvercastBottomSheet(onDismissRequest = onDismiss) {
+    GhaimaBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -815,7 +815,7 @@ private fun CompatibilityInfoSheet(onDismiss: () -> Unit) = InfoSheet(R.string.c
 
 @Composable
 private fun InfoSheet(titleRes: Int, bodyRes: Int, onDismiss: () -> Unit) {
-    OvercastBottomSheet(onDismissRequest = onDismiss) {
+    GhaimaBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

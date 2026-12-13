@@ -38,7 +38,7 @@ private val LightColorScheme =
     )
 
 @Composable
-fun OvercastTheme(
+fun GhaimaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pitchBlackTheme: Boolean = false,
     // Dynamic color is available on Android 12+

@@ -48,7 +48,7 @@ import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
 import dev.bizenx.ghaima.ui.core.cards.IconToggleItem
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
-import dev.bizenx.ghaima.ui.core.sheets.OvercastBottomSheet
+import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.location.DeviceLocationSource
 import dev.bizenx.ghaima.weather.location.WeatherPlace
@@ -204,7 +204,7 @@ fun LocationsBottomSheet(
         recent = places.recent()
     }
 
-    OvercastBottomSheet(
+    GhaimaBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         modifier = Modifier.onGloballyPositioned { onTopChanged(it.positionInWindow().y) },
