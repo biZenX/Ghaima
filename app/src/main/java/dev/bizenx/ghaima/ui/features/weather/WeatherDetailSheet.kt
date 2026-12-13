@@ -438,18 +438,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 // position. It used to blend towards the header height with the collapse fraction, so
                 // during the transition the band was shorter than the header and cards showed through.
                 val headerFeatherPx = with(density) { 40.dp.toPx() }
-                // The band stops where the first card starts. A 40 dp feather hanging below the
-                // header reaches into the first row, and what sits at the top of that row is the
-                // hour label: that is how the labels came out as smudges in Arabic, where the
-                // header measures a little taller and the gap below it is a little smaller.
-                val headerBottomPx = headerBottom.floatValue
-                val firstCardTopPx = rainSurfaces.entries
-                    .mapNotNull { (key, source) -> source.resolve(key)?.rect?.top }
-                    .filter { it >= headerBottomPx }
-                    .minOrNull()
-                val topFadePx = if (headerBottomPx > 0f) {
-                    val feathered = headerBottomPx + headerFeatherPx
-                    if (firstCardTopPx != null) minOf(feathered, firstCardTopPx) else feathered
+                // The header's measured bottom plus the same 40 dp feather the original uses. There is
+                // no clamp of ours on top of it: what keeps the feather off the cards is the gap
+                // below the header, which is set to the original's 196 px further down.
+                val topFadePx = if (headerBottom.floatValue > 0f) {
+                    headerBottom.floatValue + headerFeatherPx
                 } else {
                     with(density) { 36.dp.toPx() }
                 }
@@ -631,7 +624,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         Modifier
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
-                                            .padding(top = with(density) { topPx.toDp() } + 28.dp)
+                                            .padding(top = with(density) { topPx.toDp() } + 47.dp)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -720,7 +713,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             Column(
                                                 Modifier
                                                     .weight(leftFraction)
-                                                    .padding(top = with(density) { topPx.toDp() } + 28.dp),
+                                                    .padding(top = with(density) { topPx.toDp() } + 47.dp),
                                             ) {
                                                 Column(
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
@@ -1120,7 +1113,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                                             // degree as a hairline that reads as a speck. The sign
                                             // gets its own weight so it stays legible.
                                             fontFamily = degreeFont,
-                                            fontSize = size * 0.30f,
+                                            fontSize = size * 0.40f,
                                             baselineShift = BaselineShift.Superscript,
                                         ),
                                     ) {
