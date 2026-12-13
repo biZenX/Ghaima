@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.bizenx.ghaima.utils.HapticUtil
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 
@@ -81,11 +82,15 @@ fun GhaimaTheme(
             else -> LightColorScheme
         }
 
+    // Compose never falls back by script, so an Arabic build has to be given the Arabic family
+    // explicitly; otherwise every string silently renders in the system face.
+    val isArabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    val typography = if (isArabic) Typography.withFontFamily(IbmPlexSansArabic) else Typography
     val gatedHaptics = HapticUtil.gate(LocalContext.current, LocalHapticFeedback.current)
     CompositionLocalProvider(LocalHapticFeedback provides gatedHaptics) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = typography,
             shapes = Shapes,
             content = content,
         )

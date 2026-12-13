@@ -62,6 +62,38 @@ val GoogleSansFlexRounded =
 
 val GoogleSansFlex = GoogleSansFlexRounded
 
+/**
+ * IBM Plex Sans Arabic, bundled in res/font so it cannot fall back to the system face.
+ * Latin text keeps Google Sans Flex; Arabic gets this family for every Material style.
+ */
+val IbmPlexSansArabic =
+    FontFamily(
+        Font(R.font.ibm_plex_sans_arabic_regular, weight = FontWeight.Normal),
+        Font(R.font.ibm_plex_sans_arabic_medium, weight = FontWeight.Medium),
+        Font(R.font.ibm_plex_sans_arabic_semibold, weight = FontWeight.SemiBold),
+        Font(R.font.ibm_plex_sans_arabic_bold, weight = FontWeight.Bold),
+    )
+
+/** The same type scale in another family, so an Arabic build does not keep Latin faces. */
+fun Typography.withFontFamily(family: FontFamily): Typography =
+    Typography(
+        displayLarge = displayLarge.copy(fontFamily = family),
+        displayMedium = displayMedium.copy(fontFamily = family),
+        displaySmall = displaySmall.copy(fontFamily = family),
+        headlineLarge = headlineLarge.copy(fontFamily = family),
+        headlineMedium = headlineMedium.copy(fontFamily = family),
+        headlineSmall = headlineSmall.copy(fontFamily = family),
+        titleLarge = titleLarge.copy(fontFamily = family),
+        titleMedium = titleMedium.copy(fontFamily = family),
+        titleSmall = titleSmall.copy(fontFamily = family),
+        bodyLarge = bodyLarge.copy(fontFamily = family),
+        bodyMedium = bodyMedium.copy(fontFamily = family),
+        bodySmall = bodySmall.copy(fontFamily = family),
+        labelLarge = labelLarge.copy(fontFamily = family),
+        labelMedium = labelMedium.copy(fontFamily = family),
+        labelSmall = labelSmall.copy(fontFamily = family),
+    )
+
 // Set of Material typography styles to start with, using GoogleSansFlex throughout
 val Typography =
     Typography(

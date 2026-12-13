@@ -9,9 +9,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
+import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.weather.WeatherPalette
 import dev.bizenx.ghaima.weather.WeatherFormat
@@ -47,8 +50,18 @@ object DayPreviewRenderer {
         canvas.drawRoundRect(RectF(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat()), radius, radius, background)
 
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        val regular = WidgetTemperatureRenderer.typeface(context, 100, 400)
-        val bold = WidgetTemperatureRenderer.typeface(context, 100, 700)
+        // The picture is drawn, not laid out, so the Arabic face has to be chosen here too.
+        val arabic = context.resources.configuration.locales[0]?.language == "ar"
+        val regular = if (arabic) {
+            ResourcesCompat.getFont(context, R.font.ibm_plex_sans_arabic_regular) ?: Typeface.DEFAULT
+        } else {
+            WidgetTemperatureRenderer.typeface(context, 100, 400)
+        }
+        val bold = if (arabic) {
+            ResourcesCompat.getFont(context, R.font.ibm_plex_sans_arabic_bold) ?: Typeface.DEFAULT
+        } else {
+            WidgetTemperatureRenderer.typeface(context, 100, 700)
+        }
         text.typeface = bold
         text.textSize = 44f
         canvas.drawText(snapshot.locationName, 56f, 84f, text)

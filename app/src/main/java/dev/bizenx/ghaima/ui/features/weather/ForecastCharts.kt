@@ -164,7 +164,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
     val average = anomalies.takeIf { it.isNotEmpty() }?.average()
     val trailing = average?.let {
         val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) it * 9 / 5 else it
-        "%+.1f°".format(delta)
+        "%+.0f°".format(delta)
     }
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)

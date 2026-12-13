@@ -15,7 +15,7 @@ object WeatherFormat {
     private inline fun format(value: Double, block: (Double) -> String): String =
         if (value.isFinite()) block(value) else MISSING
 
-    fun temperature(celsius: Double, unit: TemperatureUnit, decimals: Int = 1): String = format(celsius) {
+    fun temperature(celsius: Double, unit: TemperatureUnit, decimals: Int = 0): String = format(celsius) {
         val converted = when (unit) {
             TemperatureUnit.CELSIUS -> it
             TemperatureUnit.FAHRENHEIT -> it * 9.0 / 5.0 + 32.0

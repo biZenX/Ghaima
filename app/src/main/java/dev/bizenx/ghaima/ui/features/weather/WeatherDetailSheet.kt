@@ -1022,7 +1022,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
     }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0f, showDegree: Boolean = true) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 0, degreeLift: Float = 0f, showDegree: Boolean = true) {
     val context = LocalContext.current
     val number =
         WeatherFormat.temperature(snapshot.tempC, unit, decimals)

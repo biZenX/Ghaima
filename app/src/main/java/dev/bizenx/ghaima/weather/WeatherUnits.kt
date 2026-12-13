@@ -42,7 +42,7 @@ data class WeatherUnits(
     val pressure: PressureUnit,
     val distance: DistanceUnit,
     val precipitation: PrecipitationUnit,
-    val temperatureDecimals: Int = 1,
+    val temperatureDecimals: Int = 0,
 ) {
     /** A temperature with the user's decimal places applied. */
     fun temperature(celsius: Double): String = WeatherFormat.temperature(celsius, temperature, temperatureDecimals)

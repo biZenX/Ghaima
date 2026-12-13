@@ -32,6 +32,24 @@ class WeatherFormatTest {
     }
 
     @Test
+    fun temperatureIsAWholeNumberByDefault() {
+        assertEquals("8°", WeatherFormat.temperature(8.3, TemperatureUnit.CELSIUS).plain())
+        assertEquals("8°", WeatherFormat.temperature(8.4, TemperatureUnit.CELSIUS).plain())
+        assertEquals("9°", WeatherFormat.temperature(8.5, TemperatureUnit.CELSIUS).plain())
+        assertEquals("9°", WeatherFormat.temperature(8.7, TemperatureUnit.CELSIUS).plain())
+        assertEquals("-8°", WeatherFormat.temperature(-8.4, TemperatureUnit.CELSIUS).plain())
+        assertEquals("-9°", WeatherFormat.temperature(-8.5, TemperatureUnit.CELSIUS).plain())
+        // The picker still offers places, so the decimal path has to keep working.
+        assertEquals("8.3°", WeatherFormat.temperature(8.3, TemperatureUnit.CELSIUS, 1).plain())
+    }
+
+    @Test
+    fun theUnitsObjectDefaultsToWholeDegrees() {
+        assertEquals("8°", dev.bizenx.ghaima.weather.WeatherUnits().temperature(8.3).plain())
+        assertEquals("9°", dev.bizenx.ghaima.weather.WeatherUnits().temperature(8.5).plain())
+    }
+
+    @Test
     fun fahrenheitConversionIsExactAtTheFixedPoints() {
         assertEquals("32°", WeatherFormat.temperature(0.0, TemperatureUnit.FAHRENHEIT, 0).plain())
         assertEquals("212°", WeatherFormat.temperature(100.0, TemperatureUnit.FAHRENHEIT, 0).plain())

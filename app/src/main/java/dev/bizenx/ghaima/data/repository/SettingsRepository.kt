@@ -172,7 +172,7 @@ class SettingsRepository(
     fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
 
     /** How many decimal places a temperature shows: 0, 1 or 2. */
-    fun getTemperatureDecimals(): Int = getInt(KEY_TEMPERATURE_DECIMALS, 1).coerceIn(0, 2)
+    fun getTemperatureDecimals(): Int = getInt(KEY_TEMPERATURE_DECIMALS, 0).coerceIn(0, 2)
 
     fun setTemperatureDecimals(places: Int) {
         putInt(KEY_TEMPERATURE_DECIMALS, places.coerceIn(0, 2))
