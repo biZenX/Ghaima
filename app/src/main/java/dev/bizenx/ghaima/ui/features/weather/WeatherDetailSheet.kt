@@ -881,7 +881,9 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
     val x = size.width * (0.9f - 0.8f * shown)
     val y = size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown)
-    val alpha = 0.5f * hide * horizonFade
+    // The disc read as a grey blob over the day sky at half opacity, so the sun keeps more of its
+    // own light and carries a small white core; the glow stays soft around it.
+    val alpha = 0.72f * hide * horizonFade
     val glowRadius = 110.dp.toPx()
     drawCircle(
         brush = Brush.radialGradient(
@@ -893,7 +895,8 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
         center = Offset(x, y),
     )
     if (isSun) {
-        drawCircle(color.copy(alpha = alpha * 0.7f), radius = 20.dp.toPx(), center = Offset(x, y))
+        drawCircle(Color(0xFFFFF6DC).copy(alpha = alpha), radius = 19.dp.toPx(), center = Offset(x, y))
+        drawCircle(Color.White.copy(alpha = alpha * 0.85f), radius = 9.dp.toPx(), center = Offset(x, y))
     } else {
         drawMoonPhase(Offset(x, y), 20.dp.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
     }
