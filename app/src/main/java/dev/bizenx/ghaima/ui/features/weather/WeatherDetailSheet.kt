@@ -1041,9 +1041,10 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     val weightAxis = lerp(1f, 800f, progress).roundToInt()
     val widthAxis = lerp(52f, 125f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)
-    // The degree is a fifth of the digit's stroke at the same weight, so it takes a heavier one:
-    // at the expanded hero the digits run at weight 1 and a matching degree needs about 400.
-    val degreeWeight = maxOf(400, weightAxis)
+    // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
+    // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
+    // at the expanded hero, and a 250 face puts the sign's stroke at the same 13px.
+    val degreeWeight = maxOf(250, weightAxis)
     val degreeFont = temperatureFont(widthAxis, degreeWeight)
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
