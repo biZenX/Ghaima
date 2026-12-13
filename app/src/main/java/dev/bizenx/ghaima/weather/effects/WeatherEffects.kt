@@ -58,8 +58,15 @@ object EffectQuality {
     // High refresh panels would otherwise redraw the full-screen effects twice as often as they need.
     const val MIN_FRAME_NS = 9_000_000L
 
-    val glassEnabled: Boolean get() = level >= 1
-    val blurEnabled: Boolean get() = level >= 1
+    /**
+     * The static glass and the header blur are drawn once, not per frame, so a slow window is no
+     * reason to switch them off. They were tied to [level] until it turned out that the watchdog
+     * below walks the level down to zero on a slow device and takes the blur with it: the page goes
+     * flat and stays flat until the process restarts, which is exactly the "clearing the cache
+     * brings the blur back" the owner reports. Only the per-frame particles scale with the level.
+     */
+    val glassEnabled: Boolean get() = true
+    val blurEnabled: Boolean get() = true
 
     internal val particleScale: Float get() = when (level) {
         0 -> 0.35f
@@ -212,6 +219,7 @@ fun WeatherEffects(
         var windowStart = start
         var windowFrames = 0
         var slowWindows = 0
+        var fastWindows = 0
         var lastTick = currentScrollTick()
         while (true) {
             val frame = withFrameNanos { it }
@@ -224,9 +232,16 @@ fun WeatherEffects(
             if (frame - windowStart >= QUALITY_WINDOW_NS) {
                 val averageMs = (frame - windowStart) / 1_000_000f / windowFrames
                 slowWindows = if (averageMs > SLOW_FRAME_MS && now > QUALITY_GRACE_S) slowWindows + 1 else 0
+                fastWindows = if (averageMs < FAST_FRAME_MS) fastWindows + 1 else 0
                 if (slowWindows >= SLOW_WINDOWS_TO_DOWNGRADE && EffectQuality.level > 0) {
                     EffectQuality.level--
                     slowWindows = 0
+                }
+                // A downgrade used to be permanent: one slow stretch and the effects stayed cheap
+                // for the rest of the process. Fast windows give the level back.
+                if (averageMs < FAST_FRAME_MS && fastWindows >= FAST_WINDOWS_TO_UPGRADE && EffectQuality.level < 2) {
+                    EffectQuality.level++
+                    fastWindows = 0
                 }
                 windowStart = frame
                 windowFrames = 0
@@ -433,6 +448,8 @@ private const val QUALITY_WINDOW_NS = 1_500_000_000L
 private const val SLOW_FRAME_MS = 21f
 private const val QUALITY_GRACE_S = 4f
 private const val SLOW_WINDOWS_TO_DOWNGRADE = 3
+private const val FAST_FRAME_MS = 12f
+private const val FAST_WINDOWS_TO_UPGRADE = 6
 
 private fun DrawScope.behindCards(cover: Path?, block: DrawScope.() -> Unit) {
     if (cover == null) block() else clipPath(cover, ClipOp.Difference, block)
