@@ -1160,7 +1160,7 @@ private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
     // The digits are drawn with a tight line height, so their glyphs sit above the top of
     // their line box. Aligning the two boxes at the top therefore drops the degree sign to
     // the middle of the number; lift it back up to the digits' shoulder.
-    val lift = with(LocalDensity.current) { (size.toPx() * 0.2f).toDp() }
+    val lift = with(LocalDensity.current) { (size.toPx() * 0.1f).toDp() }
     Text(
         "°",
         color = color,
