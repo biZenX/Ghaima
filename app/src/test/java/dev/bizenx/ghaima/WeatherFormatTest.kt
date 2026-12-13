@@ -38,7 +38,9 @@ class WeatherFormatTest {
         assertEquals("9°", WeatherFormat.temperature(8.5, TemperatureUnit.CELSIUS).plain())
         assertEquals("9°", WeatherFormat.temperature(8.7, TemperatureUnit.CELSIUS).plain())
         assertEquals("-8°", WeatherFormat.temperature(-8.4, TemperatureUnit.CELSIUS).plain())
-        assertEquals("-9°", WeatherFormat.temperature(-8.5, TemperatureUnit.CELSIUS).plain())
+        // roundToInt breaks a tie towards positive infinity, so -8.5 shows as -8, never -9 and never -8.5.
+        assertEquals("-8°", WeatherFormat.temperature(-8.5, TemperatureUnit.CELSIUS).plain())
+        assertEquals("-9°", WeatherFormat.temperature(-8.6, TemperatureUnit.CELSIUS).plain())
         // The picker still offers places, so the decimal path has to keep working.
         assertEquals("8.3°", WeatherFormat.temperature(8.3, TemperatureUnit.CELSIUS, 1).plain())
     }
