@@ -75,6 +75,9 @@
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
     <string name="screensaver_show_forecast">Show forecast</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_arabic">Arabic</string>
+    <string name="settings_language_english">English</string>
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>
     <string name="weather_sim_time_auto">Auto</string>

@@ -68,6 +68,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
 import dev.bizenx.ghaima.ui.core.cards.ConfigPickerItem
@@ -146,6 +147,34 @@ fun WeatherSettingsUI(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+            SectionTitle(R.string.settings_language_title)
+            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                val language by AppLanguage.state.collectAsState()
+                listOf(
+                    AppLanguage.ARABIC to R.string.settings_language_arabic,
+                    AppLanguage.ENGLISH to R.string.settings_language_english,
+                ).forEach { (tag, label) ->
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_globe_24,
+                        title = stringResource(label),
+                        showToggle = false,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            AppLanguage.set(context, tag)
+                        },
+                        trailingContent = {
+                            if (language == tag) {
+                                Icon(
+                                    painter = painterResource(R.drawable.rounded_check_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+
             SectionTitle(R.string.weather_section_source)
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                 var locationTick by remember { mutableIntStateOf(0) }

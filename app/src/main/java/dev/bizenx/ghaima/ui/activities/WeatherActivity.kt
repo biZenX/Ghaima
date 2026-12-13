@@ -26,6 +26,7 @@ import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.onboarding.OnboardingScreen
 import dev.bizenx.ghaima.ui.features.weather.WeatherScreen
 import dev.bizenx.ghaima.ui.theme.GhaimaTheme
+import dev.bizenx.ghaima.ui.theme.LocalizedContent
 import dev.bizenx.ghaima.weather.WeatherRepository
 
 class WeatherActivity : ComponentActivity() {
@@ -47,6 +48,7 @@ class WeatherActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         setContent {
+            LocalizedContent {
             var onboarded by remember { mutableStateOf(!onboarding) }
             Box(Modifier.fillMaxSize()) {
                 if (onboarded) {
@@ -66,6 +68,7 @@ class WeatherActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
     }
