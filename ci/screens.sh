@@ -112,13 +112,33 @@ adb shell cmd locale set-app-locales $PKG --locales en || true
 seed_decimals
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.SettingsActivity > /dev/null 2>&1 || true
+# Tap a settings row by its label, read from the view hierarchy, so the capture does not
+# depend on where a swipe happened to leave it.
+tap_text() {
+  local want="$1"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+  local b x1 y1 x2 y2
+  b=$(tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$want\"" | head -1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$b" ]; then echo "no node: $want"; return 1; fi
+  x1=$(echo "$b" | cut -d' ' -f1); y1=$(echo "$b" | cut -d' ' -f2)
+  x2=$(echo "$b" | cut -d' ' -f3); y2=$(echo "$b" | cut -d' ' -f4)
+  echo "tap $want at $(( (x1 + x2) / 2 )),$(( (y1 + y2) / 2 ))"
+  adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) || true
+  sleep 3
+}
+
 sleep 8
 shoot settings-1
-for i in 2 3 4 5; do
-  adb shell input swipe 540 1800 540 700 300 || true
-  sleep 3
-  shoot "settings-$i"
-done
+adb shell input swipe 540 1800 540 900 300 || true
+sleep 3
+shoot settings-2
+tap_text "Units" || true
+shoot settings-units
+adb shell input swipe 540 1600 540 1000 300 || true
+sleep 3
+shoot settings-units-2
 
 adb shell wm size reset || true
 adb shell wm density reset || true
