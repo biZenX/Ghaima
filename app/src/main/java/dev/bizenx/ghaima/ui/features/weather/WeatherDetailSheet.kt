@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -1156,6 +1157,10 @@ private fun TemperatureAndCondition(
 @Composable
 private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
     val size = digitSize * 0.42f
+    // The digits are drawn with a tight line height, so their glyphs sit above the top of
+    // their line box. Aligning the two boxes at the top therefore drops the degree sign to
+    // the middle of the number; lift it back up to the digits' shoulder.
+    val lift = with(LocalDensity.current) { (size.toPx() * 0.34f).toDp() }
     Text(
         "°",
         color = color,
@@ -1164,6 +1169,7 @@ private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
         lineHeight = size,
         maxLines = 1,
         softWrap = false,
+        modifier = Modifier.offset(y = -lift),
     )
 }
 
