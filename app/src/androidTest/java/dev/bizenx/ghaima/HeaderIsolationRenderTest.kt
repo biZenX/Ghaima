@@ -81,7 +81,7 @@ class HeaderIsolationRenderTest {
         rule.setContent {
             var band by remember { mutableFloatStateOf(0f) }
             val density = LocalDensity.current
-            val feather = with(density) { 32.dp.toPx() }
+            val feather = with(density) { 56.dp.toPx() }
             val ramp = headerIsolationRamp(0.35f)
             MaterialTheme(
                 colorScheme =
