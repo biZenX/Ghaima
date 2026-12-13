@@ -590,7 +590,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         bandPx = headerBottom.floatValue,
                                         featherPx = headerFeatherPx,
                                         ramp = isolationRamp,
-                                        scrimColor = palette.base,
                                     )
                                     .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                             ) {

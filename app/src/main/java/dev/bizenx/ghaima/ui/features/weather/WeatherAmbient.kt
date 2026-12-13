@@ -91,11 +91,14 @@ internal fun BoxScope.WeatherSkyBackground(
         Modifier
             .matchParentSize()
             .background(
+                // The page never lands on the base colour, which is pure black in the night
+                // palette: the bottom of the sky is the sky's own colour, deep but still blue, so
+                // the page reads as one continuous sky from the status bar to the bottom edge.
                 Brush.verticalGradient(
                     0f to palette.glow,
-                    0.4f to palette.glowSecondary,
-                    0.8f to palette.base,
-                    1f to palette.base,
+                    0.45f to palette.glowSecondary,
+                    0.78f to lerp(palette.glowSecondary, palette.base, 0.55f),
+                    1f to lerp(palette.glowSecondary, palette.base, 0.78f),
                 ),
             ),
     )

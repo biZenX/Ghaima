@@ -45,7 +45,6 @@ internal fun Modifier.headerIsolation(
     bandPx: Float,
     featherPx: Float,
     ramp: Float,
-    scrimColor: Color,
     maxBlurPx: Float = 36f,
 ): Modifier =
     composed {
@@ -54,7 +53,7 @@ internal fun Modifier.headerIsolation(
         val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
 
         val strength = ramp.coerceIn(0f, 1f)
-        val blurRadius = maxBlurPx * strength
+        val blurRadius = maxBlurPx
         // A little air under the header, so a card's line cannot sit flush against it.
         val clear = if (bandPx > 0f) bandPx + with(density) { 12.dp.toPx() } else 0f
         val canBlur =
@@ -65,38 +64,22 @@ internal fun Modifier.headerIsolation(
             .drawWithContent {
                 drawContent()
                 if (clear > 0f) {
-                    // Nothing shows through the header itself. A solid transparent rect with DstIn
-                    // clears the content's alpha for the header's whole measured height, so the
-                    // header's own last line cannot sit over a card's text.
+                    // The content fades out under the header instead of being cut off, so the sky
+                    // runs through the whole band and a card reaching it dissolves rather than
+                    // ending at a hard edge. Nothing is painted with the base colour here: an
+                    // opaque scrim is what made a black strip across the top of the page.
                     drawRect(
-                        color = Color.Transparent,
-                        size = Size(size.width, clear),
+                        brush =
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.62f to Color.Black.copy(alpha = 0.42f),
+                                1f to Color.Black,
+                                startY = 0f,
+                                endY = clear + featherPx,
+                            ),
+                        size = Size(size.width, clear + featherPx),
                         blendMode = BlendMode.DstIn,
                     )
-                    // Then the content comes back over the feather, below the header.
-                    if (featherPx > 0f) {
-                        drawRect(
-                            brush =
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.Transparent, Color.Black),
-                                    startY = clear,
-                                    endY = clear + featherPx,
-                                ),
-                            size = Size(size.width, clear + featherPx),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }
-                    val scrimAlpha = 0.92f * strength
-                    if (scrimAlpha > 0.01f) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0f to scrimColor.copy(alpha = scrimAlpha),
-                                0.72f to scrimColor.copy(alpha = scrimAlpha * 0.88f),
-                                1f to Color.Transparent,
-                            ),
-                            size = Size(size.width, clear),
-                        )
-                    }
                 }
             }
             .then(
