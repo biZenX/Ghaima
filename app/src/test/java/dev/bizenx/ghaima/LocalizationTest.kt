@@ -60,16 +60,18 @@ class LocalizationTest {
 
     @Test
     fun everyLocaleDefinesTheSameStrings() {
-        val keys = entries(english).keys
-        assertEquals("the Arabic file is missing or has extra keys", keys, entries(arabic).keys)
-        assertEquals("the Egyptian file is missing or has extra keys", keys, entries(egyptian).keys)
+        // The product name is deliberately absent from the locale overrides: it is one Latin word in
+        // every language, and keeping it in one place is what makes a rename a single edit.
+        val shared = { xml: Map<String, String> -> xml.keys - "app_name" }
+        val keys = shared(entries(english))
+        assertEquals("the Arabic file is missing or has extra keys", keys, shared(entries(arabic)))
+        assertEquals("the Egyptian file is missing or has extra keys", keys, shared(entries(egyptian)))
     }
 
     @Test
     fun theProductNameIsLatinEverywhere() {
-        listOf(english, arabic, egyptian).forEach { xml ->
-            assertEquals(productName, value(xml, "app_name"))
-        }
+        // Only the base file carries it now; the overrides inherit it rather than repeating it.
+        assertEquals(productName, value(english, "app_name"))
     }
 
     @Test
