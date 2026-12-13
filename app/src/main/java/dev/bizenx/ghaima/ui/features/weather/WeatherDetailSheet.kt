@@ -1156,7 +1156,10 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     }
                 },
             )
-            Column(Modifier.foldAway(maxOf((progress / 0.5f).coerceIn(0f, 1f), ambient))) {
+            // The high/low and feels-like line folds away rather than disappearing from the code. The
+            // owner's Overcast rests with this already folded, so the resting screen is condition then
+            // hour strip, and the line keeps the same foldAway behaviour during the scroll.
+            Column(Modifier.foldAway(maxOf(1f - (progress / 0.5f).coerceIn(0f, 1f), ambient))) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     listOf(
