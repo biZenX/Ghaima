@@ -960,7 +960,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
-private const val TWO_PANE_LEFT_WEIGHT = 0.42f
+private const val TWO_PANE_LEFT_WEIGHT = 0.5f
 private const val COMBINE_AT = 0.9f
 private const val HEADER_EXTRAS_DP = 170f
 
@@ -1345,8 +1345,11 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                     shape = MaterialTheme.shapes.extraSmall,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    BoxWithConstraints(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                    // On a tablet the left pane is narrower than this row's fixed parts, so the
+                    // range bar is the first thing to go and the readings never wrap.
+                    val showBar = maxWidth >= 330.dp
                     Row(
-                        Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -1364,17 +1367,37 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.width(36.dp),
                         )
-                        Text(WeatherFormat.temperature(day.lowC, unit), color = palette.onBaseMuted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(min = 38.dp), textAlign = TextAlign.End)
-                        Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
-                            val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
-                            val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
-                            Row(Modifier.matchParentSize()) {
-                                if (start > 0f) Spacer(Modifier.weight(start))
-                                Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
-                                if (end < 1f) Spacer(Modifier.weight(1f - end))
+                        Text(
+                            WeatherFormat.temperature(day.lowC, unit),
+                            color = palette.onBaseMuted,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.widthIn(min = 38.dp),
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        if (showBar) {
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
+                                val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
+                                val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
+                                Row(Modifier.matchParentSize()) {
+                                    if (start > 0f) Spacer(Modifier.weight(start))
+                                    Box(Modifier.weight((end - start).coerceAtLeast(0.05f)).fillMaxHeight().clip(CircleShape).background(palette.accent))
+                                    if (end < 1f) Spacer(Modifier.weight(1f - end))
+                                }
                             }
+                        } else {
+                            Spacer(Modifier.weight(1f))
                         }
-                        Text(WeatherFormat.temperature(day.highC, unit), color = palette.onBase, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(min = 38.dp))
+                        Text(
+                            WeatherFormat.temperature(day.highC, unit),
+                            color = palette.onBase,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.widthIn(min = 38.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                     }
                 }
             }
