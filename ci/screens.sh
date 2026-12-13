@@ -331,21 +331,48 @@ adb shell input swipe 540 1700 540 1100 300 || true
 sleep 2
 shoot settings-about-en
 
-# Blur detector: the same page with the backdrop switched off and on. The two frames have to differ
-# inside a card. Identical frames mean the backdrop drew nothing, which is the failure he sees.
+# Blur detector: the same frame with the backdrop switched off and on. The switch is read live, so
+# the two captures are the same moment on the same page and the only difference is the glass.
 seed_language en
 seed "Cairo"
 adb shell settings put global atmo_no_glass 0 || true
 launch
 adb shell input swipe 540 1400 540 800 300 || true
-sleep 3
+sleep 4
 shoot glass-on
 adb shell settings put global atmo_no_glass 1 || true
-launch
-adb shell input swipe 540 1400 540 800 300 || true
 sleep 3
 shoot glass-off
 adb shell settings put global atmo_no_glass 0 || true
+sleep 2
+
+# The recording is 4:04 in the afternoon, so the palette can only be compared like for like with the
+# clock in the same place.
+adb root > /dev/null 2>&1 || true
+adb shell date 121316042026.00 || true
+adb shell am force-stop $PKG || true
+sleep 2
+launch
+shoot home-en-1604
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 3
+shoot home-en-1604-scrolled
+
+# Units follow the country, and the emulator reports a US region, so the Egyptian path needs the
+# device to actually be Egyptian.
+adb shell setprop persist.sys.locale ar-EG || true
+adb reboot || true
+adb wait-for-device || true
+sleep 75
+adb shell settings put global hide_error_dialogs 1 || true
+seed_system_units
+open_settings
+scroll_until_text "الوحدات" 16 || true
+adb shell input swipe 540 1500 540 1050 300 || true
+sleep 1
+tap_text "الوحدات" || true
+sleep 2
+shoot settings-units-ar-eg
 
 adb shell wm size reset || true
 adb shell wm density reset || true

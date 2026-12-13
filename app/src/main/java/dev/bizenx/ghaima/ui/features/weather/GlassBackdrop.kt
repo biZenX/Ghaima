@@ -17,6 +17,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -73,8 +78,15 @@ internal fun GlassBackdrop(
     val isPowerSave = remember(context) { dev.bizenx.ghaima.utils.DeviceUtils.isPowerSaveMode(context) }
     // A switch the screenshot harness flips to capture the page with and without the backdrop. The
     // two frames must differ inside a card; if they do not, the backdrop is drawing nothing.
-    val switchedOff = remember(context) {
-        Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1
+    // Read while the page is alive, not once: the screenshot harness flips this between two
+    // captures of the same frame, and a relaunch between them would move the sky and make the pair
+    // incomparable.
+    var switchedOff by remember { mutableStateOf(readGlassSwitch(context)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(250)
+            switchedOff = readGlassSwitch(context)
+        }
     }
     // The card glass is one offscreen layer holding a still sky, so it costs nothing per frame and
     // it is not part of the effects budget. It is off only when the device is in power save, when
@@ -134,3 +146,6 @@ internal fun GlassBackdrop(
         }
     }
 }
+
+private fun readGlassSwitch(context: android.content.Context): Boolean =
+    Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1
