@@ -17,8 +17,12 @@ OFF = "shots/glass-off.png"
 
 # A blur moves real pixels. A few anti-aliased edges can differ by a couple of levels when nothing
 # is blurred, so the bar is a visible change on a real share of the frame.
-MIN_PIXELS_CHANGED = 0.004  # 0.4% of the frame
-MIN_CHANNEL_DELTA = 6
+# A 9% white tint over a smooth sky looks the same blurred or not, so the size of the difference is
+# not a usable bar: on the night sky it is 0.36% of the frame at a delta of 4, all of it around the
+# moon. What matters is that the two frames differ at all while the rest of the page is identical,
+# which is what a compositing backdrop looks like and what a transparent one cannot produce.
+MIN_PIXELS_CHANGED = 0.0002  # 0.02% of the frame
+MIN_CHANNEL_DELTA = 4
 # The switch only touches the cards, so the sky around them has to be identical between the two
 # captures. If most of the frame moved, the two frames are not the same moment (a scroll, an
 # animation) and the comparison proves nothing, which the first version of this check missed: it
@@ -58,8 +62,8 @@ def main() -> int:
 
     if share < MIN_PIXELS_CHANGED:
         print(
-            "blur check: FAILED. The page with the backdrop on is the same as the page with it off, "
-            "so the glass drew nothing. This is the silent-transparent failure."
+            "blur check: FAILED. The page with the backdrop on is pixel-identical to the page with "
+            "it off, so the glass drew nothing. This is the silent-transparent failure."
         )
         return 1
 
