@@ -1,54 +1,42 @@
+/*
+ * Copyright (c) 2026 biZenX
+ * License: MIT License
+ */
+
 package dev.bizenx.ghaima
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.bizenx.ghaima.ui.features.weather.Header
 import dev.bizenx.ghaima.ui.features.weather.WeatherPalette
-import dev.bizenx.ghaima.ui.features.weather.headerIsolationRamp
-import dev.bizenx.ghaima.ui.modifiers.headerIsolation
 import dev.bizenx.ghaima.weather.TemperatureUnit
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Renders the real header over real content that has scrolled under it, at a partial collapse, so the
- * isolation layer can be checked on a device instead of reasoned about. The screenshot lands in the
- * app's external files dir; CI pulls it out.
+ * Renders the real header and then *checks the pixels*, because a screenshot nobody asserts on
+ * let a missing degree sign pass as fixed three times.
  */
 @RunWith(AndroidJUnit4::class)
 class HeaderIsolationRenderTest {
@@ -76,7 +64,7 @@ class HeaderIsolationRenderTest {
         )
 
     @Test
-    fun collapsedHeaderIsolatesWhatScrollsUnderIt() {
+    fun theHeroDrawsItsDegreeSign() {
         val palette = WeatherPalette.Neutral
         rule.setContent {
             MaterialTheme(
@@ -88,28 +76,18 @@ class HeaderIsolationRenderTest {
                         onSurface = palette.onBase,
                     ),
             ) {
-                // Three copies of the real header at three degree-sign lifts, so one picture
-                // settles which one puts the sign at the digits' shoulder.
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .background(palette.base)
-                        .testTag("root"),
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
+                    Modifier.fillMaxSize().background(palette.base).testTag("root"),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    listOf(0f, 0.08f, 0.16f).forEach { lift ->
-                        Text("lift $lift", color = palette.onBaseMuted, fontSize = 12.sp)
-                        Header(
-                            snapshot = snapshot,
-                            unit = TemperatureUnit.CELSIUS,
-                            palette = palette,
-                            progress = 0.5f,
-                            ambient = 0f,
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            degreeLift = lift,
-                        )
-                    }
+                    Header(
+                        snapshot = snapshot,
+                        unit = TemperatureUnit.CELSIUS,
+                        palette = palette,
+                        progress = 0.35f,
+                        ambient = 0f,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
                 }
             }
         }
@@ -119,27 +97,70 @@ class HeaderIsolationRenderTest {
         File(dir, "header_isolation_collapsed.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+        assertDegreeSignDrawn(bitmap)
     }
 
-    @androidx.compose.runtime.Composable
-    private fun FakeCard(
-        label: String,
-        value: String,
-        detail: String,
-        palette: WeatherPalette,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(palette.card)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(label, color = palette.onBaseMuted, fontSize = 14.sp)
-            Text(value, color = palette.onBase, fontSize = 34.sp, textAlign = TextAlign.Start)
-            Text(detail, color = palette.onBaseMuted, fontSize = 15.sp)
+    /**
+     * Fails when the hero draws its number and nothing else. The degree is a ring: a small
+     * connected component to the right of the digits whose fill ratio is well under a solid box.
+     */
+    private fun assertDegreeSignDrawn(bitmap: Bitmap) {
+        val w = bitmap.width
+        val h = bitmap.height
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        val bright = BooleanArray(w * h) { i ->
+            val c = pixels[i]
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            (0.299 * r + 0.587 * g + 0.114 * b) > 170.0
         }
+
+        val seen = BooleanArray(w * h)
+        val components = mutableListOf<IntArray>()
+        val stack = ArrayDeque<Int>()
+        for (start in 0 until w * h) {
+            if (!bright[start] || seen[start]) continue
+            var count = 0
+            var x0 = w
+            var y0 = h
+            var x1 = -1
+            var y1 = -1
+            stack.clear()
+            stack.addLast(start)
+            seen[start] = true
+            while (stack.isNotEmpty()) {
+                val i = stack.removeLast()
+                count++
+                val x = i % w
+                val y = i / w
+                if (x < x0) x0 = x
+                if (x > x1) x1 = x
+                if (y < y0) y0 = y
+                if (y > y1) y1 = y
+                if (x > 0 && bright[i - 1] && !seen[i - 1]) { seen[i - 1] = true; stack.addLast(i - 1) }
+                if (x < w - 1 && bright[i + 1] && !seen[i + 1]) { seen[i + 1] = true; stack.addLast(i + 1) }
+                if (y > 0 && bright[i - w] && !seen[i - w]) { seen[i - w] = true; stack.addLast(i - w) }
+                if (y < h - 1 && bright[i + w] && !seen[i + w]) { seen[i + w] = true; stack.addLast(i + w) }
+            }
+            components += intArrayOf(x0, y0, x1, y1, count)
+        }
+
+        val digits = components.maxByOrNull { it[2] - it[0] }
+        assertTrue("the header drew nothing bright at all", digits != null)
+        val rightEdge = digits!![2]
+        val degree =
+            components.filter { c ->
+                val boxW = c[2] - c[0] + 1
+                val boxH = c[3] - c[1] + 1
+                val fill = c[4].toFloat() / (boxW * boxH).toFloat()
+                c[0] > rightEdge && c[4] in 8..600 && fill < 0.75f
+            }
+        assertTrue(
+            "no degree sign to the right of the digits (digits end at x=$rightEdge, " +
+                "components=${components.size})",
+            degree.isNotEmpty(),
+        )
     }
 }

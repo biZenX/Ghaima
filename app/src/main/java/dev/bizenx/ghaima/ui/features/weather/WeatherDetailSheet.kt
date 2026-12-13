@@ -140,6 +140,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1049,18 +1053,46 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 progress = morph,
                 gap = lerp(4f, 16f, morph).dp,
                 digits = {
-                    // A number is not a sentence: keep it left to right so the degree sign
-                    // stays on the right of the digits in Arabic.
+                    // One text run, not three positioned boxes: the digits and the degree are
+                    // laid out together, so nothing can clip the sign or leave it off-screen.
+                    // A number is not a sentence either, so it stays left to right in Arabic.
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(verticalAlignment = Alignment.Top, modifier = Modifier.heatHaze(hazeStrength)) {
-                            DegreeSign(size, font, Color.Transparent)
-                            RollingClock(
-                                number,
-                                palette.onBase,
-                                numberRising,
-                                TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp),
+                        val reading = remember(number, size, letterSpacing) {
+                            buildAnnotatedString {
+                                append(number)
+                                withStyle(
+                                    SpanStyle(
+                                        fontSize = size * 0.42f,
+                                        baselineShift = BaselineShift.Superscript,
+                                    ),
+                                ) {
+                                    append("°")
+                                }
+                            }
+                        }
+                        AnimatedContent(
+                            targetState = number,
+                            transitionSpec = {
+                                val sign = if (numberRising) 1 else -1
+                                (slideInVertically { sign * it } + fadeIn()) togetherWith
+                                    (slideOutVertically { -sign * it } + fadeOut())
+                            },
+                            label = "headerReading",
+                        ) {
+                            Text(
+                                text = reading,
+                                color = palette.onBase,
+                                maxLines = 1,
+                                softWrap = false,
+                                style =
+                                    TextStyle(
+                                        fontFamily = font,
+                                        fontSize = size,
+                                        lineHeight = size * 0.86f,
+                                        letterSpacing = letterSpacing.sp,
+                                    ),
+                                modifier = Modifier.heatHaze(hazeStrength),
                             )
-                            DegreeSign(size, font, palette.onBase, degreeLift)
                         }
                     }
                 },
