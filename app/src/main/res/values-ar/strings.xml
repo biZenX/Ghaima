@@ -195,8 +195,6 @@
     <string name="onboarding_search_action">بحث</string>
     <string name="onboarding_allow">سماح</string>
     <string name="onboarding_finish">إنهاء</string>
-    <string name="support_banner_title">ادعم Atmo</string>
-    <string name="support_banner_text">احصل على التطبيق من Google Play لدعم تطويره</string>
     <string name="aqi_title">جودة الهواء</string>
     <string name="precise_location_off">تقريبي</string>
     <string name="sky_eclipse_total">كلي</string>

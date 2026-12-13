@@ -246,8 +246,12 @@ launch
 shoot arabic
 
 # The About card in Arabic: his two complaints were there, so it is captured in both languages.
+# The About card is at the very bottom of a long page, and six swipes did not reach it, so the
+# capture is taken only once the credit line itself is on screen.
 open_settings
-scroll_down 6
+scroll_until_text "بكل" 16 || true
+adb shell input swipe 540 1600 540 1400 300 || true
+sleep 2
 shoot settings-about-ar
 
 # Every unit row on "System" with the region set to Egypt: the resolved set must be metric. This
@@ -311,7 +315,9 @@ sleep 3
 shoot settings-units-2
 
 open_settings
-scroll_down 6
+scroll_until_text "Developed by" 16 || true
+adb shell input swipe 540 1600 540 1400 300 || true
+sleep 2
 shoot settings-about-en
 
 adb shell wm size reset || true

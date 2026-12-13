@@ -211,8 +211,6 @@
     <string name="precise_location_on">Precise</string>
     <string name="precise_location_off">Approximate</string>
     <string name="precise_location_info">Atmo works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Atmo never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
-    <string name="support_banner_title">Support Atmo</string>
-    <string name="support_banner_text">Get the app from Google Play to support its development</string>
     <string name="onboarding_thanks">Thank you for the support &lt;3</string>
     <string name="welcome_title">Welcome to Atmo</string>
     <string name="welcome_developer_attribution">Made by Monk</string>

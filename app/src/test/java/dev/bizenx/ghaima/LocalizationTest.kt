@@ -32,6 +32,9 @@ class LocalizationTest {
     // No flag anywhere: the owner does not want the app claiming where he is from.
     private val flagCharacters = Regex("[\uD83C\uDDE6-\uD83C\uDDFF]")
 
+    // The countries this app was pointed at while the fragment was being removed, in both languages.
+    private val countryWords = listOf("Egypt", "Sri Lanka", "مصر", "سريلانكا")
+
     // The product name, in Latin letters in every locale: an Arabic launcher label does not work
     // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
     private val productName = "Atmo"
@@ -93,13 +96,63 @@ class LocalizationTest {
         assertTrue(value(egyptian, "app_repo_name").contains(productName))
     }
 
+    /**
+     * Every text file the app ships is read, not just the three strings files: a flag drawn in a
+     * layout, a drawable's XML, an asset or a Kotlin literal is the same flag on the screen. The
+     * earlier version of this test only looked at the strings, and the About card's flag was in a
+     * string it did read, so the miss was the fragment around it, not the file list.
+     */
+    private fun shippedTextFiles(): List<File> =
+        File("src/main").walkTopDown()
+            .filter { it.isFile && it.extension.lowercase() !in binaryExtensions }
+            .toList()
+
+    private val binaryExtensions =
+        setOf("png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "ttc", "jar", "zip", "mp3", "ogg", "wav")
+
+    @Test
+    fun theScanCoversTheResourcesAndTheAssets() {
+        val files = shippedTextFiles().map { it.path }
+        assertTrue("the scan found too few files to mean anything: ${files.size}", files.size > 40)
+        listOf(
+            "src/main/res/values/strings.xml",
+            "src/main/res/values-ar/strings.xml",
+            "src/main/res/values-ar-rEG/strings.xml",
+        ).forEach { assertTrue("$it is not in the scan", it in files) }
+        assertTrue("no Kotlin source in the scan", files.any { it.endsWith(".kt") })
+        assertTrue("no drawable in the scan", files.any { it.contains("/res/drawable") })
+        assertTrue("no res/xml in the scan", files.any { it.contains("/res/xml/") })
+        assertTrue("no asset in the scan", files.any { it.contains("/assets/") })
+    }
+
     @Test
     fun noStringCarriesAFlag() {
         listOf("values" to english, "values-ar" to arabic, "values-ar-rEG" to egyptian).forEach { (name, xml) ->
             val offending = entries(xml).filterValues { flagCharacters.containsMatchIn(it) }.keys
             assertTrue("a flag is drawn in $name: $offending", offending.isEmpty())
         }
-        assertFalse("the About card still carries a flag", flagCharacters.containsMatchIn(value(english, "developed_by_format")))
+    }
+
+    @Test
+    fun noShippedFileCarriesAFlag() {
+        val offenders = shippedTextFiles()
+            .filter { flagCharacters.containsMatchIn(decoded(it.readText())) }
+            .map { it.path }
+        assertTrue("a flag is drawn in: $offenders", offenders.isEmpty())
+    }
+
+    /**
+     * The About line ends at the credit. It once read "with a heart from <flag>", inherited from the
+     * app this one was forked from, so the shape of the line is pinned: one placeholder, and nothing
+     * that names a place after it.
+     */
+    @Test
+    fun theAboutLineNamesOnlyTheDeveloper() {
+        listOf("values" to english, "values-ar" to arabic, "values-ar-rEG" to egyptian).forEach { (name, xml) ->
+            val line = value(xml, "developed_by_format")
+            assertEquals("$name: the credit line takes one name", 1, formatSpec.findAll(line).count())
+            assertFalse("$name: a place is named after the credit: $line", countryWords.any { line.contains(it, true) })
+        }
     }
 
     @Test
@@ -116,6 +169,10 @@ class LocalizationTest {
         val sources = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }
         val offenders = mutableListOf<String>()
         sources.forEach { file ->
+            // PlaceNames is a lookup table of place names keyed by the place, not prose the UI
+            // chooses between: it is the local mapping that keeps a place name in the language of
+            // the page around it, and it cannot live in one string resource per city.
+            if (file.path.endsWith("weather/location/PlaceNames.kt")) return@forEach
             val text = file.readText()
                 .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), " ")
                 .replace(Regex("//[^\n]*"), " ")

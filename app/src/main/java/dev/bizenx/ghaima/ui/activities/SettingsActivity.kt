@@ -53,8 +53,6 @@ import dev.bizenx.ghaima.ui.features.weather.AiSettingsUI
 import dev.bizenx.ghaima.ui.features.weather.WeatherSettingsUI
 import dev.bizenx.ghaima.ui.modifiers.BlurDirection
 import dev.bizenx.ghaima.ui.modifiers.progressiveBlur
-import dev.bizenx.ghaima.BuildConfig
-import dev.bizenx.ghaima.ui.components.SupportBanner
 import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.ui.theme.LocalizedTheme
 
@@ -116,9 +114,6 @@ class SettingsActivity : ComponentActivity() {
                                 .verticalScroll(rememberScrollState())
                                 .padding(top = with(density) { topBarHeight.floatValue.toDp() }),
                         ) {
-                            if (!BuildConfig.PLAY_BUILD) {
-                                SupportBanner(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
-                            }
                             WeatherSettingsUI(modifier = Modifier.padding(top = 16.dp))
 
                             AiSettingsUI(modifier = Modifier.padding(top = 16.dp))
