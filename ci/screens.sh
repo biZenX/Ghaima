@@ -119,6 +119,11 @@ shoot() { # name
 
 # The About card sits at the bottom of Settings, so scroll until its own text is on screen instead
 # of guessing a number of swipes.
+scroll_down() { # count
+  local i=0 n="${1:-4}"
+  while [ "$i" -lt "$n" ]; do adb shell input swipe 540 1700 540 700 300 || true; sleep 1; i=$((i + 1)); done
+}
+
 scroll_until_text() { # text, max swipes
   local want="$1" max="${2:-10}" i=0
   while [ "$i" -lt "$max" ]; do
@@ -224,7 +229,7 @@ shoot arabic
 
 # The About card in Arabic: his two complaints were there, so it is captured in both languages.
 open_settings
-scroll_until_text "من Monk" || true
+scroll_down 6
 shoot settings-about-ar
 
 # Every unit row on "System" with the region set to Egypt: the resolved set must be metric. This
@@ -247,8 +252,7 @@ XML
 }
 seed_system_units
 open_settings
-scroll_until_text "الوحدات" || true
-tap_text "الوحدات" || true
+scroll_down 3
 shoot settings-units-ar-system
 
 # Settings with the decimal-places control set to two, so the picker is seen holding a value.
@@ -282,7 +286,7 @@ sleep 3
 shoot settings-units-2
 
 open_settings
-scroll_until_text "Developed by Monk" || true
+scroll_down 6
 shoot settings-about-en
 
 adb shell wm size reset || true
