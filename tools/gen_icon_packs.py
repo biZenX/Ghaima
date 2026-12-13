@@ -92,7 +92,7 @@ def slot_shapes(slot):
     if slot == "clear_day":
         return sun
     if slot == "clear_night":
-        return [(circle(11.4, 12, 8.4) + " " + circle(14.8, 12, 8.4), "crescent")]
+        return [(circle(11.4, 12, 8.4) + " " + circle(16.4, 11.4, 6.8), "crescent")]
     if slot == "partly_cloudy_day":
         return (
             [(circle(8.4, 8.4, 3.5), "sun")]
@@ -101,7 +101,7 @@ def slot_shapes(slot):
         )
     if slot == "partly_cloudy_night":
         return [
-            (circle(7.8, 6.9, 4.7) + " " + circle(9.7, 6.9, 4.7), "crescent_small"),
+            (circle(7.8, 6.9, 4.7) + " " + circle(10.6, 6.6, 3.8), "crescent_small"),
             (CLOUD, "cloud_low"),
         ]
     if slot == "cloudy":
