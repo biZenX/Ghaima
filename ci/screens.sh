@@ -250,7 +250,11 @@ shoot arabic
 # capture is taken only once the credit line itself is on screen.
 open_settings
 scroll_until_text "بكل" 16 || true
-adb shell input swipe 540 1600 540 1400 300 || true
+# The card is the last thing on the page, so the list is driven to its end before the capture: one
+# small nudge left the credit line under the navigation bar.
+adb shell input swipe 540 1700 540 1100 300 || true
+sleep 1
+adb shell input swipe 540 1700 540 1100 300 || true
 sleep 2
 shoot settings-about-ar
 
@@ -316,7 +320,11 @@ shoot settings-units-2
 
 open_settings
 scroll_until_text "Developed by" 16 || true
-adb shell input swipe 540 1600 540 1400 300 || true
+# The card is the last thing on the page, so the list is driven to its end before the capture: one
+# small nudge left the credit line under the navigation bar.
+adb shell input swipe 540 1700 540 1100 300 || true
+sleep 1
+adb shell input swipe 540 1700 540 1100 300 || true
 sleep 2
 shoot settings-about-en
 
