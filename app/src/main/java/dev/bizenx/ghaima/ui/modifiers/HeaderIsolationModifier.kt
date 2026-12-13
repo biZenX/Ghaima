@@ -53,7 +53,6 @@ internal fun Modifier.headerIsolation(
         val density = LocalDensity.current
         val isPowerSave = remember(context) { DeviceUtils.isPowerSaveMode(context) }
 
-        val band = (bandPx + featherPx).coerceAtLeast(0f)
         val strength = ramp.coerceIn(0f, 1f)
         val blurRadius = maxBlurPx * strength
         val canBlur =
@@ -63,16 +62,28 @@ internal fun Modifier.headerIsolation(
         this
             .drawWithContent {
                 drawContent()
-                if (band > 0f) {
-                    // Nothing survives the top edge: content is faded out through the whole header band.
+                if (bandPx > 0f) {
+                    // Nothing shows through the header itself. A solid transparent rect with DstIn
+                    // clears the content's alpha for the header's whole measured height, so the
+                    // header's own last line cannot sit over a card's text.
                     drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black),
-                            startY = 0f,
-                            endY = band,
-                        ),
+                        color = Color.Transparent,
+                        size = Size(size.width, bandPx),
                         blendMode = BlendMode.DstIn,
                     )
+                    // Then the content comes back over the feather, below the header.
+                    if (featherPx > 0f) {
+                        drawRect(
+                            brush =
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black),
+                                    startY = bandPx,
+                                    endY = bandPx + featherPx,
+                                ),
+                            size = Size(size.width, bandPx + featherPx),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
                     val scrimAlpha = 0.92f * strength
                     if (scrimAlpha > 0.01f) {
                         drawRect(
@@ -81,7 +92,7 @@ internal fun Modifier.headerIsolation(
                                 0.72f to scrimColor.copy(alpha = scrimAlpha * 0.88f),
                                 1f to Color.Transparent,
                             ),
-                            size = Size(size.width, band),
+                            size = Size(size.width, bandPx),
                         )
                     }
                 }
@@ -93,8 +104,8 @@ internal fun Modifier.headerIsolation(
                         val radiusDp = with(density) { blurRadius.toDp() }
                         val total = size.height.toPx()
                         radius =
-                            if (total > 0f && band > 0f) {
-                                val bandFraction = (band / total).coerceIn(0f, 0.85f)
+                            if (total > 0f && bandPx > 0f) {
+                                val bandFraction = ((bandPx + featherPx) / total).coerceIn(0f, 0.85f)
                                 BlurRadiusSpec.verticalGradient(
                                     listOf(
                                         BlurStop(0.0f, radiusDp),
