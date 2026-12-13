@@ -242,6 +242,24 @@ adb shell input swipe 540 1500 540 1150 300 || true
 sleep 2
 shoot sky-events-ar
 
+# The owner's phone is short: his screenshot is 727x1600, about 360x800 dp, and the hour strip's
+# labels were clipped there. Captured at that size, and again at a larger system font scale, because
+# a scale the card cannot hold clips the label at the top first.
+adb shell wm size 720x1600 || true
+adb shell wm density 320 || true
+seed_language ar
+seed "القاهرة"
+launch
+shoot home-ar-short
+adb shell settings put system font_scale 1.3 || true
+adb shell am force-stop $PKG || true
+launch
+shoot home-ar-short-large-font
+adb shell settings put system font_scale 1.0 || true
+adb shell wm size reset || true
+adb shell wm density reset || true
+sleep 2
+
 # The launcher label, which is the first thing the owner looks at.
 adb shell input keyevent KEYCODE_HOME || true
 sleep 3

@@ -1374,13 +1374,17 @@ internal fun HourlySection(
     val hours = remember(snapshot, now) { snapshot.upcomingHours(now) }
     if (hours.isEmpty()) return
     val carouselState = key(hours.size) { rememberCarouselState { hours.size } }
+    // The card holds a label, an icon, a reading and a rain chance in a fixed height. At a larger
+    // system font scale that content no longer fits, and the label at the top is what gets clipped
+    // first. The height follows the font scale, capped so a very large scale cannot swallow the page.
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     Column {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
             preferredItemWidth = 104.dp,
             itemSpacing = 4.dp,
             contentPadding = PaddingValues(horizontal = SIDE_PADDING),
-            modifier = Modifier.fillMaxWidth().height(176.dp),
+            modifier = Modifier.fillMaxWidth().height(176.dp * fontScale),
         ) { index ->
             val hour = hours[index]
             Column(
