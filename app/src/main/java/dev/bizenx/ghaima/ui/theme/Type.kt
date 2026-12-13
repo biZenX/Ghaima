@@ -12,6 +12,7 @@ package dev.bizenx.ghaima.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -74,24 +75,41 @@ val IbmPlexSansArabic =
         Font(R.font.ibm_plex_sans_arabic_bold, weight = FontWeight.Bold),
     )
 
+/**
+ * Plex Sans Arabic's own line box is 1.5em (ascent 1085 and descent 415 per 1000 units). Material's
+ * Latin line heights are tighter than that, and a line box shorter than the face clips the tops of
+ * the ascenders and the dots under ص and م. That clip is what made the strip's hour labels look like
+ * a second font sitting off the baseline.
+ */
+private const val ARABIC_LINE_RATIO = 1.5f
+
+private fun TextStyle.forArabic(family: FontFamily): TextStyle {
+    val minimum = (fontSize.value * ARABIC_LINE_RATIO).sp
+    return copy(
+        fontFamily = family,
+        lineHeight = if (lineHeight.value.isNaN() || lineHeight.value < minimum.value) minimum else lineHeight,
+        platformStyle = PlatformTextStyle(includeFontPadding = true),
+    )
+}
+
 /** The same type scale in another family, so an Arabic build does not keep Latin faces. */
 fun Typography.withFontFamily(family: FontFamily): Typography =
     Typography(
-        displayLarge = displayLarge.copy(fontFamily = family),
-        displayMedium = displayMedium.copy(fontFamily = family),
-        displaySmall = displaySmall.copy(fontFamily = family),
-        headlineLarge = headlineLarge.copy(fontFamily = family),
-        headlineMedium = headlineMedium.copy(fontFamily = family),
-        headlineSmall = headlineSmall.copy(fontFamily = family),
-        titleLarge = titleLarge.copy(fontFamily = family),
-        titleMedium = titleMedium.copy(fontFamily = family),
-        titleSmall = titleSmall.copy(fontFamily = family),
-        bodyLarge = bodyLarge.copy(fontFamily = family),
-        bodyMedium = bodyMedium.copy(fontFamily = family),
-        bodySmall = bodySmall.copy(fontFamily = family),
-        labelLarge = labelLarge.copy(fontFamily = family),
-        labelMedium = labelMedium.copy(fontFamily = family),
-        labelSmall = labelSmall.copy(fontFamily = family),
+        displayLarge = displayLarge.forArabic(family),
+        displayMedium = displayMedium.forArabic(family),
+        displaySmall = displaySmall.forArabic(family),
+        headlineLarge = headlineLarge.forArabic(family),
+        headlineMedium = headlineMedium.forArabic(family),
+        headlineSmall = headlineSmall.forArabic(family),
+        titleLarge = titleLarge.forArabic(family),
+        titleMedium = titleMedium.forArabic(family),
+        titleSmall = titleSmall.forArabic(family),
+        bodyLarge = bodyLarge.forArabic(family),
+        bodyMedium = bodyMedium.forArabic(family),
+        bodySmall = bodySmall.forArabic(family),
+        labelLarge = labelLarge.forArabic(family),
+        labelMedium = labelMedium.forArabic(family),
+        labelSmall = labelSmall.forArabic(family),
     )
 
 // Set of Material typography styles to start with, using GoogleSansFlex throughout

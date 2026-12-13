@@ -155,6 +155,8 @@ import dev.bizenx.ghaima.utils.DeviceUtils
 import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.WeatherFormat
+import dev.bizenx.ghaima.weather.hourIsDay
+import dev.bizenx.ghaima.weather.hourStripLabel
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.effects.DeviceWeatherHaptics
 import dev.bizenx.ghaima.weather.location.DeviceLocationSource
@@ -1335,6 +1337,7 @@ internal fun HourlySection(
     units: WeatherUnits? = null,
 ) {
     val context = LocalContext.current
+    val nowText = stringResource(R.string.timeline_now)
     var selectedHour by remember { mutableStateOf<HourlyForecast?>(null) }
     val now by rememberMinuteClock()
     val hours = remember(snapshot, now) { snapshot.upcomingHours(now) }
@@ -1360,8 +1363,14 @@ internal fun HourlySection(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(formatHour(context, hour.timeMillis, snapshot.timeZone()), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-                WeatherIcon(hour.condition, hour.isDay, palette.accent, Modifier.size(32.dp))
+                Text(
+                    hourStripLabel(now, hour.timeMillis, formatHour(context, hour.timeMillis, snapshot.timeZone()), nowText),
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                WeatherIcon(hour.condition, hourIsDay(snapshot, hour), palette.accent, Modifier.size(32.dp))
                 Text(WeatherFormat.temperature(hour.tempC, unit), color = palette.onBase, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
                 Text(
                     if (hour.chanceOfRain > 0) "${hour.chanceOfRain}%" else " ",

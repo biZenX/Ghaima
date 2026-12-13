@@ -17,12 +17,12 @@ adb install -r -t "$TEST_APK"
 adb shell pm list packages | grep bizenx
 
 adb shell am instrument -w -r \
-  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest \
+  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner
 
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
-for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png latin_google_sans.png latin_fallback.png; do
+for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
   adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"
 done
 ls -l render-out

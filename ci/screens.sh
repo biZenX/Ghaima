@@ -89,6 +89,13 @@ adb shell input swipe 540 1500 540 500 400 || true
 sleep 4
 shoot tablet-scrolled
 
+# Back to the size the phone capture used before switching language. Two captures at different
+# sizes cannot be compared column for column, which is how a one-column "shift" was read into a
+# pair that had none.
+adb shell wm size reset || true
+adb shell wm density reset || true
+sleep 2
+
 adb shell cmd locale set-app-locales $PKG --locales ar-EG || true
 seed "القاهرة"
 launch
