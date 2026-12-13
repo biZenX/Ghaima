@@ -40,13 +40,15 @@ val hasReleaseSigning = releaseStoreFile != null && releaseStorePassword != null
 android {
     namespace = "dev.bizenx.ghaima"
     compileSdk {
-        version = release(36)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
         applicationId = "dev.bizenx.ghaima"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 5
         versionName = "2.1"
 
