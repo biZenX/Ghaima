@@ -1064,8 +1064,13 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     // frame, ours were 625 px, 2.4 times his, and that is what pushed every card down the page. The
     // fit below still fills the width, this is the ceiling it fits within.
     val expanded = minOf(if (number.length >= 3) 145f else 194f, heightCap)
-    val weightAxis = lerp(1f, 800f, progress).roundToInt()
-    val widthAxis = lerp(52f, 125f, progress).roundToInt()
+    // The axes run the other way round from the way they read at first glance. The owner's recording
+    // shows a rounded bold face at rest and a bold condensed one once the header collapses, and the
+    // upstream interpolation gives a hairline at rest: measured stroke width on his frame is 42 px
+    // against a 260 px digit (0.16), ours was 5 px against 399 px (0.013). Same variable font, the
+    // weight axis at the rest end was simply at the wrong end.
+    val weightAxis = lerp(800f, 700f, progress).roundToInt()
+    val widthAxis = lerp(125f, 70f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
     // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
