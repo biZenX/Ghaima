@@ -50,10 +50,20 @@ class HourStripLabelRenderTest {
     private fun arabicConfig() =
         Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ar-EG")) }
 
+    /**
+     * The strip takes its now label from the same string the timeline and the widgets use, so the
+     * Egyptian build says the Egyptian word and a generic Arabic build says the MSA one. Pinned
+     * here because the strip once printed a bare clock time and nothing failed.
+     */
     @Test
-    fun theArabicNowLabelIsTheArabicWordForNow() {
-        val arabic = context.createConfigurationContext(arabicConfig())
-        assertEquals("الآن", arabic.getString(R.string.timeline_now))
+    fun theNowLabelIsTheAppsOwnWordForNow() {
+        val egyptian = context.createConfigurationContext(arabicConfig())
+        assertEquals("دلوقتي", egyptian.getString(R.string.timeline_now))
+        val msa = context.createConfigurationContext(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ar")) },
+        )
+        assertEquals("الآن", msa.getString(R.string.timeline_now))
+        assertEquals("Now", context.getString(R.string.timeline_now))
     }
 
     @Test

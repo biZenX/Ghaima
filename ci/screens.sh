@@ -35,6 +35,25 @@ seed "Cairo"
 
 mkdir -p shots
 
+# The emulator's launcher throws "isn't responding" dialogs over the app, and one of them ended up
+# in a capture with the whole screen dimmed behind it. Tap Wait and let the app come back.
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+  if grep -qi "isn.t responding" /tmp/ui.xml 2>/dev/null; then
+    echo "anr dialog on screen"
+    local b x1 y1 x2 y2
+    b=$(tr '>' '\n' < /tmp/ui.xml | grep -F 'text="Wait"' | head -1 \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    if [ -n "$b" ]; then
+      x1=$(echo "$b" | cut -d' ' -f1); y1=$(echo "$b" | cut -d' ' -f2)
+      x2=$(echo "$b" | cut -d' ' -f3); y2=$(echo "$b" | cut -d' ' -f4)
+      adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) || true
+      sleep 3
+    fi
+  fi
+}
+
 launch() {
   # A fresh emulator has no fix at all, so the app asks for a place and shows its
   # empty state. Give it Cairo and let it fetch.
@@ -63,6 +82,7 @@ launch() {
         ;;
     esac
   done
+  dismiss_anr
 }
 
 shoot() { # name

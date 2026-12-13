@@ -16,9 +16,17 @@ adb install -r -t "$APP_APK"
 adb install -r -t "$TEST_APK"
 adb shell pm list packages | grep bizenx
 
+# am instrument with -r exits 0 even when tests fail, so the output is what decides: a red run
+# that reports success is worse than no run at all.
 adb shell am instrument -w -r \
   -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
-  dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner
+  dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
+grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4
+if grep -q "FAILURES!!!" /tmp/instrument.txt; then
+  echo "::error::instrumentation reported failures"
+  sed -n '/There w/,/FAILURES/p' /tmp/instrument.txt
+  exit 1
+fi
 
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
