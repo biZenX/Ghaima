@@ -64,7 +64,11 @@ object WidgetTemperatureRenderer {
         val maxH = maxHeightPx.coerceIn(1, MAX_SIDE_PX)
         val face = typeface(context, widthAxis, weightAxis)
         val hasDegree = temperature.endsWith(DEGREE)
-        val digits = temperature.removeSuffix(DEGREE)
+        val digits =
+            temperature
+                .replace(Char(0x2066).toString(), "")
+                .replace(Char(0x2069).toString(), "")
+                .removeSuffix(DEGREE)
 
         fun measure(size: Float): Triple<Rect, Rect, Float> {
             val digitBounds = Rect()

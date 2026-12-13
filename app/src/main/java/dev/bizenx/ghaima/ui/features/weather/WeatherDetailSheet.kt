@@ -1014,7 +1014,12 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
 
 @Composable
 internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier) {
-    val number = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°")
+    val context = LocalContext.current
+    val number =
+        WeatherFormat.temperature(snapshot.tempC, unit)
+            .replace(Char(0x2066).toString(), "")
+            .replace(Char(0x2069).toString(), "")
+            .removeSuffix("°")
     var previousNumber by remember { mutableStateOf(number) }
     val numberRising = (number.toIntOrNull() ?: 0) >= (previousNumber.toIntOrNull() ?: 0)
     SideEffect { previousNumber = number }
@@ -1053,7 +1058,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 },
                 condition = {
                     AnimatedContent(
-                        targetState = Triple(snapshot.condition, snapshot.isDay, snapshot.conditionText),
+                        targetState = Triple(snapshot.condition, snapshot.isDay, conditionLabel(context, snapshot.condition)),
                         transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
                         label = "headerCondition",
                     ) { (condition, isDay, text) ->
