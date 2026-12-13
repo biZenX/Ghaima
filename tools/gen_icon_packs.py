@@ -92,9 +92,9 @@ def solid_body_xml(d, indent="  ", top=None, bottom=None):
     )
 
 
-def solid_colour_xml(d, colour, indent="  "):
-    """The sun, a drop or a bolt: one flat opaque shape."""
-    return f'{indent}<path android:pathData="{d}" android:fillColor="{colour}"/>'
+def solid_colour_xml(d, role, indent="  "):
+    """The sun, a drop or a bolt in glass: its own gradient with the same lit rim and deep edge."""
+    return solid_body_xml(d, indent, GLASS.get(role + "_top"), GLASS.get(role + "_bottom"))
 
 
 def circle(cx, cy, r):
