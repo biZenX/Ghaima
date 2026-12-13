@@ -67,7 +67,10 @@ internal object ProviderHttp {
     suspend fun searchCities(query: String): List<CityResult> {
         if (query.isBlank()) return emptyList()
         val json = try {
-            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=en&format=json"))
+            // Ask for place names in the app's own language, so an Arabic build shows القاهرة
+            // and not Cairo.
+            val language = java.util.Locale.getDefault().language.ifBlank { "en" }
+            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=$language&format=json"))
         } catch (e: JSONException) {
             throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
         }
