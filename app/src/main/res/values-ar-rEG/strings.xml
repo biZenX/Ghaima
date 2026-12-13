@@ -174,5 +174,28 @@
     <string name="map_layer_satellite">الأقمار</string>
     <string name="precise_location_title">مكان دقيق</string>
     <string name="precise_location_on">مفعّل</string>
+<string name="welcome_title">أهلاً بيك في غيمة</string>
+    <string name="action_lets_begin">يلا نبدأ</string>
+    <string name="onboarding_location_title">إعدادات المكان</string>
+    <string name="onboarding_location_subtitle">اسمح بالمكان أو دوّر على مدينة. وتقدر تغيّرها بعدين.</string>
+    <string name="onboarding_perm_location_title">مكان تقريبي</string>
+    <string name="onboarding_perm_location_usage">بيوضّح جو مكانك. بنستخدم منطقتك العامة بس.</string>
+    <string name="onboarding_perm_background_title">المكان في الخلفية</string>
+    <string name="onboarding_perm_background_usage">اختياري. بيخلّي الودجت وشاشة التوقف محدّثين والتطبيق مقفول.</string>
+    <string name="onboarding_search_title">اختار مدينة</string>
+    <string name="onboarding_search_usage">أو اختار مكان بدلها.</string>
+    <string name="onboarding_search_action">دوّر</string>
+    <string name="onboarding_allow">اسمح</string>
+    <string name="onboarding_finish">خلاص</string>
+    <string name="support_banner_title">ادعم غيمة</string>
+    <string name="support_banner_text">نزّل التطبيق من Google Play عشان تدعم تطويره</string>
+    <string name="aqi_title">جودة الهوا</string>
+    <string name="precise_location_off">تقريبي</string>
+    <string name="sky_eclipse_total">كلي</string>
+    <string name="sky_eclipse_partial">جزئي</string>
+    <string name="sky_eclipse_annular">حلقي</string>
+    <string name="sky_eclipse_penumbral">شبه ظلي</string>
+    <string name="sky_where_night">بيبان في الليل</string>
 </resources>
+
 
