@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import dev.bizenx.ghaima.weather.effects.RainSurface
-import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.weather.effects.EffectQuality
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
 import androidx.compose.ui.unit.dp
@@ -77,12 +76,15 @@ internal fun GlassBackdrop(
     val switchedOff = remember(context) {
         Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1
     }
-    // The card glass is one offscreen layer holding a still sky, so it costs nothing per frame. It
-    // is switched off only when the user turns the glass off themselves, or when the device is in
-    // power save, never by a quality guess: that is how the page used to go flat and stay flat.
+    // The card glass is one offscreen layer holding a still sky, so it costs nothing per frame and
+    // it is not part of the effects budget. It is off only when the device is in power save, when
+    // the platform cannot blur, or when the screenshot harness asks for the comparison frame.
+    //
+    // Compatibility mode deliberately does not appear here. Its "no glass" switch is about the rain
+    // running down the screen, and compatibility mode is also switched on by a low-end device
+    // guess, so letting it gate the card backdrop is how the whole page went flat.
     val enabled =
-        !switchedOff && !isPowerSave && !CompatibilityMode.noGlass &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        !switchedOff && !isPowerSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     GlassBackdropStats.enabled = enabled
     val lastLogged = remember { intArrayOf(-1) }
     if (!enabled) {
@@ -90,8 +92,7 @@ internal fun GlassBackdrop(
             Log.d(
                 "AtmoGlass",
                 "backdrop off: switchedOff=$switchedOff powerSave=$isPowerSave " +
-                    "noGlass=${CompatibilityMode.noGlass} level=${EffectQuality.level} " +
-                    "sdk=${Build.VERSION.SDK_INT}",
+                    "level=${EffectQuality.level} sdk=${Build.VERSION.SDK_INT}",
             )
             lastLogged[0] = -2
         }
