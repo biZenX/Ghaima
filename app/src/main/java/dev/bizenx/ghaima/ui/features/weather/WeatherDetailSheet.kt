@@ -1017,7 +1017,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
     }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0.12f) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0f) {
     val context = LocalContext.current
     val number =
         WeatherFormat.temperature(snapshot.tempC, unit, decimals)
@@ -1155,7 +1155,7 @@ private fun TemperatureAndCondition(
 }
 
 @Composable
-private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color, liftFraction: Float = 0.12f) {
+private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color, liftFraction: Float = 0f) {
     val size = digitSize * 0.42f
     // The digits are drawn with a tight line height, so their glyphs sit above the top of
     // their line box. Aligning the two boxes at the top therefore drops the degree sign to
