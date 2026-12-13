@@ -1,0 +1,67 @@
+name: render
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'fix/**'
+
+jobs:
+  header-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the app and the render test
+        run: |
+          ./gradlew :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The render is driven with `am instrument` rather than connectedAndroidTest, because that
+      # task uninstalls both APKs when it finishes and takes the screenshot with it.
+      - name: Render the collapsed header on a device
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # The emulator boots in UTC. The app labels hours in the place's own zone, so a UTC
+          # clock in the status bar sat two hours behind every label and made a contiguous strip
+          # look like it had skipped hours. emulator-options replaces the action's defaults, so
+          # they are all repeated here: without -noaudio the emulator cannot find libpulse and
+          # never boots at all.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -timezone Africa/Cairo
+          script: bash ci/render.sh
+
+      - name: Upload render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: header-render
+          path: |
+            render-out/**
+            app/build/reports/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
