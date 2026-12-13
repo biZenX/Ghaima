@@ -206,6 +206,46 @@ enum class WeatherIconStyle(
             WeatherIconSlot.THUNDERSTORM to R.drawable.tb_thunderstorm,
         ),
     ),
+    GLASS(
+        "glass",
+        R.string.weather_icon_style_glass,
+        false,
+        mapOf(
+            WeatherIconSlot.CLEAR_DAY to R.drawable.glass_clear_day,
+            WeatherIconSlot.CLEAR_NIGHT to R.drawable.glass_clear_night,
+            WeatherIconSlot.PARTLY_CLOUDY_DAY to R.drawable.glass_partly_cloudy_day,
+            WeatherIconSlot.PARTLY_CLOUDY_NIGHT to R.drawable.glass_partly_cloudy_night,
+            WeatherIconSlot.CLOUDY to R.drawable.glass_cloudy,
+            WeatherIconSlot.FOG to R.drawable.glass_fog,
+            WeatherIconSlot.DRIZZLE to R.drawable.glass_drizzle,
+            WeatherIconSlot.RAIN to R.drawable.glass_rain,
+            WeatherIconSlot.HEAVY_RAIN to R.drawable.glass_heavy_rain,
+            WeatherIconSlot.SLEET to R.drawable.glass_sleet,
+            WeatherIconSlot.SNOW to R.drawable.glass_snow,
+            WeatherIconSlot.HAIL to R.drawable.glass_hail,
+            WeatherIconSlot.THUNDERSTORM to R.drawable.glass_thunderstorm,
+        ),
+    ),
+    CLAY(
+        "clay",
+        R.string.weather_icon_style_clay,
+        false,
+        mapOf(
+            WeatherIconSlot.CLEAR_DAY to R.drawable.clay_clear_day,
+            WeatherIconSlot.CLEAR_NIGHT to R.drawable.clay_clear_night,
+            WeatherIconSlot.PARTLY_CLOUDY_DAY to R.drawable.clay_partly_cloudy_day,
+            WeatherIconSlot.PARTLY_CLOUDY_NIGHT to R.drawable.clay_partly_cloudy_night,
+            WeatherIconSlot.CLOUDY to R.drawable.clay_cloudy,
+            WeatherIconSlot.FOG to R.drawable.clay_fog,
+            WeatherIconSlot.DRIZZLE to R.drawable.clay_drizzle,
+            WeatherIconSlot.RAIN to R.drawable.clay_rain,
+            WeatherIconSlot.HEAVY_RAIN to R.drawable.clay_heavy_rain,
+            WeatherIconSlot.SLEET to R.drawable.clay_sleet,
+            WeatherIconSlot.SNOW to R.drawable.clay_snow,
+            WeatherIconSlot.HAIL to R.drawable.clay_hail,
+            WeatherIconSlot.THUNDERSTORM to R.drawable.clay_thunderstorm,
+        ),
+    ),
     ;
 
     @DrawableRes
@@ -341,5 +381,31 @@ fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (this) {
             WeatherDetailSlot.VISIBILITY -> R.drawable.tb_d_visibility
             WeatherDetailSlot.DEW_POINT -> R.drawable.tb_d_dew_point
             WeatherDetailSlot.CLOUD_COVER -> R.drawable.tb_cloudy
+        }
+        WeatherIconStyle.GLASS -> when (slot) {
+            WeatherDetailSlot.HUMIDITY -> R.drawable.glass_d_humidity
+            WeatherDetailSlot.WIND -> R.drawable.glass_d_wind
+            WeatherDetailSlot.GUSTS -> R.drawable.glass_d_gusts
+            WeatherDetailSlot.RAIN_CHANCE -> R.drawable.glass_d_rain_chance
+            WeatherDetailSlot.PRECIPITATION -> R.drawable.glass_d_precipitation
+            WeatherDetailSlot.UV -> R.drawable.glass_d_uv
+            WeatherDetailSlot.TEMPERATURE -> R.drawable.glass_d_temperature
+            WeatherDetailSlot.PRESSURE -> R.drawable.glass_d_pressure
+            WeatherDetailSlot.VISIBILITY -> R.drawable.glass_d_visibility
+            WeatherDetailSlot.DEW_POINT -> R.drawable.glass_d_dew_point
+            WeatherDetailSlot.CLOUD_COVER -> R.drawable.glass_d_cloud_cover
+        }
+        WeatherIconStyle.CLAY -> when (slot) {
+            WeatherDetailSlot.HUMIDITY -> R.drawable.clay_d_humidity
+            WeatherDetailSlot.WIND -> R.drawable.clay_d_wind
+            WeatherDetailSlot.GUSTS -> R.drawable.clay_d_gusts
+            WeatherDetailSlot.RAIN_CHANCE -> R.drawable.clay_d_rain_chance
+            WeatherDetailSlot.PRECIPITATION -> R.drawable.clay_d_precipitation
+            WeatherDetailSlot.UV -> R.drawable.clay_d_uv
+            WeatherDetailSlot.TEMPERATURE -> R.drawable.clay_d_temperature
+            WeatherDetailSlot.PRESSURE -> R.drawable.clay_d_pressure
+            WeatherDetailSlot.VISIBILITY -> R.drawable.clay_d_visibility
+            WeatherDetailSlot.DEW_POINT -> R.drawable.clay_d_dew_point
+            WeatherDetailSlot.CLOUD_COVER -> R.drawable.clay_d_cloud_cover
         }
 }
