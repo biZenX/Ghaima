@@ -57,6 +57,7 @@ jobs:
         if: always()
         run: |
           python3 -m pip --quiet install pillow || true
+          python3 ci/glass_check.py
           python3 ci/blur_check.py
 
       - name: Upload screenshots

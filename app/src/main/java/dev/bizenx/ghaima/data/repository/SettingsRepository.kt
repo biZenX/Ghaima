@@ -229,12 +229,14 @@ class SettingsRepository(
 
     fun setAmbientForecastEnabled(enabled: Boolean) = putBoolean(KEY_AMBIENT_FORECAST, enabled)
 
-    // The low-end check runs once; its result is stored so later launches keep whatever the user ends up with.
+    /**
+     * Only the user's own choice is stored. The low-end guess used to be written into the same key,
+     * which meant one reading of the device could pin the app into compatibility mode for good,
+     * with the glass switched off and no way back except clearing the app's data.
+     */
     fun isCompatibilityMode(): Boolean {
         if (prefs.contains(KEY_COMPATIBILITY_MODE)) return getBoolean(KEY_COMPATIBILITY_MODE, false)
-        val lowEnd = DeviceUtils.isLowEndDevice(appContext)
-        prefs.edit().putBoolean(KEY_COMPATIBILITY_MODE, lowEnd).apply()
-        return lowEnd
+        return DeviceUtils.isLowEndDevice(appContext)
     }
 
     fun isCompatibilityFeatureEnabled(feature: CompatibilityFeature): Boolean = getBoolean(feature.key, true)

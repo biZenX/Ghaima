@@ -77,14 +77,22 @@ internal fun GlassBackdrop(
     val switchedOff = remember(context) {
         Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1
     }
+    // The card glass is one offscreen layer holding a still sky, so it costs nothing per frame. It
+    // is switched off only when the user turns the glass off themselves, or when the device is in
+    // power save, never by a quality guess: that is how the page used to go flat and stay flat.
     val enabled =
-        !switchedOff && !isPowerSave && !CompatibilityMode.noBlur && EffectQuality.blurEnabled &&
+        !switchedOff && !isPowerSave && !CompatibilityMode.noGlass &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     GlassBackdropStats.enabled = enabled
     val lastLogged = remember { intArrayOf(-1) }
     if (!enabled) {
         if (lastLogged[0] != -2) {
-            Log.d("AtmoGlass", "backdrop off: switchedOff=$switchedOff powerSave=$isPowerSave")
+            Log.d(
+                "AtmoGlass",
+                "backdrop off: switchedOff=$switchedOff powerSave=$isPowerSave " +
+                    "noGlass=${CompatibilityMode.noGlass} level=${EffectQuality.level} " +
+                    "sdk=${Build.VERSION.SDK_INT}",
+            )
             lastLogged[0] = -2
         }
         GlassBackdropStats.maskedRects = 0
