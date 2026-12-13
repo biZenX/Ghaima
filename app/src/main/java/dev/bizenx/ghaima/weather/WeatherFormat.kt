@@ -13,12 +13,19 @@ object WeatherFormat {
     private inline fun format(value: Double, block: (Double) -> String): String =
         if (value.isFinite()) block(value) else MISSING
 
-    fun temperature(celsius: Double, unit: TemperatureUnit): String = format(celsius) {
+    fun temperature(celsius: Double, unit: TemperatureUnit, decimals: Int = 1): String = format(celsius) {
         val converted = when (unit) {
             TemperatureUnit.CELSIUS -> it
             TemperatureUnit.FAHRENHEIT -> it * 9.0 / 5.0 + 32.0
         }
-        "${converted.roundToInt()}°"
+        if (decimals <= 0) "${converted.roundToInt()}°" else "${trimDecimals(converted, decimals)}°"
+    }
+
+    /** One helper so every reading trims trailing zeros the same way. */
+    fun trimDecimals(value: Double, decimals: Int): String {
+        if (decimals <= 0) return value.roundToInt().toString()
+        val text = "%.${decimals}f".format(Locale.US, value)
+        return if (text.contains('.')) text.trimEnd('0').trimEnd('.') else text
     }
 
     fun wind(kph: Double, unit: WindSpeedUnit): String = format(kph) {
@@ -33,6 +40,7 @@ object WeatherFormat {
 
     fun pressure(hpa: Double, unit: PressureUnit): String = format(hpa) {
         when (unit) {
+            PressureUnit.ATM -> "${trimDecimals(it / 1013.25, 3)} atm"
             PressureUnit.HPA -> "${it.roundToInt()} hPa"
             PressureUnit.KPA -> "%.1f kPa".format(Locale.US, it / 10.0)
             PressureUnit.INHG -> "%.2f inHg".format(Locale.US, it * 0.02953)
@@ -49,6 +57,7 @@ object WeatherFormat {
 
     fun precipitation(mm: Double, unit: PrecipitationUnit): String = format(mm) {
         when (unit) {
+            PrecipitationUnit.CM -> "${trimDecimals(it / 10.0, 1)} cm"
             PrecipitationUnit.MM -> "%.1f mm".format(Locale.US, it)
             PrecipitationUnit.INCHES -> "%.2f in".format(Locale.US, it / 25.4)
         }

@@ -18,6 +18,7 @@ enum class WindSpeedUnit(val id: String, val symbol: String) {
 }
 
 enum class PressureUnit(val id: String, val symbol: String) {
+    ATM("atm", "atm"),
     HPA("hpa", "hPa"),
     INHG("inhg", "inHg"),
     MMHG("mmhg", "mmHg"),
@@ -30,6 +31,7 @@ enum class DistanceUnit(val id: String, val symbol: String) {
 }
 
 enum class PrecipitationUnit(val id: String, val symbol: String) {
+    CM("cm", "cm"),
     MM("mm", "mm"),
     INCHES("in", "in"),
 }
@@ -42,17 +44,35 @@ data class WeatherUnits(
     val precipitation: PrecipitationUnit,
 ) {
     companion object {
+        /** The scientific preset: Celsius, km/h, atm, km, cm. It is the app default. */
+        const val SCIENTIFIC = "scientific"
+
+        fun scientificTemperature(): TemperatureUnit = TemperatureUnit.CELSIUS
+        fun scientificWind(): WindSpeedUnit = WindSpeedUnit.KPH
+        fun scientificPressure(): PressureUnit = PressureUnit.ATM
+        fun scientificDistance(): DistanceUnit = DistanceUnit.KM
+        fun scientificPrecipitation(): PrecipitationUnit = PrecipitationUnit.CM
+
         fun from(settings: SettingsRepository): WeatherUnits = WeatherUnits(
-            temperature = resolve(settings.getWeatherUnits(), TemperatureUnit.entries, { it.id }, ::systemTemperature),
-            wind = resolve(settings.getWindUnit(), WindSpeedUnit.entries, { it.id }, ::systemWind),
-            pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, ::systemPressure),
-            distance = resolve(settings.getDistanceUnit(), DistanceUnit.entries, { it.id }, ::systemDistance),
-            precipitation = resolve(settings.getPrecipitationUnit(), PrecipitationUnit.entries, { it.id }, ::systemPrecipitation),
+            temperature = resolve(settings.getWeatherUnits(), TemperatureUnit.entries, { it.id }, ::systemTemperature, ::scientificTemperature),
+            wind = resolve(settings.getWindUnit(), WindSpeedUnit.entries, { it.id }, ::systemWind, ::scientificWind),
+            pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, ::systemPressure, ::scientificPressure),
+            distance = resolve(settings.getDistanceUnit(), DistanceUnit.entries, { it.id }, ::systemDistance, ::scientificDistance),
+            precipitation = resolve(settings.getPrecipitationUnit(), PrecipitationUnit.entries, { it.id }, ::systemPrecipitation, ::scientificPrecipitation),
         )
 
-        // Unknown or stale stored values fall back to the auto-detected unit.
-        private fun <T> resolve(setting: String, options: List<T>, id: (T) -> String, system: () -> T): T =
-            options.firstOrNull { id(it) == setting } ?: system()
+        // "scientific" is a real preset, "system" follows the device, and a stale stored value falls back to the preset.
+        private fun <T> resolve(
+            setting: String,
+            options: List<T>,
+            id: (T) -> String,
+            system: () -> T,
+            scientific: () -> T,
+        ): T = when {
+            setting == SCIENTIFIC -> scientific()
+            setting == "system" -> system()
+            else -> options.firstOrNull { id(it) == setting } ?: scientific()
+        }
 
         private enum class Region { METRIC, UK, US }
 

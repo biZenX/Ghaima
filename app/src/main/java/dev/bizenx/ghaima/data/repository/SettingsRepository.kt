@@ -68,6 +68,7 @@ class SettingsRepository(
         const val KEY_DEBUG_SIMULATED_TEMP = "debug_simulated_temp"
 
         const val WEATHER_UNITS_SYSTEM = "system"
+        const val WEATHER_UNITS_SCIENTIFIC = "scientific"
         const val WEATHER_UNITS_CELSIUS = "celsius"
         const val WEATHER_UNITS_FAHRENHEIT = "fahrenheit"
 
@@ -167,22 +168,22 @@ class SettingsRepository(
     fun setWeatherManualLocation(latitude: Double, longitude: Double, name: String) =
         putString(KEY_WEATHER_MANUAL_LOCATION, "$latitude|$longitude|${name.replace("|", " ")}")
 
-    fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SYSTEM) ?: WEATHER_UNITS_SYSTEM
+    fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
     fun setWeatherUnits(units: String) {
         putString(KEY_WEATHER_UNITS, units)
         WeatherWidgetUpdater.updateAll(appContext)
     }
 
-    fun getWindUnit(): String = getString(KEY_WEATHER_WIND_UNIT, WEATHER_UNITS_SYSTEM) ?: WEATHER_UNITS_SYSTEM
+    fun getWindUnit(): String = getString(KEY_WEATHER_WIND_UNIT, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
     fun setWindUnit(unit: String) = putString(KEY_WEATHER_WIND_UNIT, unit)
 
-    fun getPressureUnit(): String = getString(KEY_WEATHER_PRESSURE_UNIT, WEATHER_UNITS_SYSTEM) ?: WEATHER_UNITS_SYSTEM
+    fun getPressureUnit(): String = getString(KEY_WEATHER_PRESSURE_UNIT, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
     fun setPressureUnit(unit: String) = putString(KEY_WEATHER_PRESSURE_UNIT, unit)
 
-    fun getDistanceUnit(): String = getString(KEY_WEATHER_DISTANCE_UNIT, WEATHER_UNITS_SYSTEM) ?: WEATHER_UNITS_SYSTEM
+    fun getDistanceUnit(): String = getString(KEY_WEATHER_DISTANCE_UNIT, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
     fun setDistanceUnit(unit: String) = putString(KEY_WEATHER_DISTANCE_UNIT, unit)
 
-    fun getPrecipitationUnit(): String = getString(KEY_WEATHER_PRECIPITATION_UNIT, WEATHER_UNITS_SYSTEM) ?: WEATHER_UNITS_SYSTEM
+    fun getPrecipitationUnit(): String = getString(KEY_WEATHER_PRECIPITATION_UNIT, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
     fun setPrecipitationUnit(unit: String) = putString(KEY_WEATHER_PRECIPITATION_UNIT, unit)
 
     fun getWeatherIconStyle(): String = getString(KEY_WEATHER_ICON_STYLE, null) ?: WeatherIconStyle.Default.id

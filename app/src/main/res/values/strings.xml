@@ -85,6 +85,8 @@
     <string name="weather_icon_style_title">Icon style</string>
     <string name="weather_icon_style_rounded">Rounded</string>
     <string name="weather_icon_style_filled">Filled</string>
+    <string name="weather_icon_style_glass">Glass</string>
+    <string name="weather_icon_style_clay">Clay</string>
     <string name="weather_icon_style_meteocons">Meteocons</string>
     <string name="weather_icon_style_weather_icons">Weather Icons</string>
     <string name="weather_icon_style_fluent_3d">Fluent 3D</string>

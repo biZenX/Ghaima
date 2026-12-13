@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">غيمة</string>
+
+    <string name="action_refresh">تحديث</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_search">بحث</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_website">تيليجرام</string>
+    <string name="action_telegram">تيليجرام</string>
+    <string name="action_contact">راسلني</string>
+    <string name="action_licenses_and_credits">التراخيص والمصادر</string>
+    <string name="action_license">الترخيص</string>
+    <string name="action_source_code">الشيفرة المصدرية</string>
+
+    <string name="condition_clear">صافٍ</string>
+    <string name="condition_partly_cloudy">غائم جزئياً</string>
+    <string name="condition_cloudy">غائم</string>
+    <string name="condition_fog">ضباب</string>
+    <string name="condition_drizzle">رذاذ</string>
+    <string name="condition_rain">مطر</string>
+    <string name="condition_heavy_rain">مطر غزير</string>
+    <string name="condition_sleet">مطر ثلجي</string>
+    <string name="condition_snow">ثلج</string>
+    <string name="condition_hail">بَرَد</string>
+    <string name="condition_thunderstorm">عاصفة رعدية</string>
+    <string name="condition_unknown">غير معروف</string>
+
+    <string name="moon_new">محاق</string>
+    <string name="moon_waxing_crescent">هلال متزايد</string>
+    <string name="moon_first_quarter">تربيع أول</string>
+    <string name="moon_waxing_gibbous">أحدب متزايد</string>
+    <string name="moon_full">بدر</string>
+    <string name="moon_waning_gibbous">أحدب متناقص</string>
+    <string name="moon_last_quarter">تربيع أخير</string>
+    <string name="moon_waning_crescent">هلال متناقص</string>
+
+    <string name="weather_feels_like">الإحساس الفعلي %1$s</string>
+    <string name="weather_high_low">ع %1$s / ص %2$s</string>
+    <string name="weather_updated_at">آخر تحديث %1$s</string>
+    <string name="weather_refresh">تحديث الطقس</string>
+    <string name="weather_open_settings">الإعدادات</string>
+    <string name="weather_choose_location">اختر مكاناً</string>
+    <string name="weather_not_loaded">لا توجد قراءة بعد</string>
+    <string name="weather_search_city">ابحث عن مدينة</string>
+    <string name="weather_search_no_results">لا نتائج</string>
+    <string name="weather_location_device">موقع الجهاز</string>
+
+    <string name="weather_detail_today">اليوم</string>
+    <string name="weather_detail_humidity">الرطوبة</string>
+    <string name="weather_detail_wind">الرياح</string>
+    <string name="weather_detail_pressure">الضغط الجوي</string>
+    <string name="weather_detail_visibility">مدى الرؤية</string>
+    <string name="weather_detail_uv">مؤشر UV</string>
+    <string name="weather_detail_dew_point">نقطة الندى</string>
+    <string name="weather_detail_cloud_cover">الغطاء السحابي</string>
+    <string name="weather_detail_precipitation">الهطول</string>
+    <string name="weather_detail_rain_chance">احتمال المطر</string>
+    <string name="weather_detail_gusts">الهبات</string>
+    <string name="weather_detail_direction">الاتجاه</string>
+    <string name="weather_detail_sunrise">الشروق</string>
+    <string name="weather_detail_sunset">الغروب</string>
+    <string name="weather_detail_moon">القمر</string>
+    <string name="weather_alert_until">حتى %1$s</string>
+
+    <string name="weather_section_source">المصدر</string>
+    <string name="weather_section_units">الوحدات</string>
+    <string name="weather_section_display">العرض</string>
+    <string name="weather_section_saved">الأماكن المحفوظة</string>
+    <string name="weather_section_recent">الأخيرة</string>
+    <string name="weather_provider_title">مزود الطقس</string>
+    <string name="weather_model_title">نموذج التوقعات</string>
+    <string name="weather_refresh_interval_title">فترة التحديث</string>
+    <string name="weather_effects_title">المؤثرات</string>
+    <string name="weather_haptics_title">الاهتزاز</string>
+    <string name="weather_units_system">النظام</string>
+    <string name="weather_units_temperature">الحرارة</string>
+    <string name="weather_units_wind">الرياح</string>
+    <string name="weather_units_pressure">الضغط</string>
+    <string name="weather_units_distance">المسافة</string>
+    <string name="weather_units_precipitation">الهطول</string>
+
+    <string name="weather_icon_style_title">شكل الأيقونات</string>
+    <string name="weather_icon_style_rounded">مستديرة</string>
+    <string name="weather_icon_style_filled">ممتلئة</string>
+    <string name="weather_icon_style_glass">زجاجية</string>
+    <string name="weather_icon_style_clay">طينية</string>
+
+    <string name="share_action">مشاركة</string>
+    <string name="share_save">حفظ الصورة</string>
+    <string name="share_saved">تم الحفظ</string>
+    <string name="share_save_failed">تعذر الحفظ</string>
+    <string name="share_time_now">الآن</string>
+    <string name="share_rain">المطر</string>
+    <string name="share_include_effects">مع المؤثرات</string>
+    <string name="share_include_landscape">مع الخلفية</string>
+    <string name="share_include_details">مع التفاصيل</string>
+    <string name="share_include_hourly">مع الساعات</string>
+    <string name="share_include_sun">مع الشمس والقمر</string>
+
+    <string name="app_description">تطبيق طقس بواجهة هادئة وخلفية مرسومة.</string>
+    <string name="developed_by_format">من %1$s</string>
+    <string name="app_developer_name">Monk</string>
+    <string name="compatibility_mode_title">وضع التوافق</string>
+    <string name="compatibility_info">يقلل المؤثرات على الأجهزة الأبطأ.</string>
+</resources>
