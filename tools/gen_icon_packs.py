@@ -28,6 +28,7 @@ GLASS = {
 }
 CLAY = {
     "body": "#DCD3F0",
+    "rim": "#BCA9E0",
     "shadow": "#3A4B3E7A",
     "sun": "#FFC65C",
     "drop": "#7FB4F5",
@@ -203,7 +204,13 @@ DETAIL = {
     + rays(12, 14.0, 4.2, 5.4, count=8)
     + [("M12,22.0 L12,3.4", "line"), ("M9.4,6.0 L12,3.4 L14.6,6.0", "line")],
     "temperature": [("M12,5.0 a2.4,2.4 0 0 1 2.4,2.4 v7.8 a4.3,4.3 0 1 1 -4.8,0 v-7.8 a2.4,2.4 0 0 1 2.4,-2.4 z", "line")],
-    "pressure": [(circle(12, 12, 7.4), "line"), ("M12,12 L15.8,8.4", "line")],
+    # A barometer: a dial open at the bottom with a needle that stops short of the rim and
+    # a hub at the pivot. A closed circle with a bar through it reads as "prohibited".
+    "pressure": [
+        ("M5.59,15.30 A7.40,7.40 0 1,1 18.41,15.30", "line"),
+        ("M12,11.60 L15.20,8.60", "line"),
+        (circle(12, 11.60, 1.05), "ink"),
+    ],
     "visibility": [
         ("M3.4,12 C6.3,7.6 9.1,6.2 12,6.2 C14.9,6.2 17.7,7.6 20.6,12 C17.7,16.4 14.9,17.8 12,17.8 C9.1,17.8 6.3,16.4 3.4,12 z", "line"),
         (circle(12, 12, 2.7), "sun"),
@@ -262,9 +269,11 @@ def shape_xml(d, role, palette, style):
                 f'    </aapt:attr>\n'
                 f'  </path>'
             )
+        # No offset shadow here: shifted down it pokes past the crescent's tips and reads as a
+        # blunt cut. The rim keeps the tips sharp and the moon legible on both surfaces.
         return (
-            f'  <group android:translateY="0.9"><path android:pathData="{d}" android:fillColor="{CLAY["shadow"]}"/></group>\n'
-            f'  <path android:pathData="{d}" android:fillColor="{CLAY["body"]}"/>'
+            f'  <path android:pathData="{d}" android:fillColor="{CLAY["body"]}" '
+            f'android:strokeColor="{CLAY["rim"]}" android:strokeWidth="0.9" android:strokeLineJoin="round"/>'
         )
     if role == "line":
         color = GLASS["line"] if style == "glass" else CLAY["line"]
@@ -273,6 +282,9 @@ def shape_xml(d, role, palette, style):
             f'  <path android:pathData="{d}" android:strokeColor="{color}" android:strokeWidth="{width}" '
             f'android:strokeLineCap="round" android:strokeLineJoin="round"/>'
         )
+    if role == "ink":
+        color = GLASS["line"] if style == "glass" else CLAY["line"]
+        return f'  <path android:pathData="{d}" android:fillColor="{color}"/>'
     color = {
         "sun": palette["sun"],
         "drop": palette["drop"],

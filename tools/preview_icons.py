@@ -44,11 +44,13 @@ def svg_for(shapes, style):
         elif role in ("crescent", "crescent_small"):
             if style == "clay":
                 out.append(
-                    f'<g transform="translate(0,0.9)"><path d="{d}" fill="{css(g.CLAY["shadow"])}"/></g>'
-                    f'<path d="{d}" fill="{css(g.CLAY["body"])}"/>'
+                    f'<path d="{d}" fill="{css(g.CLAY["body"])}" stroke="{css(g.CLAY["rim"])}" stroke-width="0.9" stroke-linejoin="round"/>'
                 )
             else:
                 out.append(f'<path d="{d}" fill="{body}" stroke="{css(g.GLASS["rim"])}" stroke-width="0.7"/>')
+        elif role == "ink":
+            color = css(g.GLASS["line"]) if style == "glass" else css(g.CLAY["line"])
+            out.append(f'<path d="{d}" fill="{color}"/>')
         elif role == "line":
             color = css(g.GLASS["line"]) if style == "glass" else css(g.CLAY["line"])
             out.append(
