@@ -70,7 +70,7 @@
     <string name="weather_search_city">Search for a city</string>
     <string name="weather_search_no_results">No cities found</string>
     <string name="weather_section_display">Display</string>
-    <string name="island_provider_label">غيمة</string>
+    <string name="island_provider_label">Ghaima</string>
     <string name="island_provider_description">Ghaima wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
@@ -94,11 +94,11 @@
     <string name="weather_icon_style_phosphor">Phosphor</string>
     <string name="weather_icon_style_tabler">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label">غيمة</string>
-    <string name="widget_hourly_label">غيمة كل ساعة</string>
+    <string name="widget_weather_label">Ghaima</string>
+    <string name="widget_hourly_label">Ghaima hourly</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
-    <string name="widget_daily_label">غيمة يوم بيوم</string>
+    <string name="widget_daily_label">Ghaima daily</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
@@ -110,7 +110,7 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_material">Material</string>
-    <string name="widget_weather_empty">افتح غيمة</string>
+    <string name="widget_weather_empty">Open Ghaima</string>
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
     <string name="weather_units_system">System</string>
@@ -147,7 +147,7 @@
     <string name="action_source_code">Source Code</string>
     <string name="action_back">Back</string>
     <string name="app_description">Weather is also Essential</string>
-    <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر تشغّل غيمة</string>
+    <string name="licenses_credits_subtitle">Open source projects powering Ghaima</string>
     <string name="developer_options_title">Developer Options</string>
     <string name="developer_options_enabled">Developer options enabled</string>
     <string name="developer_options_disabled">Developer options disabled</string>
