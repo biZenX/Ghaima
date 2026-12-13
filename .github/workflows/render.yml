@@ -28,12 +28,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Build the app and the render test
+        run: |
+          ./gradlew :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest --stacktrace
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The render is driven with `am instrument` rather than connectedAndroidTest, because that
+      # task uninstalls both APKs when it finishes and takes the screenshot with it.
       - name: Render the collapsed header on a device
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -42,7 +48,16 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:connectedGithubDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=dev.bizenx.ghaima.HeaderIsolationRenderTest
+            set -e
+            APP_APK=$(find app/build/outputs/apk -name '*debug.apk' | grep -v -i androidTest | head -1)
+            TEST_APK=$(find app/build/outputs/apk -name '*androidTest*.apk' | head -1)
+            echo "app=$APP_APK test=$TEST_APK"
+            adb install -r -t "$APP_APK"
+            adb install -r -t "$TEST_APK"
+            adb shell pm list packages | grep bizenx
+            adb shell am instrument -w -r \
+              -e class dev.bizenx.ghaima.HeaderIsolationRenderTest \
+              dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner
             mkdir -p render-out
             adb shell run-as dev.bizenx.ghaima ls -l files
             adb exec-out run-as dev.bizenx.ghaima cat files/header_isolation_collapsed.png > render-out/header_isolation_collapsed.png
