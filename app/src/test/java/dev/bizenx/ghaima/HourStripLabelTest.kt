@@ -77,11 +77,14 @@ class HourStripLabelTest {
     }
 
     @Test
-    fun everyHourBoundaryBelongsToItsOwnColumn() {
+    fun aColumnHoldsTheHourThatStartsIt() {
+        // A column runs from its own hour to the next one, so the last millisecond before 12:00
+        // still belongs to the 11:00 column and must not read as the 12:00 label.
         assertEquals("Now", hourStripLabel(11 * HOUR, 11 * HOUR, "11am", "Now"))
-        assertEquals("12pm", hourStripLabel(12 * HOUR - 1, 12 * HOUR, "12pm", "Now"))
+        assertEquals("Now", hourStripLabel(12 * HOUR - 1, 11 * HOUR, "11am", "Now"))
         assertEquals("12pm", hourStripLabel(12 * HOUR, 12 * HOUR, "12pm", "Now"))
-        assertEquals("1pm", hourStripLabel(13 * HOUR - 1, 13 * HOUR, "1pm", "Now"))
+        assertEquals("Now", hourStripLabel(13 * HOUR - 1, 12 * HOUR, "12pm", "Now"))
+        assertEquals("1pm", hourStripLabel(13 * HOUR, 13 * HOUR, "1pm", "Now"))
         assertEquals("الآن", hourStripLabel(12 * HOUR + 59 * 60_000L, 12 * HOUR, "١٢م", "الآن"))
     }
 
