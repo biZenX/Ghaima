@@ -1038,7 +1038,11 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     
     val heightCap = ((screenHeightDp * 0.6f - HEADER_EXTRAS_DP) / 0.86f / fontScale).coerceAtLeast(64f)
     val expanded = minOf(if (number.length >= 3) 290f else 390f, heightCap)
-    val font = temperatureFont(lerp(52f, 125f, progress).roundToInt(), lerp(1f, 800f, progress).roundToInt())
+    val weightAxis = lerp(1f, 800f, progress).roundToInt()
+    val font = temperatureFont(lerp(52f, 125f, progress).roundToInt(), weightAxis)
+    // The sign never goes below 500: at the expanded hero the digits run at weight 1 and a
+    // hairline degree is unreadable, whatever the size.
+    val degreeWeight = maxOf(500, weightAxis)
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
     val textMeasurer = rememberTextMeasurer()
@@ -1058,7 +1062,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     // laid out together, so nothing can clip the sign or leave it off-screen.
                     // A number is not a sentence either, so it stays left to right in Arabic.
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        val reading = remember(number, size, letterSpacing, showDegree) {
+                        val reading = remember(number, size, letterSpacing, degreeWeight, showDegree) {
                             buildAnnotatedString {
                                 append(number)
                                 if (showDegree) {
@@ -1068,7 +1072,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                                             // degree as a hairline that reads as a speck. The sign
                                             // gets its own weight so it stays legible.
                                             fontSize = size * 0.44f,
-                                            fontWeight = FontWeight(500),
+                                            fontWeight = FontWeight(degreeWeight),
                                             baselineShift = BaselineShift.Superscript,
                                         ),
                                     ) {
