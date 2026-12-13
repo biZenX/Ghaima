@@ -20,22 +20,28 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
 
       - name: Restore release keystore
-        if: ${{ secrets.GHAIMA_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.GHAIMA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GHAIMA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GHAIMA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.GHAIMA_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.GHAIMA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/ghaima-release.jks"
-          echo "GHAIMA_KEYSTORE_FILE=$RUNNER_TEMP/ghaima-release.jks" >> "$GITHUB_ENV"
-          echo "GHAIMA_KEYSTORE_PASSWORD=${{ secrets.GHAIMA_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "GHAIMA_KEY_ALIAS=${{ secrets.GHAIMA_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "GHAIMA_KEY_PASSWORD=${{ secrets.GHAIMA_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No keystore secret; the release APK will be unsigned."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ghaima-release.jks"
+          {
+            echo "GHAIMA_KEYSTORE_FILE=$RUNNER_TEMP/ghaima-release.jks"
+            echo "GHAIMA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "GHAIMA_KEY_ALIAS=$KEY_ALIAS"
+            echo "GHAIMA_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Unit tests
         run: ./gradlew :app:testGithubDebugUnitTest --stacktrace
@@ -46,7 +52,11 @@ jobs:
       - name: Verify signing
         run: |
           APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+          if [ -z "$GHAIMA_KEYSTORE_FILE" ]; then
+            echo "Unsigned build; skipping apksigner verification."
+            exit 0
+          fi
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -55,7 +65,7 @@ jobs:
           path: app/build/outputs/apk/github/release/*.apk
           if-no-files-found: error
 
-      - name: Upload test and lint reports
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
