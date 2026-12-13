@@ -18,9 +18,9 @@ CLOUD = (
 )
 
 GLASS = {
-    "top": "#F2FFFFFF",
-    "bottom": "#9EB8ECFF",
-    "rim": "#8C6E93C4",
+    "top": "#EDF3FCFF",
+    "bottom": "#AFC3E4FF",
+    "rim": "#B37E97BE",
     "sun": "#FFE7A3",
     "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
@@ -92,7 +92,7 @@ def slot_shapes(slot):
     if slot == "clear_day":
         return sun
     if slot == "clear_night":
-        return [(circle(11.0, 12.2, 8.4) + " " + circle(17.4, 8.0, 8.0), "crescent")]
+        return [(circle(11.6, 12, 8.4) + " " + circle(17.6, 12, 7.9), "crescent")]
     if slot == "partly_cloudy_day":
         return (
             [(circle(8.4, 8.4, 3.5), "sun")]
@@ -101,8 +101,8 @@ def slot_shapes(slot):
         )
     if slot == "partly_cloudy_night":
         return [
-            (circle(8.4, 8.8, 4.8) + " " + circle(12.2, 6.2, 4.5), "crescent_small"),
-            (CLOUD, "cloud_small"),
+            (circle(8.0, 6.6, 4.6) + " " + circle(11.4, 6.6, 4.3), "crescent_small"),
+            (CLOUD, "cloud_low"),
         ]
     if slot == "cloudy":
         return [(CLOUD, "cloud")]
@@ -156,7 +156,9 @@ DETAIL = {
     ],
     "rain_chance": [(drop(9.4, 12.6, 1.25), "drop"), (drop(15.6, 13.6, 0.95), "drop")],
     "precipitation": [(drop(8.4, 11.4, 1.0), "drop"), (drop(12.6, 14.4, 1.0), "drop"), (drop(16.6, 10.6, 0.8), "drop")],
-    "uv": [(circle(12, 12, 3.4), "sun")] + rays(12, 12, 4.6, 6.6),
+    "uv": [(circle(10.6, 13.4, 3.2), "sun")]
+    + rays(10.6, 13.4, 4.4, 6.0)
+    + [("M18.6,16.2 L18.6,7.4", "line"), ("M16.2,9.8 L18.6,7.4 L21.0,9.8", "line")],
     "temperature": [("M12,5.0 a2.4,2.4 0 0 1 2.4,2.4 v7.8 a4.3,4.3 0 1 1 -4.8,0 v-7.8 a2.4,2.4 0 0 1 2.4,-2.4 z", "line")],
     "pressure": [(circle(12, 12, 7.4), "line"), ("M12,12 L15.8,8.4", "line")],
     "visibility": [
@@ -171,6 +173,7 @@ CLOUD_GROUPS = {
     "cloud": (1.0, 0.0, 0.0),
     "cloud_up": (0.86, 1.7, -2.0),
     "cloud_small": (0.74, 4.0, 5.2),
+    "cloud_low": (0.70, 4.6, 7.4),
 }
 
 
@@ -191,7 +194,7 @@ def body_path(d, palette, style, indent="    "):
 
 
 def shape_xml(d, role, palette, style):
-    if role in ("cloud", "cloud_up", "cloud_small"):
+    if role in ("cloud", "cloud_up", "cloud_small", "cloud_low"):
         sx, tx, ty = CLOUD_GROUPS[role]
         inner = body_path(d, palette, style, "      ")
         if style == "clay":
