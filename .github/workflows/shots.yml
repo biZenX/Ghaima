@@ -43,6 +43,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # The emulator boots in UTC. The app labels hours in the place's own zone, so a UTC
+          # clock in the status bar sat two hours behind every label and made a contiguous strip
+          # look like it had skipped hours.
+          emulator-options: -timezone Africa/Cairo
           script: bash ci/screens.sh
 
       - name: Upload screenshots

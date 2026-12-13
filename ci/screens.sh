@@ -61,6 +61,11 @@ launch() {
   # The emulator boots in UTC; the captures should look like the phone of someone in Cairo.
   adb root > /dev/null 2>&1 || true
   adb shell setprop persist.sys.timezone Africa/Cairo || true
+  # Print the clock the device actually runs on, so a capture whose status bar disagrees with the
+  # app's own labels can be read for what it is instead of looking like a defect.
+  echo "device zone: $(adb shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')"
+  echo "device date: $(adb shell date 2>/dev/null | tr -d '\r')"
+  echo "place zone: Africa/Cairo"
   adb emu geo fix 31.2357 30.0444 || true
   adb shell am force-stop $PKG
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /tmp/launch.txt 2>&1
