@@ -86,12 +86,13 @@ def scaled(d, sx, tx, ty):
     return (sx, tx, ty)
 
 
-def outer_arc(cx, cy, r, bx, by, br):
-    """The part of the outer circle the bite does not cover, as an SVG arc.
+def crescent_path(cx, cy, r, bx, by, br):
+    """One closed contour: the outer circle's far arc, then the bite's arc back.
 
-    The crescent body is filled with evenOdd, so it has no stroke: a stroke would
-    outline the bite as well and the moon would read as two rings. This traces only
-    the visible outer contour so glass keeps a rim on a light surface.
+    Two overlapping circles filled evenOdd leave the bite's outside lobe filled as
+    well, which reads as two circles rather than a moon. A single contour has no
+    second lobe, and it keeps the outer edge a true circle with the bite a second
+    circle offset along one axis.
     """
     dx, dy = bx - cx, by - cy
     d = math.hypot(dx, dy)
@@ -104,23 +105,28 @@ def outer_arc(cx, cy, r, bx, by, br):
     t1 = math.atan2(p1[1] - cy, p1[0] - cx)
     t2 = math.atan2(p2[1] - cy, p2[0] - cx)
 
-    best = None
-    for sweep_flag, direction in ((1, 1), (0, -1)):
-        span = ((t2 - t1) * direction) % (2 * math.pi)
-        mid = t1 + direction * span / 2
-        far = abs(mid - math.atan2(by - cy, bx - cx)) % (2 * math.pi)
-        score = min(far, 2 * math.pi - far)
-        if best is None or score > best[0]:
-            best = (score, span, sweep_flag)
-    _, span, sweep_flag = best
-    large = 1 if span > math.pi else 0
-    return (f"M{p1[0]:.2f},{p1[1]:.2f} A{r:.2f},{r:.2f} 0 {large},{sweep_flag} "
-            f"{p2[0]:.2f},{p2[1]:.2f}")
+    def pick(cx2, cy2, r2, ta, tb, want_inside):
+        best = None
+        for sweep_flag, direction in ((1, 1), (0, -1)):
+            span = ((tb - ta) * direction) % (2 * math.pi)
+            mid = ta + direction * span / 2
+            point = (cx2 + r2 * math.cos(mid), cy2 + r2 * math.sin(mid))
+            inside = math.hypot(point[0] - cx, point[1] - cy) < r - 1e-6
+            score = 1 if inside == want_inside else 0
+            if best is None or score > best[0]:
+                best = (score, span, sweep_flag)
+        _, span, sweep_flag = best
+        return (1 if span > math.pi else 0), sweep_flag
+
+    l1, s1 = pick(cx, cy, r, t1, t2, False)
+    l2, s2 = pick(bx, by, br, t2, t1, True)
+    return (f"M{p1[0]:.2f},{p1[1]:.2f} A{r:.2f},{r:.2f} 0 {l1},{s1} "
+            f"{p2[0]:.2f},{p2[1]:.2f} A{br:.2f},{br:.2f} 0 {l2},{s2} "
+            f"{p1[0]:.2f},{p1[1]:.2f} Z")
 
 
 def crescent(cx, cy, r, bx, by, br, role):
-    body = circle(cx, cy, r) + " " + circle(bx, by, br)
-    return [(body, role), (outer_arc(cx, cy, r, bx, by, br), "crescent_rim")]
+    return [(crescent_path(cx, cy, r, bx, by, br), role)]
 
 
 def slot_shapes(slot):
@@ -244,19 +250,10 @@ def shape_xml(d, role, palette, style):
             f'  <group android:scaleX="{sx}" android:scaleY="{sx}" android:translateX="{tx}" android:translateY="{ty}">\n'
             f'{inner}\n  </group>'
         )
-    if role == "crescent_rim":
-        if style != "glass":
-            return ""
-        return (
-            f'  <path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" '
-            f'android:strokeWidth="0.7" android:strokeLineCap="round"/>'
-        )
     if role in ("crescent", "crescent_small"):
         if style == "glass":
-            # No stroke: it would outline the bite circle too, and the moon would read as two
-            # overlapping rings instead of a crescent.
             return (
-                f'  <path android:pathData="{d}" android:fillType="evenOdd">\n'
+                f'  <path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
                 f'    <aapt:attr name="android:fillColor">\n'
                 f'      <gradient android:type="linear" android:startX="6" android:startY="3" android:endX="18" android:endY="21">\n'
                 f'        <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
@@ -266,8 +263,8 @@ def shape_xml(d, role, palette, style):
                 f'  </path>'
             )
         return (
-            f'  <group android:translateY="0.9"><path android:pathData="{d}" android:fillType="evenOdd" android:fillColor="{CLAY["shadow"]}"/></group>\n'
-            f'  <path android:pathData="{d}" android:fillType="evenOdd" android:fillColor="{CLAY["body"]}"/>'
+            f'  <group android:translateY="0.9"><path android:pathData="{d}" android:fillColor="{CLAY["shadow"]}"/></group>\n'
+            f'  <path android:pathData="{d}" android:fillColor="{CLAY["body"]}"/>'
         )
     if role == "line":
         color = GLASS["line"] if style == "glass" else CLAY["line"]
