@@ -119,7 +119,7 @@ fun PlacesSection(
                                 )
                                 WeatherIcon(item.condition, item.isDay, palette.accent, Modifier.size(26.dp))
                                 Text(
-                                    WeatherFormat.temperature(item.tempC, units.temperature),
+                                    units.temperature(item.tempC),
                                     color = palette.onBase,
                                     style = MaterialTheme.typography.titleMedium,
                                 )

@@ -121,7 +121,7 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
                 }
                 marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} s")) }
                 marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f m".format(it))) }
-                marine.seaTemperatureC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.marine_sea_temperature, WeatherFormat.temperature(it, units.temperature))) }
+                marine.seaTemperatureC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.marine_sea_temperature, units.temperature(it))) }
             },
             palette,
         )

@@ -421,7 +421,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
     val context = LocalContext.current
     val snapshot = moment.snapshot
     val palette = moment.palette
-    fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature)
+    fun temp(celsius: Double) = units.temperature(celsius)
     val temperature = if (units.temperature == TemperatureUnit.FAHRENHEIT) snapshot.tempC * 9 / 5 + 32 else snapshot.tempC
     Box(
         Modifier

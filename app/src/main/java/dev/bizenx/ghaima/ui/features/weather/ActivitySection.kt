@@ -177,7 +177,7 @@ private fun guidance(context: Context, snapshot: WeatherSnapshot, units: Weather
         val answer = when {
             rating == ActivityRating.POOR -> context.getString(R.string.guidance_not_today)
             isNow(best.first.timeMillis) -> context.getString(R.string.guidance_now_good)
-            else -> context.getString(R.string.guidance_best_at, at(best.first.timeMillis), WeatherFormat.temperature(best.first.tempC, units.temperature))
+            else -> context.getString(R.string.guidance_best_at, at(best.first.timeMillis), units.temperature(best.first.tempC))
         }
         result += Guidance(activity.iconRes, question, answer, rating)
     }

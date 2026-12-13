@@ -42,7 +42,11 @@ data class WeatherUnits(
     val pressure: PressureUnit,
     val distance: DistanceUnit,
     val precipitation: PrecipitationUnit,
+    val temperatureDecimals: Int = 1,
 ) {
+    /** A temperature with the user's decimal places applied. */
+    fun temperature(celsius: Double): String = WeatherFormat.temperature(celsius, temperature, temperatureDecimals)
+
     companion object {
         /** The scientific preset: Celsius, km/h, atm, km, cm. It is the app default. */
         const val SCIENTIFIC = "scientific"
@@ -59,6 +63,7 @@ data class WeatherUnits(
             pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, ::systemPressure, ::scientificPressure),
             distance = resolve(settings.getDistanceUnit(), DistanceUnit.entries, { it.id }, ::systemDistance, ::scientificDistance),
             precipitation = resolve(settings.getPrecipitationUnit(), PrecipitationUnit.entries, { it.id }, ::systemPrecipitation, ::scientificPrecipitation),
+            temperatureDecimals = settings.getTemperatureDecimals(),
         )
 
         // "scientific" is a real preset, "system" follows the device, and a stale stored value falls back to the preset.

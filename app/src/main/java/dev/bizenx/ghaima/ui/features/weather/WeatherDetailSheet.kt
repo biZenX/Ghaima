@@ -1017,10 +1017,10 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
     }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0.12f) {
     val context = LocalContext.current
     val number =
-        WeatherFormat.temperature(snapshot.tempC, unit)
+        WeatherFormat.temperature(snapshot.tempC, unit, decimals)
             .replace(Char(0x2066).toString(), "")
             .replace(Char(0x2069).toString(), "")
             .removeSuffix("°")
@@ -1060,7 +1060,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                                 numberRising,
                                 TextStyle(fontFamily = font, fontSize = size, lineHeight = size * 0.86f, letterSpacing = letterSpacing.sp),
                             )
-                            DegreeSign(size, font, palette.onBase)
+                            DegreeSign(size, font, palette.onBase, degreeLift)
                         }
                     }
                 },
@@ -1081,8 +1081,8 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 Spacer(Modifier.height(6.dp))
                 Text(
                     listOf(
-                        stringResource(R.string.weather_high_low, WeatherFormat.temperature(snapshot.todayHighC(), unit), WeatherFormat.temperature(snapshot.todayLowC(), unit)),
-                        stringResource(R.string.weather_feels_like, WeatherFormat.temperature(snapshot.feelsLikeC, unit)),
+                        stringResource(R.string.weather_high_low, WeatherFormat.temperature(snapshot.todayHighC(), unit, decimals), WeatherFormat.temperature(snapshot.todayLowC(), unit, decimals)),
+                        stringResource(R.string.weather_feels_like, WeatherFormat.temperature(snapshot.feelsLikeC, unit, decimals)),
                     ).joinToString(" · "),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodyLarge,
@@ -1155,12 +1155,12 @@ private fun TemperatureAndCondition(
 }
 
 @Composable
-private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color) {
+private fun DegreeSign(digitSize: TextUnit, font: FontFamily, color: Color, liftFraction: Float = 0.12f) {
     val size = digitSize * 0.42f
     // The digits are drawn with a tight line height, so their glyphs sit above the top of
     // their line box. Aligning the two boxes at the top therefore drops the degree sign to
     // the middle of the number; lift it back up to the digits' shoulder.
-    val lift = with(LocalDensity.current) { (size.toPx() * 0.1f).toDp() }
+    val lift = with(LocalDensity.current) { (size.toPx() * liftFraction).toDp() }
     Text(
         "°",
         color = color,
@@ -1440,7 +1440,7 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
         extras?.visibilityKm?.let {
             add(Detail(WeatherDetailSlot.VISIBILITY, R.string.weather_detail_visibility, WeatherFormat.distance(it, units.distance)))
         }
-        extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, WeatherFormat.temperature(it, units.temperature))) }
+        extras?.dewPointC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.weather_detail_dew_point, units.temperature(it))) }
         extras?.cloudCover?.let { add(Detail(WeatherDetailSlot.CLOUD_COVER, R.string.weather_detail_cloud_cover, "$it%")) }
         val today = snapshot.daily?.firstOrNull()
         today?.sunshineSeconds?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_sunshine, formatDuration(context, it))) }

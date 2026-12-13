@@ -126,7 +126,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                 val x = index * step
                 val y = yFor(hours[index].tempC)
                 drawCircle(palette.onBase, radius = 4.dp.toPx(), center = Offset(x, y))
-                val layout = measurer.measure(WeatherFormat.temperature(hours[index].tempC, units.temperature), valueStyle)
+                val layout = measurer.measure(units.temperature(hours[index].tempC), valueStyle)
                 val above = hours[index].tempC == maxTemp
                 drawText(
                     layout,

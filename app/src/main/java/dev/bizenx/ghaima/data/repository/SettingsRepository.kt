@@ -40,6 +40,7 @@ class SettingsRepository(
         const val KEY_WEATHER_DISTANCE_UNIT = "weather_distance_unit"
         const val KEY_WEATHER_PRECIPITATION_UNIT = "weather_precipitation_unit"
         const val KEY_WEATHER_ICON_STYLE = "weather_icon_style"
+        const val KEY_TEMPERATURE_DECIMALS = "temperature_decimals"
         const val KEY_COMPATIBILITY_MODE = "compatibility_mode"
         const val KEY_AMBIENT_FORECAST = "ambient_show_forecast"
         const val KEY_AMBIENT_TIMELINE = "ambient_timeline_mode"
@@ -169,6 +170,14 @@ class SettingsRepository(
         putString(KEY_WEATHER_MANUAL_LOCATION, "$latitude|$longitude|${name.replace("|", " ")}")
 
     fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
+
+    /** How many decimal places a temperature shows: 0, 1 or 2. */
+    fun getTemperatureDecimals(): Int = getInt(KEY_TEMPERATURE_DECIMALS, 1).coerceIn(0, 2)
+
+    fun setTemperatureDecimals(places: Int) {
+        putInt(KEY_TEMPERATURE_DECIMALS, places.coerceIn(0, 2))
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
     fun setWeatherUnits(units: String) {
         putString(KEY_WEATHER_UNITS, units)
         WeatherWidgetUpdater.updateAll(appContext)

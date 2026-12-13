@@ -79,10 +79,6 @@ class HeaderIsolationRenderTest {
     fun collapsedHeaderIsolatesWhatScrollsUnderIt() {
         val palette = WeatherPalette.Neutral
         rule.setContent {
-            var band by remember { mutableFloatStateOf(0f) }
-            val density = LocalDensity.current
-            val feather = with(density) { 56.dp.toPx() }
-            val ramp = headerIsolationRamp(0.35f)
             MaterialTheme(
                 colorScheme =
                     darkColorScheme(
@@ -92,44 +88,26 @@ class HeaderIsolationRenderTest {
                         onSurface = palette.onBase,
                     ),
             ) {
-                Box(Modifier.fillMaxSize().background(palette.base).testTag("root")) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .headerIsolation(
-                                bandPx = band,
-                                featherPx = feather,
-                                ramp = ramp,
-                                scrimColor = palette.base,
-                            ),
-                    ) {
-                        // Stands in for the cards that scroll under the header: same shapes, same words.
-                        Column(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = with(density) { (band * 0.35f).toDp() }),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            FakeCard("Moon", "16%", "Full moon in 11 days", palette)
-                            FakeCard("Humidity", "42%", "Dew point 4°", palette)
-                            FakeCard("Wind", "6 km/h", "From the north", palette)
-                            FakeCard("Sunrise", "6:41", "Sunset 17:02", palette)
-                        }
-                    }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { band = it.height.toFloat() },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
+                // Three copies of the real header at three degree-sign lifts, so one picture
+                // settles which one puts the sign at the digits' shoulder.
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.base)
+                        .testTag("root"),
+                    verticalArrangement = Arrangement.SpaceEvenly,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    listOf(0f, 0.08f, 0.16f).forEach { lift ->
+                        Text("lift $lift", color = palette.onBaseMuted, fontSize = 12.sp)
                         Header(
                             snapshot = snapshot,
                             unit = TemperatureUnit.CELSIUS,
                             palette = palette,
-                            progress = 0.35f,
+                            progress = 0.5f,
                             ambient = 0f,
                             modifier = Modifier.padding(horizontal = 20.dp),
+                            degreeLift = lift,
                         )
                     }
                 }
@@ -137,8 +115,6 @@ class HeaderIsolationRenderTest {
         }
         rule.waitForIdle()
         val bitmap = rule.onNodeWithTag("root").captureToImage().asAndroidBitmap()
-        // The internal files dir, not the external one: scoped storage blocks an adb pull of
-        // /sdcard/Android/data, but run-as can read this one out of a debug build.
         val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
         File(dir, "header_isolation_collapsed.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)

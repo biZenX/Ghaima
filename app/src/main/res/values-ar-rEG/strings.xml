@@ -35,8 +35,8 @@
     <string name="moon_last_quarter">تربيع أخير</string>
     <string name="moon_waning_crescent">هلال بيصغر</string>
 
-    <string name="weather_feels_like">حاسس بكام %1$s</string>
-    <string name="weather_high_low">ع %1$s / ص %2$s</string>
+    <string name="weather_feels_like">كأنه %1$s</string>
+    <string name="weather_high_low">العظمى %1$s · الصغرى %2$s</string>
     <string name="weather_updated_at">آخر تحديث %1$s</string>
     <string name="weather_refresh">تحديث الطقس</string>
     <string name="weather_open_settings">الإعدادات</string>
