@@ -86,13 +86,50 @@ def scaled(d, sx, tx, ty):
     return (sx, tx, ty)
 
 
+def outer_arc(cx, cy, r, bx, by, br):
+    """The part of the outer circle the bite does not cover, as an SVG arc.
+
+    The crescent body is filled with evenOdd, so it has no stroke: a stroke would
+    outline the bite as well and the moon would read as two rings. This traces only
+    the visible outer contour so glass keeps a rim on a light surface.
+    """
+    dx, dy = bx - cx, by - cy
+    d = math.hypot(dx, dy)
+    a = (d * d + r * r - br * br) / (2 * d)
+    h = math.sqrt(max(r * r - a * a, 0.0))
+    mx, my = cx + a * dx / d, cy + a * dy / d
+    px, py = -dy / d, dx / d
+    p1 = (mx + h * px, my + h * py)
+    p2 = (mx - h * px, my - h * py)
+    t1 = math.atan2(p1[1] - cy, p1[0] - cx)
+    t2 = math.atan2(p2[1] - cy, p2[0] - cx)
+
+    best = None
+    for sweep_flag, direction in ((1, 1), (0, -1)):
+        span = ((t2 - t1) * direction) % (2 * math.pi)
+        mid = t1 + direction * span / 2
+        far = abs(mid - math.atan2(by - cy, bx - cx)) % (2 * math.pi)
+        score = min(far, 2 * math.pi - far)
+        if best is None or score > best[0]:
+            best = (score, span, sweep_flag)
+    _, span, sweep_flag = best
+    large = 1 if span > math.pi else 0
+    return (f"M{p1[0]:.2f},{p1[1]:.2f} A{r:.2f},{r:.2f} 0 {large},{sweep_flag} "
+            f"{p2[0]:.2f},{p2[1]:.2f}")
+
+
+def crescent(cx, cy, r, bx, by, br, role):
+    body = circle(cx, cy, r) + " " + circle(bx, by, br)
+    return [(body, role), (outer_arc(cx, cy, r, bx, by, br), "crescent_rim")]
+
+
 def slot_shapes(slot):
     """Returns a list of (pathData, role)."""
     sun = [(circle(12, 12, 5.0), "sun")] + rays(12, 12, 6.6, 9.2)
     if slot == "clear_day":
         return sun
     if slot == "clear_night":
-        return [(circle(11.4, 12, 8.4) + " " + circle(16.4, 11.4, 6.8), "crescent")]
+        return crescent(11.4, 12, 8.4, 16.4, 11.4, 6.8, "crescent")
     if slot == "partly_cloudy_day":
         return (
             [(circle(8.4, 8.4, 3.5), "sun")]
@@ -100,10 +137,10 @@ def slot_shapes(slot):
             + [(CLOUD, "cloud_small")]
         )
     if slot == "partly_cloudy_night":
-        return [
-            (circle(7.8, 6.9, 4.7) + " " + circle(10.6, 6.6, 3.8), "crescent_small"),
-            (CLOUD, "cloud_low"),
-        ]
+        return (
+            crescent(7.8, 6.9, 4.7, 10.6, 6.6, 3.8, "crescent_small")
+            + [(CLOUD, "cloud_low")]
+        )
     if slot == "cloudy":
         return [(CLOUD, "cloud")]
     if slot == "fog":
@@ -206,6 +243,13 @@ def shape_xml(d, role, palette, style):
         return (
             f'  <group android:scaleX="{sx}" android:scaleY="{sx}" android:translateX="{tx}" android:translateY="{ty}">\n'
             f'{inner}\n  </group>'
+        )
+    if role == "crescent_rim":
+        if style != "glass":
+            return ""
+        return (
+            f'  <path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" '
+            f'android:strokeWidth="0.7" android:strokeLineCap="round"/>'
         )
     if role in ("crescent", "crescent_small"):
         if style == "glass":
