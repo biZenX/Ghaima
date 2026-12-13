@@ -1065,11 +1065,11 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     // still fills the width, this is the ceiling it fits within.
     val expanded = minOf(if (number.length >= 3) 172f else 229f, heightCap)
     // Weight read off his recording instead of eyeballed. His digits carry a stroke 42 px wide on a
-    // 260 px cap height, 0.16 of the height; ours were 0.013, a hairline. Rendered from the same
-    // google_sans_flex.ttf through FreeType with the ROND axis at 100, a stroke ratio of 0.16 lands at
-    // weight 550 on width 100, so that is the rest end, easing to 600 on width 70 once collapsed
-    // (his collapsed header measures 0.147, the same face condensed).
-    val weightAxis = lerp(550f, 600f, progress).roundToInt()
+    // 282 px cap height, 0.149 of the height; ours were 0.019, a hairline. Calibrated on the device,
+    // not only in FreeType: 550 on width 100 still measured 0.112 in the capture, about a third
+    // thinner than his, so the rest end is 700, easing to 720 on width 70 once collapsed (his
+    // collapsed header measures 0.147, the same face condensed).
+    val weightAxis = lerp(700f, 720f, progress).roundToInt()
     val widthAxis = lerp(100f, 70f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
