@@ -347,12 +347,18 @@ adb shell settings put global atmo_no_glass 0 || true
 sleep 2
 # The reboot below clears logcat, so the backdrop log is taken here, right after the pair.
 adb logcat -d -s AtmoGlass > shots/glass.txt 2>/dev/null || true
+adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 
 # The recording is 4:04 in the afternoon, so the palette can only be compared like for like with the
 # clock in the same place.
 adb root > /dev/null 2>&1 || true
 adb shell date 121316042026.00 || true
-adb shell am force-stop $PKG || true
+# The snapshot already on the device was fetched at the real time, so its hour list starts at the
+# real hour and the strip looks like it skips two hours once the clock is moved back. Wiping the app
+# and seeding it again makes it fetch at 16:04, which is the only way this capture is comparable.
+adb shell pm clear $PKG || true
+seed "Cairo"
+seed_language en
 sleep 2
 launch
 shoot home-en-1604
@@ -360,8 +366,6 @@ adb shell input swipe 540 1400 540 800 300 || true
 sleep 3
 shoot home-en-1604-scrolled
 
-# Units follow the country, and the emulator reports a US region, so the Egyptian path needs the
-# device to actually be Egyptian.
 # The units follow the country the phone is in, and the resolver prefers the SIM and the network over
 # the locale, so an emulator that reports a US network resolves imperial no matter what the locale
 # says. Both are set here so the Egyptian path is the one being exercised.
@@ -386,7 +390,6 @@ shoot settings-units-ar-eg
 
 adb shell wm size reset || true
 adb shell wm density reset || true
-adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 adb logcat -d -b crash > shots/crash.txt 2>/dev/null || true
 adb logcat -d | grep -A 40 "FATAL EXCEPTION" > shots/fatal.txt 2>/dev/null || true
 tail -40 shots/crash.txt || true
