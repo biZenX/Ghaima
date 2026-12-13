@@ -1,5 +1,7 @@
 package dev.bizenx.ghaima.weather.provider
 
+import dev.bizenx.ghaima.BuildConfig
+
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.location.PlaceNames
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +14,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 internal object ProviderHttp {
-    const val USER_AGENT = "Atmo/1.0 github.com/biZenX/Ghaima"
+    val USER_AGENT = "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME} github.com/biZenX/Ghaima"
     private const val TIMEOUT_MS = 15_000
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")

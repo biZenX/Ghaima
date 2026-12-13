@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Atmo</string>
 
     <string name="action_refresh">تحديث</string>
     <string name="action_save">حفظ</string>
