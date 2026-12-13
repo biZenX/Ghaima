@@ -80,6 +80,11 @@ shoot phone
 
 shoot_with tablet wm size 1600x2560
 adb shell wm density 320 || true
+# The tablet capture only reaches the chart; scroll so the daily rows and the
+# detail grid are actually in the picture.
+adb shell input swipe 540 1500 540 500 400 || true
+sleep 4
+shoot tablet-scrolled
 
 adb shell cmd locale set-app-locales $PKG --locales ar-EG || true
 seed "القاهرة"
