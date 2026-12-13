@@ -156,7 +156,7 @@
     <string name="wallpaper_description">سماء حية على شاشتك</string>
     <string name="sky_now">دلوقتي</string>
     <string name="sky_events_title">أحداث السما</string>
-    <string name="sky_meteor_shower">شهب</string>
+    <string name="sky_meteor_shower">%1$s شهب</string>
     <string name="sky_bright_moon">قمر منوّر</string>
     <string name="sky_spring_equinox">اعتدال الربيع</string>
     <string name="sky_autumn_equinox">اعتدال الخريف</string>
@@ -164,8 +164,8 @@
     <string name="sky_winter_solstice">انقلاب الشتا</string>
     <string name="sky_new_moon">محاق</string>
     <string name="sky_dark_skies">سما مظلمة</string>
-    <string name="sky_solar_eclipse">كسوف الشمس</string>
-    <string name="sky_lunar_eclipse">خسوف القمر</string>
+    <string name="sky_solar_eclipse">%1$s كسوف شمس</string>
+    <string name="sky_lunar_eclipse">%1$s خسوف قمر</string>
     <string name="sky_first_snow">أول تلج</string>
     <string name="sky_aurora">الشفق</string>
     <string name="map_layer_rain">المطر</string>

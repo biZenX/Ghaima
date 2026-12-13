@@ -27,8 +27,8 @@ import dev.bizenx.ghaima.utils.HapticUtil
 @Composable
 fun RepoDetailsRow(
     modifier: Modifier = Modifier,
-    profileUrl: String = "https://github.com/sameerasw",
-    repoUrl: String = "https://github.com/sameerasw/Overcast",
+    profileUrl: String = "https://github.com/biZenX",
+    repoUrl: String = "https://github.com/biZenX/Ghaima",
 ) {
     val context = LocalContext.current
     val view = LocalView.current

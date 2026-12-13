@@ -213,10 +213,10 @@ fun AboutSection(
                     Button(
                         onClick = {
                             HapticUtil.performUIHaptic(view)
-                            val mailUri = "mailto:mail@sameerasw.com".toUri()
+                            val mailUri = "mailto:abdelrhmanbit@proton.me".toUri()
                             val emailIntent =
                                 Intent(Intent.ACTION_SENDTO, mailUri).apply {
-                                    putExtra(Intent.EXTRA_SUBJECT, "Hello from Overcast")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Hello from Ghaima")
                                 }
                             try {
                                 context.startActivity(
