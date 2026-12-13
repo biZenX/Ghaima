@@ -362,6 +362,11 @@ shoot home-en-1604-scrolled
 
 # Units follow the country, and the emulator reports a US region, so the Egyptian path needs the
 # device to actually be Egyptian.
+# The units follow the country the phone is in, and the resolver prefers the SIM and the network over
+# the locale, so an emulator that reports a US network resolves imperial no matter what the locale
+# says. Both are set here so the Egyptian path is the one being exercised.
+adb shell setprop gsm.sim.operator.iso-country eg || true
+adb shell setprop gsm.operator.iso-country eg || true
 adb shell setprop persist.sys.locale ar-EG || true
 adb reboot || true
 adb wait-for-device || true
