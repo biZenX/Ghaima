@@ -15,16 +15,23 @@ adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 
-# Skip the welcome flow so the capture is the weather screen, not onboarding.
-cat > /tmp/prefs.xml <<'XML'
+# The app's own settings file: skip the welcome flow, and pin a place instead of
+# waiting on a device fix, which a fresh emulator does not have.
+seed() {
+  cat > /tmp/prefs.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
     <boolean name="onboarding_completed" value="true" />
+    <string name="weather_location_mode">manual</string>
+    <string name="weather_manual_location">30.0444|31.2357|$1</string>
 </map>
 XML
-adb shell "run-as $PKG mkdir -p shared_prefs" || true
-adb shell "run-as $PKG sh -c 'cat > shared_prefs/overcast_prefs.xml'" < /tmp/prefs.xml || true
-adb shell "run-as $PKG cat shared_prefs/overcast_prefs.xml" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs" || true
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/overcast_prefs.xml'" < /tmp/prefs.xml || true
+  adb shell "run-as $PKG cat shared_prefs/overcast_prefs.xml" || true
+}
+
+seed "Cairo"
 
 mkdir -p shots
 
@@ -60,6 +67,7 @@ shoot_with tablet wm size 1600x2560
 adb shell wm density 320 || true
 
 adb shell cmd locale set-app-locales $PKG --locales ar-EG || true
+seed "القاهرة"
 launch
 shoot arabic
 
