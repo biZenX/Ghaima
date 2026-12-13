@@ -19,6 +19,11 @@ OFF = "shots/glass-off.png"
 # is blurred, so the bar is a visible change on a real share of the frame.
 MIN_PIXELS_CHANGED = 0.004  # 0.4% of the frame
 MIN_CHANNEL_DELTA = 6
+# The switch only touches the cards, so the sky around them has to be identical between the two
+# captures. If most of the frame moved, the two frames are not the same moment (a scroll, an
+# animation) and the comparison proves nothing, which the first version of this check missed: it
+# passed on a build where the backdrop was switched off, because the frames differed elsewhere.
+MIN_IDENTICAL_SHARE = 0.55
 
 
 def main() -> int:
@@ -35,12 +40,21 @@ def main() -> int:
 
     diff = ImageChops.difference(on, off)
     changed = 0
+    total = on.size[0] * on.size[1]
     for pixel in diff.getdata():
         if max(pixel) >= MIN_CHANNEL_DELTA:
             changed += 1
-    share = changed / float(on.size[0] * on.size[1])
+    share = changed / float(total)
+    identical_share = 1.0 - share
 
     print(f"blur check: {changed} pixels differ by {MIN_CHANNEL_DELTA}+ levels, {share:.4%} of the frame")
+
+    if identical_share < MIN_IDENTICAL_SHARE:
+        print(
+            f"blur check: FAILED. Only {identical_share:.1%} of the frame is unchanged, so the two "
+            "captures are not the same moment and the comparison cannot prove anything."
+        )
+        return 1
 
     if share < MIN_PIXELS_CHANGED:
         print(
