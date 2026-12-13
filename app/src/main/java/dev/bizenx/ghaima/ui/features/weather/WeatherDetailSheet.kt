@@ -1060,16 +1060,15 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     val fontScale = LocalDensity.current.fontScale
     
     val heightCap = ((screenHeightDp * 0.6f - HEADER_EXTRAS_DP) / 0.86f / fontScale).coerceAtLeast(64f)
-    // Measured against the owner's recording: his expanded digits are 260 px tall in an 884 px
-    // frame. At 194 sp ours came out 220, so 229 sp is the size that lands on his 260. The fit below
-    // still fills the width, this is the ceiling it fits within.
-    val expanded = minOf(if (number.length >= 3) 172f else 229f, heightCap)
+    // Measured against the owner's recording with the row-profile measurement in ci/, which ignores
+    // the location chip and the condition word: his expanded digits are 260 px tall in an 884 px
+    // frame, and 229 sp measured 183, so 325 sp is the size that lands on his 260.
+    val expanded = minOf(if (number.length >= 3) 244f else 325f, heightCap)
     // Weight read off his recording instead of eyeballed. His digits carry a stroke 42 px wide on a
-    // 282 px cap height, 0.149 of the height; ours were 0.019, a hairline. Calibrated on the device,
-    // not only in FreeType: 550 on width 100 still measured 0.112 in the capture, about a third
-    // thinner than his, so the rest end is 700, easing to 720 on width 70 once collapsed (his
-    // collapsed header measures 0.147, the same face condensed).
-    val weightAxis = lerp(700f, 720f, progress).roundToInt()
+    // 260 px cap height, 0.162 of the height; ours were 0.101, a hairline. On the device, weight 550
+    // on width 100 measures 0.169, which is his face, and 700 measures 0.219, too heavy. So the rest
+    // end is 550, easing to 560 on width 70 once collapsed.
+    val weightAxis = lerp(550f, 560f, progress).roundToInt()
     val widthAxis = lerp(100f, 70f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
