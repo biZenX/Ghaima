@@ -34,7 +34,7 @@ class LocalizationTest {
 
     // The product name, in Latin letters in every locale: an Arabic launcher label does not work
     // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
-    private val productName = "Ghaima"
+    private val productName = "Atmo"
 
     private fun entries(xml: String): Map<String, String> =
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
