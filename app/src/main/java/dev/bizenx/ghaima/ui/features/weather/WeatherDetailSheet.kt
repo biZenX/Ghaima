@@ -1063,7 +1063,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     // Measured against the owner's recording: his expanded digits are 260 px tall in an 884 px
     // frame, ours were 625 px, 2.4 times his, and that is what pushed every card down the page. The
     // fit below still fills the width, this is the ceiling it fits within.
-    val expanded = minOf(if (number.length >= 3) 122f else 164f, heightCap)
+    val expanded = minOf(if (number.length >= 3) 145f else 194f, heightCap)
     val weightAxis = lerp(1f, 800f, progress).roundToInt()
     val widthAxis = lerp(52f, 125f, progress).roundToInt()
     val font = temperatureFont(widthAxis, weightAxis)

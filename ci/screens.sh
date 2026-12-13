@@ -228,6 +228,20 @@ shoot settings-en
 adb shell input keyevent KEYCODE_BACK || true
 sleep 1
 
+# The sky events list in Arabic: the owner called the first version machine Arabic, so the finished
+# list is captured and read before it goes back to him.
+seed_language ar
+open_settings
+adb shell input keyevent KEYCODE_BACK || true
+sleep 1
+adb shell am force-stop $PKG || true
+seed "القاهرة"
+launch
+scroll_until_text "أحداث السما" 14 || true
+adb shell input swipe 540 1500 540 1150 300 || true
+sleep 2
+shoot sky-events-ar
+
 # The launcher label, which is the first thing the owner looks at.
 adb shell input keyevent KEYCODE_HOME || true
 sleep 3
