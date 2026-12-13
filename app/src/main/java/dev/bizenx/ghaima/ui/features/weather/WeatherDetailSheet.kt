@@ -20,6 +20,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.layout.Layout
+import dev.bizenx.ghaima.ui.modifiers.headerIsolation
 import dev.bizenx.ghaima.ui.modifiers.progressiveBlur
 import dev.bizenx.ghaima.ui.modifiers.BlurDirection
 import androidx.compose.ui.layout.onSizeChanged
@@ -410,13 +411,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
+                // The isolation band is the header's measured height plus a feather at every scroll
+                // position. It used to blend towards the header height with the collapse fraction, so
+                // during the transition the band was shorter than the header and cards showed through.
+                val headerFeatherPx = with(density) { 32.dp.toPx() }
                 val topFadePx = if (headerBottom.floatValue > 0f) {
-                    val expandedFade = with(density) { 36.dp.toPx() }
-                    val collapsedFade = headerBottom.floatValue + with(density) { 40.dp.toPx() }
-                    expandedFade + (collapsedFade - expandedFade) * collapse.floatValue
+                    headerBottom.floatValue + headerFeatherPx
                 } else {
-                    0f
+                    with(density) { 36.dp.toPx() }
                 }
+                val isolationRamp = headerIsolationRamp(collapse.floatValue)
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
                     WeatherEffects(
@@ -560,16 +564,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     }
                                     .drawWithContent {
                                         drawContent()
-                                        if (topFadePx > 0f) {
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    colors = listOf(Color.Transparent, Color.Black),
-                                                    startY = 0f,
-                                                    endY = topFadePx,
-                                                ),
-                                                blendMode = BlendMode.DstIn,
-                                            )
-                                        }
                                         drawRect(
                                             brush = Brush.verticalGradient(
                                                 colors = listOf(Color.Black, Color.Transparent),
@@ -581,7 +575,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             blendMode = BlendMode.DstIn,
                                         )
                                     }
-                                    .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
+                                    .headerIsolation(
+                                        bandPx = headerBottom.floatValue,
+                                        featherPx = headerFeatherPx,
+                                        ramp = isolationRamp,
+                                        scrimColor = palette.base,
+                                    )
                                     .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                             ) {
                                 if (!wide) {
@@ -924,6 +923,15 @@ private const val EFFECTS_DELAY_MS = 450L
 private const val EFFECTS_FADE_MS = 1800
 private const val REFRESH_DELAY_MS = 600L
 private val COLLAPSE_RANGE = 520.dp
+
+/**
+ * 0 while the header is fully expanded, 1 once it has collapsed, with a smooth shoulder so the
+ * isolation layer arrives with the collapse instead of snapping on at the end of it.
+ */
+internal fun headerIsolationRamp(collapse: Float): Float {
+    val t = ((collapse - 0.04f) / 0.36f).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
 private const val QUARTER_HOUR_MS = 15 * 60_000L
 private const val TIMELINE_STEPS_PER_SCREEN = 4f
 private val TIMELINE_RETURN_SIZE = 48.dp
