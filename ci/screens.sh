@@ -196,6 +196,11 @@ adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /de
 sleep 12
 dismiss_anr
 shoot home-ar-device
+# A small scroll, so the header is part way through its collapse: the frost band should be growing
+# with the header and still confined to it.
+adb shell input swipe 540 1400 540 1100 400 || true
+sleep 2
+shoot home-ar-partial
 adb shell input swipe 540 1400 540 800 300 || true
 sleep 2
 shoot home-ar-scrolled

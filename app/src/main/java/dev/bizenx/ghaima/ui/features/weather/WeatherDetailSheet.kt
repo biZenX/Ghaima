@@ -438,27 +438,26 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 // position. It used to blend towards the header height with the collapse fraction, so
                 // during the transition the band was shorter than the header and cards showed through.
                 val headerFeatherPx = with(density) { 40.dp.toPx() }
-                // The header's measured bottom plus the same 40 dp feather the original uses. There is
-                // no clamp of ours on top of it: what keeps the feather off the cards is the gap
-                // below the header, which is set to the original's 196 px further down.
+                // Upstream's own numbers, from WeatherDetailSheet.kt lines 413-420 of
+                // sameerasw/Overcast at 19ae75a: the band is a 36 dp fade at rest and grows to the
+                // header's measured bottom plus 40 dp only as the header collapses. Applying the
+                // collapsed height at rest was the whole defect: it hung over the first card row,
+                // over the moon and over the stars, and that is what he saw as washed art.
                 val topFadePx = if (headerBottom.floatValue > 0f) {
-                    headerBottom.floatValue + headerFeatherPx
+                    val expandedFade = with(density) { 36.dp.toPx() }
+                    val collapsedFade = headerBottom.floatValue + headerFeatherPx
+                    expandedFade + (collapsedFade - expandedFade) * collapse.floatValue
                 } else {
-                    with(density) { 36.dp.toPx() }
+                    0f
                 }
                 val isolationRamp = headerIsolationRamp(collapse.floatValue)
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
-                    // No blur across the top any more. That band was the header's isolation, and it
-                    // blurred the effects layer under the header, which is where the moon and the
-                    // stars are: the owner saw the art washed out behind the location pill, a soft
-                    // rectangle across the middle of a card once the page scrolled under it, and the
-                    // hour labels smeared where it reached the first row. The header sits on plain
-                    // sky now, which is what he asked for, and only the cards are frosted.
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier
                             .matchParentSize()
+                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
                             .progressiveBlur(blurRadius = 14f, height = effectsBottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                         strength = 1.7f * effectRamp,
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
@@ -595,6 +594,19 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     }
                                     .drawWithContent {
                                         drawContent()
+                                        // The content fades out under the header and stays sharp
+                                        // below it: the mask is what confines the frost to the
+                                        // header's own band.
+                                        if (topFadePx > 0f) {
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    colors = listOf(Color.Transparent, Color.Black),
+                                                    startY = 0f,
+                                                    endY = topFadePx,
+                                                ),
+                                                blendMode = BlendMode.DstIn,
+                                            )
+                                        }
                                         drawRect(
                                             brush = Brush.verticalGradient(
                                                 colors = listOf(Color.Black, Color.Transparent),
@@ -606,17 +618,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             blendMode = BlendMode.DstIn,
                                         )
                                     }
-                                    // No blur over the header band. The owner's reference leaves the
-                                    // temperature block on the plain background; ours frosted it and
-                                    // he read that as a milky panel across the top of the page. The
-                                    // fade stays, because without it a card is legible underneath
-                                    // the temperature, but nothing in that band is blurred now.
-                                    .headerIsolation(
-                                        bandPx = headerBottom.floatValue,
-                                        featherPx = headerFeatherPx,
-                                        ramp = isolationRamp,
-                                        maxBlurPx = 0f,
-                                    )
+                                    .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
                                     .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                             ) {
                                 if (!wide) {
