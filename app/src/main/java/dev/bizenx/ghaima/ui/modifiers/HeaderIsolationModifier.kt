@@ -62,13 +62,15 @@ internal fun Modifier.headerIsolation(
         this
             .drawWithContent {
                 drawContent()
-                if (bandPx > 0f) {
+                // A little air under the header, so a card's line cannot sit flush against it.
+                val clear = if (bandPx > 0f) bandPx + with(density) { 12.dp.toPx() } else 0f
+                if (clear > 0f) {
                     // Nothing shows through the header itself. A solid transparent rect with DstIn
                     // clears the content's alpha for the header's whole measured height, so the
                     // header's own last line cannot sit over a card's text.
                     drawRect(
                         color = Color.Transparent,
-                        size = Size(size.width, bandPx),
+                        size = Size(size.width, clear),
                         blendMode = BlendMode.DstIn,
                     )
                     // Then the content comes back over the feather, below the header.
@@ -77,10 +79,10 @@ internal fun Modifier.headerIsolation(
                             brush =
                                 Brush.verticalGradient(
                                     colors = listOf(Color.Transparent, Color.Black),
-                                    startY = bandPx,
-                                    endY = bandPx + featherPx,
+                                    startY = clear,
+                                    endY = clear + featherPx,
                                 ),
-                            size = Size(size.width, bandPx + featherPx),
+                            size = Size(size.width, clear + featherPx),
                             blendMode = BlendMode.DstIn,
                         )
                     }
@@ -92,7 +94,7 @@ internal fun Modifier.headerIsolation(
                                 0.72f to scrimColor.copy(alpha = scrimAlpha * 0.88f),
                                 1f to Color.Transparent,
                             ),
-                            size = Size(size.width, bandPx),
+                            size = Size(size.width, clear),
                         )
                     }
                 }
@@ -104,8 +106,8 @@ internal fun Modifier.headerIsolation(
                         val radiusDp = with(density) { blurRadius.toDp() }
                         val total = size.height.toPx()
                         radius =
-                            if (total > 0f && bandPx > 0f) {
-                                val bandFraction = ((bandPx + featherPx) / total).coerceIn(0f, 0.85f)
+                            if (total > 0f && clear > 0f) {
+                                val bandFraction = ((clear + featherPx) / total).coerceIn(0f, 0.85f)
                                 BlurRadiusSpec.verticalGradient(
                                     listOf(
                                         BlurStop(0.0f, radiusDp),

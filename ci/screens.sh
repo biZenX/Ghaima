@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Screenshots of the real app: a small phone, a tablet, and Arabic.
 #
-# Runs inside the emulator action, which executes the script one line at a time
-# in separate shells, so everything lives here and runs as one shell.
-set -euo pipefail
+# The emulator action runs this file in one shell, which matters because the
+# variables and the helper functions have to survive between steps.
+set -uo pipefail
 
 PKG=dev.bizenx.ghaima
 APP_APK=$(find app/build/outputs/apk -name '*debug.apk' ! -name '*androidTest*' | head -1)
 echo "app=${APP_APK:-none}"
-test -n "$APP_APK"
+if [ -z "$APP_APK" ]; then echo "no debug apk"; exit 1; fi
 
-adb install -r -t "$APP_APK"
+adb install -r -t "$APP_APK" || exit 1
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
@@ -22,27 +22,44 @@ cat > /tmp/prefs.xml <<'XML'
     <boolean name="onboarding_completed" value="true" />
 </map>
 XML
-adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs'"
-adb shell "run-as $PKG sh -c 'cat > shared_prefs/overcast_prefs.xml'" < /tmp/prefs.xml
+adb shell "run-as $PKG mkdir -p shared_prefs" || true
+adb shell "run-as $PKG sh -c 'cat > shared_prefs/overcast_prefs.xml'" < /tmp/prefs.xml || true
+adb shell "run-as $PKG cat shared_prefs/overcast_prefs.xml" || true
 
 mkdir -p shots
 
-shoot() { # name, width, height, density
-  adb shell wm size "${2}x${3}"
-  adb shell wm density "$4"
+launch() {
   adb shell am force-stop $PKG
-  adb shell am start -W -n $PKG/.ui.activities.WeatherActivity > /dev/null
-  sleep 14
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /tmp/launch.txt 2>&1
+  tail -3 /tmp/launch.txt
+  sleep 16
+  adb shell dumpsys activity activities | grep -m1 mResumedActivity || echo "nothing resumed"
+}
+
+shoot() { # name
   adb exec-out screencap -p > "shots/$1.png"
   echo "wrote shots/$1.png"
 }
 
-shoot phone 720 1280 320
-shoot tablet 1600 2560 320
+shoot_with() { # name, wm args...
+  local name=$1; shift
+  adb shell "$@" || true
+  sleep 3
+  launch
+  shoot "$name"
+}
+
+launch
+shoot phone
+
+shoot_with tablet wm size 1600x2560
+adb shell wm density 320 || true
 
 adb shell cmd locale set-app-locales $PKG --locales ar-EG || true
-shoot arabic 1080 2400 420
+launch
+shoot arabic
 
 adb shell wm size reset || true
 adb shell wm density reset || true
+adb logcat -d -b crash | tail -40 || true
 ls -l shots
