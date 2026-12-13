@@ -1853,6 +1853,7 @@ internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone
         .format(Date(millis))
         .lowercase(Locale.getDefault())
         .latinDigits()
+        .also { android.util.Log.d("AtmoHours", "label=[$it] codes=" + it.map { c -> c.code }) }
 }
 
 @Composable

@@ -308,6 +308,7 @@ shoot settings-about-en
 
 adb shell wm size reset || true
 adb shell wm density reset || true
+adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 adb logcat -d -b crash > shots/crash.txt 2>/dev/null || true
 adb logcat -d | grep -A 40 "FATAL EXCEPTION" > shots/fatal.txt 2>/dev/null || true
 tail -40 shots/crash.txt || true
