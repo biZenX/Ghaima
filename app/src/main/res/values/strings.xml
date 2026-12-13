@@ -70,8 +70,8 @@
     <string name="weather_search_city">Search for a city</string>
     <string name="weather_search_no_results">No cities found</string>
     <string name="weather_section_display">Display</string>
-    <string name="island_provider_label">Weather</string>
-    <string name="island_provider_description">Overcast wants to show live weather, alerts and forecasts on your island.</string>
+    <string name="island_provider_label">غيمة</string>
+    <string name="island_provider_description">Ghaima wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
     <string name="screensaver_show_forecast">Show forecast</string>
@@ -94,11 +94,11 @@
     <string name="weather_icon_style_phosphor">Phosphor</string>
     <string name="weather_icon_style_tabler">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label">Overcast</string>
-    <string name="widget_hourly_label">Overcast hourly</string>
+    <string name="widget_weather_label">غيمة</string>
+    <string name="widget_hourly_label">غيمة كل ساعة</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
-    <string name="widget_daily_label">Overcast daily</string>
+    <string name="widget_daily_label">غيمة يوم بيوم</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
@@ -110,7 +110,7 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_material">Material</string>
-    <string name="widget_weather_empty">Open Overcast</string>
+    <string name="widget_weather_empty">افتح غيمة</string>
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
     <string name="weather_units_system">System</string>
@@ -133,8 +133,8 @@
     <string name="app_zenzero">ZenZero</string>
     <string name="app_canvas">Canvas</string>
     <string name="app_tasks">Tasks</string>
-    <string name="app_github_username">sameerasw</string>
-    <string name="app_repo_name">/ Overcast</string>
+    <string name="app_github_username">biZenX</string>
+    <string name="app_repo_name">/ Ghaima</string>
     <string name="app_essentials">Essentials</string>
     <string name="action_licenses_and_credits">Licenses</string>
     <string name="send_email_chooser_title">Send email</string>
@@ -147,7 +147,7 @@
     <string name="action_source_code">Source Code</string>
     <string name="action_back">Back</string>
     <string name="app_description">Weather is also Essential</string>
-    <string name="licenses_credits_subtitle">Open source projects powering Overcast</string>
+    <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر تشغّل غيمة</string>
     <string name="developer_options_title">Developer Options</string>
     <string name="developer_options_enabled">Developer options enabled</string>
     <string name="developer_options_disabled">Developer options disabled</string>
@@ -184,7 +184,7 @@
     <string name="sky_first_snow">First snow of the season</string>
     <string name="sky_aurora">Aurora possible</string>
     <string name="share_save">Save</string>
-    <string name="share_saved">Saved to Pictures/Overcast</string>
+    <string name="share_saved">Saved to Pictures/Ghaima</string>
     <string name="share_save_failed">Couldn\'t save the image</string>
     <string name="share_time_now">Now</string>
     <string name="share_rain">Rain</string>
@@ -202,11 +202,11 @@
     <string name="precise_location_title">Improve location accuracy</string>
     <string name="precise_location_on">Precise</string>
     <string name="precise_location_off">Approximate</string>
-    <string name="precise_location_info">Overcast works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Overcast never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
-    <string name="support_banner_title">Support Overcast</string>
+    <string name="precise_location_info">Ghaima works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Ghaima never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
+    <string name="support_banner_title">Support Ghaima</string>
     <string name="support_banner_text">Get the app from Google Play to support its development</string>
     <string name="onboarding_thanks">Thank you for the support &lt;3</string>
-    <string name="welcome_title">Welcome to Overcast</string>
+    <string name="welcome_title">Welcome to Ghaima</string>
     <string name="welcome_developer_attribution">Made by sameerasw</string>
     <string name="action_lets_begin">Let\'s begin</string>
     <string name="onboarding_location_title">Location Preferences</string>
@@ -367,9 +367,9 @@
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
-    <string name="widget_nowcast_label">Overcast rain</string>
+    <string name="widget_nowcast_label">Ghaima rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
-    <string name="widget_aqi_label">Overcast air quality</string>
+    <string name="widget_aqi_label">Ghaima air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
     <string name="history_title">Last 30 days</string>
     <string name="history_actual">Daily high</string>
@@ -379,6 +379,6 @@
     <string name="nowcast_two_hours">2 h</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
-    <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
+    <string name="dev_notification_blocked">Notifications are blocked for Ghaima</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
 </resources>
