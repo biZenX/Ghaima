@@ -50,7 +50,7 @@ class ProjectDetailsRepository(context: Context) {
                         connectTimeout = 5000
                         readTimeout = 5000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Overcast-Android")
+                        setRequestProperty("User-Agent", "Ghaima-Android")
                     }
 
                 if (connection.responseCode == HttpURLConnection.HTTP_OK) {

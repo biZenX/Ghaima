@@ -391,7 +391,7 @@ private fun hourLabel(context: Context, millis: Long): String =
 
 private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
-    val file = File(dir, "overcast-weather.png")
+    val file = File(dir, "ghaima-weather.png")
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }
@@ -402,7 +402,7 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Overcast")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Ghaima")
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
