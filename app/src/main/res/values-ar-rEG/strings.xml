@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">غيمة</string>
+    <string name="app_name">Ghaima</string>
 
     <string name="action_refresh">تحديث</string>
     <string name="action_save">حفظ</string>
@@ -223,7 +223,7 @@
     <string name="app_canvas">Canvas</string>
     <string name="app_tasks">Tasks</string>
     <string name="app_github_username">biZenX</string>
-    <string name="app_repo_name">/ غيمة</string>
+    <string name="app_repo_name">/ Ghaima</string>
     <string name="app_essentials">Essentials</string>
     <string name="label_top_contributors">أكبر المساهمين</string>
     <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر بتشغّل غيمة</string>

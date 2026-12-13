@@ -55,44 +55,21 @@ def svg_for(shapes, style):
             )
         return f"url(#{gid})"
 
-    def frosted(d, warm):
-        f = g.FROST
-        top = f["top_warm"] if warm else f["top"]
-        bottom = f["bottom_warm"] if warm else f["bottom"]
-        base = gradient("linear", [(0, top), (1, bottom)], (7, 2, 17, 22))
-        hi = gradient("radial", [(0, f["hi"]), (1, "#00FFFFFF")], (10, 5, 14))
-        lo = gradient("linear", [(0.45, "#0016233A"), (1, f["lo"])], (12, 12, 12, 23))
-        body.append(
-            f'<path d="{d}" fill="none" stroke="{css(f["edge"])}" stroke-width="2.2" stroke-linejoin="round"/>'
-            f'<path d="{d}" fill="{base}"/>'
-            f'<path d="{d}" fill="{hi}"/>'
-            f'<path d="{d}" fill="{lo}"/>'
-            f'<path d="{d}" fill="none" stroke="{css(f["rim_soft"])}" stroke-width="1.9" stroke-linejoin="round"/>'
-            f'<path d="{d}" fill="none" stroke="{css(f["rim"])}" stroke-width="0.55" stroke-linejoin="round"/>'
-        )
-        global _UID
-        _UID += 1
-        cid = f"c{_UID}"
-        defs.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
-        body.append(
-            f'<g clip-path="url(#{cid})"><path d="{g.grain_path()}" fill="#14FFFFFF"/></g>'
-        )
+    def solid(d, colour=None):
+        body.append(f'<path d="{d}" fill="{css(colour or g.GLASS["body"])}"/>')
 
     def behind(d, colour):
-        body.append(
-            f'<path d="{d}" fill="{css(colour)}" stroke="{css(g.with_alpha(colour, 0x4D))}" '
-            f'stroke-width="1.7" stroke-linejoin="round"/>'
-        )
+        body.append(f'<path d="{d}" fill="{css(colour)}"/>')
 
     ordered = sorted(shapes, key=lambda sh: g.GLASS_ORDER.get(sh[1], 1)) if style == "glass" else shapes
     for d, role in ordered:
         if style == "glass":
             if role == "sun_body":
-                frosted(d, True)
+                solid(d, g.GLASS["sun"])
             elif role in g.BODY_ROLES:
                 sx, tx, ty = g.CLOUD_GROUPS.get(role, (1.0, 0.0, 0.0))
                 inner = len(body)
-                frosted(d, False)
+                solid(d)
                 if (sx, tx, ty) != (1.0, 0.0, 0.0):
                     moved = body[inner:]
                     del body[inner:]

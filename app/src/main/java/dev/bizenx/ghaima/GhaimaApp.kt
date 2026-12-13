@@ -6,6 +6,7 @@ import android.content.Context
 import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.WeatherRepository
+import dev.bizenx.ghaima.weather.location.PlaceNames
 import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
 import dev.bizenx.ghaima.weather.work.WeatherScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,9 @@ class GhaimaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
+        // Place names are resolved from the platform geocoder and remembered per coordinate, so
+        // the screen can name the place on the first frame after a cold start.
+        PlaceNames.attach(this)
         HapticUtil.initialize(this)
         CompatibilityMode.initialize(this)
         // Warm the cached snapshot and set up background work off the main thread so the first frames aren't competing with it.

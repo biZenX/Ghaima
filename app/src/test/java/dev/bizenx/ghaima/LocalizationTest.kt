@@ -12,9 +12,14 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The app name leaked into the English build and the About card shipped a Sri Lankan flag, so the
- * strings themselves are checked here: an English string file with Arabic in it, or a flag that is
- * not the developer's own, fails the build instead of reaching a phone.
+ * The English build once shipped the Arabic app name and the About card carried a Sri Lankan flag,
+ * so the strings themselves are checked here rather than spot by spot.
+ *
+ * The rule for mixed scripts needs no hand-kept list of every brand name: a Latin word in an Arabic
+ * string is allowed only when the same word is in that key's English string, which is what a proper
+ * noun or a unit shared by both languages looks like. A word that exists only on the Arabic side is
+ * a translation that was missed. The one deliberate exception is the product name, which stays
+ * Latin everywhere by the owner's decision, so it is named here explicitly.
  */
 class LocalizationTest {
     private val english = File("src/main/res/values/strings.xml").readText()
@@ -22,26 +27,63 @@ class LocalizationTest {
     private val egyptian = File("src/main/res/values-ar-rEG/strings.xml").readText()
 
     private val arabicLetters = Regex("[\\u0600-\\u06FF]")
+    private val latinWords = Regex("[A-Za-z]+")
+    private val formatSpec = Regex("%[0-9]+\\$[-+ 0#]*[0-9]*[a-zA-Z]|%[-+ 0#]*[0-9]*[a-zA-Z]")
     private val egyptFlag = "\uD83C\uDDEA\uD83C\uDDE6"
     private val sriLankaFlag = "\uD83C\uDDF1\uD83C\uDDF0"
 
-    private fun value(xml: String, name: String): String =
-        Regex("<string name=\"$name\">(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
-            .find(xml)?.groupValues?.get(1)
-            ?: error("no string named $name")
+    // The product name, in Latin letters in every locale: an Arabic launcher label does not work
+    // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
+    private val productName = "Ghaima"
 
-    @Test
-    fun theEnglishStringsCarryNoArabic() {
-        val offending = english.lines().filter { arabicLetters.containsMatchIn(it) }
-        assertTrue("Arabic in the English strings: $offending", offending.isEmpty())
-        assertEquals("Ghaima", value(english, "app_name"))
+    private fun entries(xml: String): Map<String, String> =
+        Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
+            .findAll(xml)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+
+    private fun value(xml: String, name: String): String = entries(xml)[name] ?: error("no string named $name")
+
+    private fun words(text: String): Set<String> {
+        val plain = text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        return latinWords.findAll(formatSpec.replace(plain, " ")).map { it.value }.toSet()
     }
 
     @Test
-    fun theArabicStringsKeepTheArabicName() {
-        assertEquals("غيمة", value(arabic, "app_name"))
-        assertEquals("غيمة", value(egyptian, "app_name"))
-        assertFalse("the Arabic repo label still says Ghaima", value(egyptian, "app_repo_name").contains("Ghaima"))
+    fun everyLocaleDefinesTheSameStrings() {
+        val keys = entries(english).keys
+        assertEquals("the Arabic file is missing or has extra keys", keys, entries(arabic).keys)
+        assertEquals("the Egyptian file is missing or has extra keys", keys, entries(egyptian).keys)
+    }
+
+    @Test
+    fun theProductNameIsLatinEverywhere() {
+        listOf(english, arabic, egyptian).forEach { xml ->
+            assertEquals(productName, value(xml, "app_name"))
+        }
+    }
+
+    @Test
+    fun theEnglishStringsCarryNoArabic() {
+        val offending = entries(english).filterValues { arabicLetters.containsMatchIn(it) }.keys
+        assertTrue("Arabic in the English strings: $offending", offending.isEmpty())
+    }
+
+    @Test
+    fun theArabicStringsCarryNoEnglishProse() {
+        val source = entries(english)
+        listOf("values-ar" to arabic, "values-ar-rEG" to egyptian).forEach { (name, xml) ->
+            val offenders = entries(xml).filter { (key, text) ->
+                val shared = words(source[key].orEmpty())
+                words(text).any { it != productName && it !in shared }
+            }.keys
+            assertTrue("Latin words with no English counterpart in $name: $offenders", offenders.isEmpty())
+        }
+    }
+
+    @Test
+    fun theArabicBuildNamesItselfInLatin() {
+        assertTrue(value(arabic, "app_repo_name").contains(productName))
+        assertTrue(value(egyptian, "app_repo_name").contains(productName))
     }
 
     @Test
@@ -60,5 +102,23 @@ class LocalizationTest {
             "the Arabic version line still prints the Latin v",
             value(egyptian, "about_version_format").contains("v%2\$s"),
         )
+    }
+
+    @Test
+    fun noUserFacingTextIsHardcodedInCode() {
+        val sources = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }
+        val offenders = mutableListOf<String>()
+        sources.forEach { file ->
+            val text = file.readText()
+                .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), " ")
+                .replace(Regex("//[^\n]*"), " ")
+            Regex("\"([^\"\\\\\\n]*)\"").findAll(text).forEach { match ->
+                val literal = match.groupValues[1]
+                if (arabicLetters.containsMatchIn(literal) && literal.length > 1) {
+                    offenders += "${file.path}: $literal"
+                }
+            }
+        }
+        assertTrue("Arabic text hardcoded in code: $offenders", offenders.isEmpty())
     }
 }

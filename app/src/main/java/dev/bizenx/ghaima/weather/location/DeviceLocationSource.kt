@@ -45,7 +45,11 @@ object DeviceLocationSource {
         } catch (_: SecurityException) {
             null
         }
-        return location?.let { WeatherLocation(it.latitude, it.longitude) }
+        // Carry the remembered name so a provider does not have to resolve it again, and so the
+        // home screen can label the place before any network answer arrives.
+        return location?.let {
+            WeatherLocation(it.latitude, it.longitude, PlaceNames.cached(it.latitude, it.longitude)?.first)
+        }
     }
 
     private suspend fun Task<Location>.awaitOrNull(): Location? = suspendCancellableCoroutine { cont ->

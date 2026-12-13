@@ -112,7 +112,7 @@ fun AboutSection(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.about_version_format, appName, versionName),
+                text = stringResource(R.string.about_version_format, appName, versionName ?: stringResource(R.string.version_unknown)),
                 style = MaterialTheme.typography.headlineLarge,
             )
             Text(

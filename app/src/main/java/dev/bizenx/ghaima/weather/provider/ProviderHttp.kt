@@ -1,6 +1,7 @@
 package dev.bizenx.ghaima.weather.provider
 
 import dev.bizenx.ghaima.weather.model.CityResult
+import dev.bizenx.ghaima.weather.location.PlaceNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -87,10 +88,17 @@ internal object ProviderHttp {
         }
     }
 
-    // Best effort; providers without their own geocoder fall back to an empty name when this fails.
-    suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
+    // The name for a coordinate, shared by every provider: the remembered answer, then the
+    // platform geocoder, then the online lookup below. PlaceNames holds the order and the reasons.
+    suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? =
+        PlaceNames.resolve(latitude, longitude)
+
+    // The online reverse geocoder on its own. Best effort by design: it is the last resort, so a
+    // failure returns null rather than failing a forecast that is otherwise fine.
+    suspend fun networkReverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
+        val language = java.util.Locale.getDefault().language.ifBlank { "en" }
         val json = JSONObject(
-            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=en"),
+            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=$language"),
         )
         val name = json.optString("city").ifBlank { json.optString("locality") }
         val region = json.optString("principalSubdivision").ifBlank { json.optString("countryName") }
