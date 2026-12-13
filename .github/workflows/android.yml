@@ -27,6 +27,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # The release signer is one keystore: alias "ghaima", certificate SHA-256
+      # 0b0cc6d2ff3cf9086b21cb463f5c564bcc225ba03f03d5afe946a3522a4abd67 (created 2026-12-13).
+      # Every APK a person installs must carry that certificate, or the next update will not
+      # install over it. Any other keystore is not a release signer.
       - name: Restore release keystore
         env:
           KEYSTORE_B64: ${{ secrets.GHAIMA_KEYSTORE_BASE64 }}
@@ -34,13 +38,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.GHAIMA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.GHAIMA_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "No keystore secret; the release APK will be unsigned."
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are incomplete (GHAIMA_KEYSTORE_BASE64, GHAIMA_KEYSTORE_PASSWORD, GHAIMA_KEY_ALIAS, GHAIMA_KEY_PASSWORD). The release APK cannot be signed, so this run will fail at Verify signing."
+            echo "SIGNING_STATE=missing" >> "$GITHUB_ENV"
             exit 0
           fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ghaima-release.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release-signer.jks"
           {
-            echo "GHAIMA_KEYSTORE_FILE=$RUNNER_TEMP/ghaima-release.jks"
+            echo "SIGNING_STATE=present"
+            echo "GHAIMA_KEYSTORE_FILE=$RUNNER_TEMP/release-signer.jks"
             echo "GHAIMA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
             echo "GHAIMA_KEY_ALIAS=$KEY_ALIAS"
             echo "GHAIMA_KEY_PASSWORD=$KEY_PASSWORD"
@@ -54,12 +60,28 @@ jobs:
 
       - name: Verify signing
         run: |
+          set -uo pipefail
           APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)
-          if [ -z "$GHAIMA_KEYSTORE_FILE" ]; then
-            echo "Unsigned build; skipping apksigner verification."
-            exit 0
+          if [ -z "$APK" ]; then
+            echo "::error::No release APK was produced, so there is nothing to sign."
+            exit 1
           fi
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK"
+          if [ "${SIGNING_STATE:-missing}" != "present" ]; then
+            echo "::error::$APK is unsigned because the signing secrets are missing. A green run must mean a signed APK; set GHAIMA_KEYSTORE_BASE64, GHAIMA_KEYSTORE_PASSWORD, GHAIMA_KEY_ALIAS and GHAIMA_KEY_PASSWORD."
+            exit 1
+          fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          if ! "$APKSIGNER" verify --print-certs "$APK"; then
+            echo "::error::$APK does not verify: it is unsigned or its signature is broken."
+            exit 1
+          fi
+          DIGEST=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+          EXPECTED="0b0cc6d2ff3cf9086b21cb463f5c564bcc225ba03f03d5afe946a3522a4abd67"
+          if [ "$DIGEST" != "$EXPECTED" ]; then
+            echo "::error::$APK is signed with an unexpected certificate ($DIGEST). The release signer is pinned to $EXPECTED, and an APK signed with any other key cannot install over the builds people already have."
+            exit 1
+          fi
+          echo "Signed by the pinned release certificate: $DIGEST"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -34,6 +34,11 @@ replay_pid*
 Build/
 build/
 
+# Signing material never belongs in the repo
+keystore.properties
+*.jks
+*.keystore
+
 local.properties
 .agents/
 *build.gradle.kts.bak
