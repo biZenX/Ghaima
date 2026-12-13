@@ -24,42 +24,114 @@ def css(argb):
     return f"rgba({int(argb[3:5], 16)},{int(argb[5:7], 16)},{int(argb[7:9], 16)},{a / 255:.3f})"
 
 
+_UID = 0
+
+
 def svg_for(shapes, style):
+    """Same layers the drawable gets, so the preview cannot flatter the pack."""
     pal = g.GLASS if style == "glass" else g.CLAY
-    body = "url(#glass)" if style == "glass" else css(pal["body"])
-    rim = f' stroke="{css(g.GLASS["rim"])}" stroke-width="0.7"' if style == "glass" else ""
-    out = []
-    for d, role in shapes:
-        if role in g.CLOUD_GROUPS:
-            sx, tx, ty = g.CLOUD_GROUPS[role]
-            inner = f'<path d="{d}" fill="{body}"{rim}/>'
-            if style == "clay":
-                out.append(
-                    f'<g transform="translate({tx},{ty}) scale({sx})">'
-                    f'<g transform="translate(0,0.9)"><path d="{d}" fill="{css(g.CLAY["shadow"])}"/></g>'
-                    f'{inner}</g>'
-                )
-            else:
-                out.append(f'<g transform="translate({tx},{ty}) scale({sx})">{inner}</g>')
-        elif role in ("crescent", "crescent_small"):
-            if style == "clay":
-                out.append(
-                    f'<path d="{d}" fill="{css(g.CLAY["body"])}" stroke="{css(g.CLAY["rim"])}" stroke-width="0.9" stroke-linejoin="round"/>'
-                )
-            else:
-                out.append(f'<path d="{d}" fill="{body}" stroke="{css(g.GLASS["rim"])}" stroke-width="0.7"/>')
-        elif role == "ink":
-            color = css(g.GLASS["line"]) if style == "glass" else css(g.CLAY["line"])
-            out.append(f'<path d="{d}" fill="{color}"/>')
-        elif role == "line":
-            color = css(g.GLASS["line"]) if style == "glass" else css(g.CLAY["line"])
-            out.append(
-                f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{1.9 if style == "glass" else 2.1}" '
-                f'stroke-linecap="round" stroke-linejoin="round"/>'
+    defs = []
+    body = []
+
+    def gradient(kind, stops, geo):
+        # SVG ids are document-wide: two cells reusing g0 would both paint the first cell's
+        # gradient, which is how a warm sun gradient turned every cloud beige in the preview.
+        global _UID
+        _UID += 1
+        gid = f"g{_UID}"
+        if kind == "linear":
+            attrs = f'x1="{geo[0]}" y1="{geo[1]}" x2="{geo[2]}" y2="{geo[3]}"'
+            defs.append(
+                f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" {attrs}>'
+                + "".join(f'<stop offset="{o}" stop-color="{css(c)}"/>' for o, c in stops)
+                + "</linearGradient>"
             )
         else:
-            out.append(f'<path d="{d}" fill="{css(pal[role])}"/>')
-    return "".join(out)
+            attrs = f'cx="{geo[0]}" cy="{geo[1]}" r="{geo[2]}"'
+            defs.append(
+                f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" {attrs}>'
+                + "".join(f'<stop offset="{o}" stop-color="{css(c)}"/>' for o, c in stops)
+                + "</radialGradient>"
+            )
+        return f"url(#{gid})"
+
+    def frosted(d, warm):
+        f = g.FROST
+        top = f["top_warm"] if warm else f["top"]
+        bottom = f["bottom_warm"] if warm else f["bottom"]
+        base = gradient("linear", [(0, top), (1, bottom)], (7, 2, 17, 22))
+        hi = gradient("radial", [(0, f["hi"]), (1, "#00FFFFFF")], (10, 5, 14))
+        lo = gradient("linear", [(0.45, "#0016233A"), (1, f["lo"])], (12, 12, 12, 23))
+        body.append(
+            f'<path d="{d}" fill="none" stroke="{css(f["edge"])}" stroke-width="2.2" stroke-linejoin="round"/>'
+            f'<path d="{d}" fill="{base}"/>'
+            f'<path d="{d}" fill="{hi}"/>'
+            f'<path d="{d}" fill="{lo}"/>'
+            f'<path d="{d}" fill="none" stroke="{css(f["rim_soft"])}" stroke-width="1.9" stroke-linejoin="round"/>'
+            f'<path d="{d}" fill="none" stroke="{css(f["rim"])}" stroke-width="0.55" stroke-linejoin="round"/>'
+        )
+        global _UID
+        _UID += 1
+        cid = f"c{_UID}"
+        defs.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
+        body.append(
+            f'<g clip-path="url(#{cid})"><path d="{g.grain_path()}" fill="#14FFFFFF"/></g>'
+        )
+
+    def behind(d, colour):
+        body.append(
+            f'<path d="{d}" fill="{css(colour)}" stroke="{css(g.with_alpha(colour, 0x4D))}" '
+            f'stroke-width="1.7" stroke-linejoin="round"/>'
+        )
+
+    ordered = sorted(shapes, key=lambda sh: g.GLASS_ORDER.get(sh[1], 1)) if style == "glass" else shapes
+    for d, role in ordered:
+        if style == "glass":
+            if role == "sun_body":
+                frosted(d, True)
+            elif role in g.BODY_ROLES:
+                sx, tx, ty = g.CLOUD_GROUPS.get(role, (1.0, 0.0, 0.0))
+                inner = len(body)
+                frosted(d, False)
+                if (sx, tx, ty) != (1.0, 0.0, 0.0):
+                    moved = body[inner:]
+                    del body[inner:]
+                    body.append(f'<g transform="translate({tx},{ty}) scale({sx})">{"".join(moved)}</g>')
+            elif role in g.COLOUR_ROLES:
+                behind(d, g.GLASS[role])
+            elif role == "ink":
+                body.append(f'<path d="{d}" fill="{css(g.GLASS["line"])}"/>')
+            elif role == "line":
+                body.append(
+                    f'<path d="{d}" fill="none" stroke="{css(g.GLASS["line"])}" stroke-width="1.9" '
+                    f'stroke-linecap="round" stroke-linejoin="round"/>'
+                )
+            continue
+        # clay, unchanged
+        if role in g.CLOUD_GROUPS:
+            sx, tx, ty = g.CLOUD_GROUPS[role]
+            body.append(
+                f'<g transform="translate({tx},{ty}) scale({sx})">'
+                f'<g transform="translate(0,0.9)"><path d="{d}" fill="{css(g.CLAY["shadow"])}"/></g>'
+                f'<path d="{d}" fill="{css(g.CLAY["body"])}"/></g>'
+            )
+        elif role in ("crescent", "crescent_small"):
+            body.append(
+                f'<path d="{d}" fill="{css(g.CLAY["body"])}" stroke="{css(g.CLAY["rim"])}" '
+                f'stroke-width="0.9" stroke-linejoin="round"/>'
+            )
+        elif role == "ink":
+            body.append(f'<path d="{d}" fill="{css(g.CLAY["line"])}"/>')
+        elif role == "line":
+            body.append(
+                f'<path d="{d}" fill="none" stroke="{css(g.CLAY["line"])}" stroke-width="2.1" '
+                f'stroke-linecap="round" stroke-linejoin="round"/>'
+            )
+        elif role == "sun_body":
+            body.append(f'<path d="{d}" fill="{css(g.CLAY["sun"])}"/>')
+        else:
+            body.append(f'<path d="{d}" fill="{css(g.CLAY[role])}"/>')
+    return f'<defs>{"".join(defs)}</defs>{"".join(body)}'
 
 
 def cell(inner, size):
@@ -92,11 +164,6 @@ section{{padding:10px 14px}}
 .row i{{width:44px}}
 .cell{{display:inline-flex;align-items:center;justify-content:center}}
 </style>
-<svg width="0" height="0"><defs>
-<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="{g.GLASS['top']}"/>
-<stop offset="1" stop-color="{g.GLASS['bottom']}"/>
-</linearGradient></defs></svg>
 {grid(24, "dark")}{grid(24, "light")}{grid(48, "dark")}{grid(48, "light")}
 """
 

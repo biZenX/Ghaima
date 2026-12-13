@@ -36,6 +36,106 @@ CLAY = {
     "line": "#8E7BC4",
 }
 
+# ---- frosted glass ----------------------------------------------------------
+# A vector drawable has no blur, so the frost is built from stacked translucent
+# fills: a milky body with real transparency, a broad wash across the top, a
+# darker settle along the bottom, and a soft edge made of two rim strokes. Colour
+# elements sit behind the body so their light blooms through the milk instead of
+# sitting on top of it like a sticker.
+FROST = {
+    # A cool tint rather than pure white: a white frost on a white launcher is invisible,
+    # and the tint is what makes it read as a glass object on both surfaces.
+    "top": "#C4EEF4FC",
+    "top_warm": "#D2FFF2CE",
+    "bottom": "#B4BDCDE4",
+    "bottom_warm": "#C4FFD489",
+    "hi": "#70FFFFFF",
+    "lo": "#4A1B2942",
+    "edge": "#5C7C93B8",
+    "rim_soft": "#4DFFFFFF",
+    "rim": "#99FFFFFF",
+}
+
+BODY_ROLES = {
+    "cloud", "cloud_up", "cloud_small", "cloud_low",
+    "crescent", "crescent_small", "sun_body",
+}
+COLOUR_ROLES = ("sun", "drop", "bolt")
+
+
+def with_alpha(colour, alpha):
+    """#RRGGBB or #AARRGGBB to #AARRGGBB with the given alpha."""
+    if not isinstance(colour, str) or not colour.startswith("#"):
+        return colour
+    rgb = colour[3:] if len(colour) == 9 else colour[1:]
+    return f"#{alpha:02X}{rgb}"
+
+
+def _gradient(kind, stops, indent, **geo):
+    coords = " ".join(f'android:{k}="{v}"' for k, v in geo.items())
+    items = "".join(
+        f'\n{indent}      <item android:offset="{o}" android:color="{c}"/>' for o, c in stops
+    )
+    return (
+        f'{indent}<aapt:attr name="android:fillColor">\n'
+        f'{indent}  <gradient android:type="{kind}" {coords}>{items}\n'
+        f'{indent}  </gradient>\n'
+        f'{indent}</aapt:attr>'
+    )
+
+
+def grain_path():
+    """Specks of frost grain, in the icon's own coordinates, clipped to the body when used."""
+    return " ".join(
+        circle(x, y, 0.17) for x, y in (
+            (5.0, 9.4), (8.2, 13.1), (11.4, 7.2), (14.2, 16.3), (17.1, 10.2),
+            (9.1, 17.4), (13.3, 12.4), (19.0, 14.1), (6.4, 15.2), (16.0, 6.8),
+        )
+    )
+
+
+def frosted_body_xml(d, indent="  ", warm=False):
+    top = FROST["top_warm"] if warm else FROST["top"]
+    bottom = FROST["bottom_warm"] if warm else FROST["bottom"]
+    parts = [
+        f'{indent}<path android:pathData="{d}" android:strokeColor="{FROST["edge"]}" '
+        f'android:strokeWidth="2.2" android:strokeLineJoin="round"/>',
+        f'{indent}<path android:pathData="{d}">\n'
+        + _gradient("linear", [(0, top), (1, bottom)], indent + "  ",
+                    startX="7", startY="2", endX="17", endY="22")
+        + f'\n{indent}</path>',
+        f'{indent}<path android:pathData="{d}">\n'
+        + _gradient("radial", [(0, FROST["hi"]), (1, "#00FFFFFF")], indent + "  ",
+                    centerX="10", centerY="5", gradientRadius="14")
+        + f'\n{indent}</path>',
+        f'{indent}<path android:pathData="{d}">\n'
+        + _gradient("linear", [(0.45, "#0016233A"), (1, FROST["lo"])], indent + "  ",
+                    startX="12", startY="12", endX="12", endY="23")
+        + f'\n{indent}</path>',
+        f'{indent}<path android:pathData="{d}" android:strokeColor="{FROST["rim_soft"]}" '
+        f'android:strokeWidth="1.9" android:strokeLineJoin="round"/>',
+        f'{indent}<path android:pathData="{d}" android:strokeColor="{FROST["rim"]}" '
+        f'android:strokeWidth="0.55" android:strokeLineJoin="round"/>',
+    ]
+    # A few specks of grain, clipped to the silhouette so nothing lands on the background.
+    # They are invisible at 24dp and give the 48dp body its frosted texture.
+    parts.append(
+        f'{indent}<group>\n'
+        f'{indent}  <clip-path android:pathData="{d}"/>\n'
+        f'{indent}  <path android:pathData="{grain_path()}" android:fillColor="#14FFFFFF"/>\n'
+        f'{indent}</group>'
+    )
+    return "\n".join(parts)
+
+
+def colour_behind_xml(d, colour, indent="  "):
+    """The element itself plus a soft halo, both drawn before the body so the frost dims them."""
+    return (
+        f'{indent}<path android:pathData="{d}" android:fillColor="{colour}" '
+        f'android:strokeColor="{with_alpha(colour, 0x4D)}" android:strokeWidth="1.7" '
+        f'android:strokeLineJoin="round"/>'
+    )
+
 
 def circle(cx, cy, r):
     return (
@@ -134,7 +234,9 @@ def slot_shapes(slot):
     """Returns a list of (pathData, role)."""
     sun = [(circle(12, 12, 5.0), "sun")] + rays(12, 12, 6.6, 9.2)
     if slot == "clear_day":
-        return sun
+        # No cloud to frost here, so the disc itself is the frosted object and the
+        # warmth blooms through its own milk.
+        return [(circle(12, 12, 5.0), "sun_body")] + rays(12, 12, 6.6, 9.2)
     if slot == "clear_night":
         return crescent(11.4, 12, 8.4, 16.4, 11.4, 6.8, "crescent")
     if slot == "partly_cloudy_day":
@@ -227,23 +329,19 @@ CLOUD_GROUPS = {
 }
 
 
-def body_path(d, palette, style, indent="    "):
+def body_path(d, palette, style, indent="    ", warm=False):
     if style == "glass":
-        return (
-            f'{indent}<path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
-            f'{indent}  <aapt:attr name="android:fillColor">\n'
-            f'{indent}    <gradient android:type="linear" android:startX="8" android:startY="3"\n'
-            f'{indent}        android:endX="16" android:endY="21">\n'
-            f'{indent}      <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
-            f'{indent}      <item android:offset="1" android:color="{GLASS["bottom"]}"/>\n'
-            f'{indent}    </gradient>\n'
-            f'{indent}  </aapt:attr>\n'
-            f'{indent}</path>'
-        )
+        return frosted_body_xml(d, indent, warm=warm)
     return f'{indent}<path android:pathData="{d}" android:fillColor="{CLAY["body"]}"/>'
 
 
 def shape_xml(d, role, palette, style):
+    if role == "sun_body":
+        # The glass pack frosts the disc; clay keeps the flat sun it always had.
+        return (
+            frosted_body_xml(d, "  ", warm=True) if style == "glass"
+            else f'  <path android:pathData="{d}" android:fillColor="{CLAY["sun"]}"/>'
+        )
     if role in ("cloud", "cloud_up", "cloud_small", "cloud_low"):
         sx, tx, ty = CLOUD_GROUPS[role]
         inner = body_path(d, palette, style, "      ")
@@ -259,16 +357,7 @@ def shape_xml(d, role, palette, style):
         )
     if role in ("crescent", "crescent_small"):
         if style == "glass":
-            return (
-                f'  <path android:pathData="{d}" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
-                f'    <aapt:attr name="android:fillColor">\n'
-                f'      <gradient android:type="linear" android:startX="6" android:startY="3" android:endX="18" android:endY="21">\n'
-                f'        <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
-                f'        <item android:offset="1" android:color="{GLASS["bottom"]}"/>\n'
-                f'      </gradient>\n'
-                f'    </aapt:attr>\n'
-                f'  </path>'
-            )
+            return frosted_body_xml(d)
         # No offset shadow here: shifted down it pokes past the crescent's tips and reads as a
         # blunt cut. The rim keeps the tips sharp and the moon legible on both surfaces.
         return (
@@ -290,11 +379,18 @@ def shape_xml(d, role, palette, style):
         "drop": palette["drop"],
         "bolt": palette["bolt"],
     }[role]
+    if style == "glass":
+        return colour_behind_xml(d, color)
     return f'  <path android:pathData="{d}" android:fillColor="{color}"/>'
 
 
+GLASS_ORDER = {"sun": 0, "drop": 0, "bolt": 0, "cloud": 1, "cloud_up": 1, "cloud_small": 1,
+               "cloud_low": 1, "crescent": 1, "crescent_small": 1, "sun_body": 1, "line": 2, "ink": 2}
+
+
 def render(shapes, palette, style):
-    parts = [shape_xml(d, role, palette, style) for d, role in shapes]
+    ordered = sorted(shapes, key=lambda sh: GLASS_ORDER.get(sh[1], 1)) if style == "glass" else shapes
+    parts = [shape_xml(d, role, palette, style) for d, role in ordered]
     return (
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         '    xmlns:aapt="http://schemas.android.com/aapt"\n'
