@@ -397,7 +397,7 @@ private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
 }
 
 private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
-    val name = "Overcast-${System.currentTimeMillis()}.png"
+    val name = "Ghaima-${System.currentTimeMillis()}.png"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)

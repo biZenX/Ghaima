@@ -57,7 +57,7 @@ object WeatherSimulation {
         preset("partly_cloudy", "Partly cloudy", SunGlow(0.5f), Clouds(0.4f)),
         preset("partly_cloudy_night", "Partly cloudy night", Stars(0.4f), Clouds(0.4f)),
         preset("cloudy", "Cloudy", Clouds(0.85f)),
-        preset("overcast", "Overcast", Clouds(1f)),
+        preset("overcast", "Overcast sky", Clouds(1f)),
         preset("light_fog", "Light fog", Fog(0.5f)),
         preset("fog", "Dense fog", Fog(1f)),
         preset("drizzle", "Drizzle", Clouds(0.5f), Rain(0.3f, 0f)),
