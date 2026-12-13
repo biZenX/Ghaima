@@ -45,8 +45,10 @@ jobs:
           disable-animations: true
           # The emulator boots in UTC. The app labels hours in the place's own zone, so a UTC
           # clock in the status bar sat two hours behind every label and made a contiguous strip
-          # look like it had skipped hours.
-          emulator-options: -timezone Africa/Cairo
+          # look like it had skipped hours. emulator-options replaces the action's defaults, so
+          # they are all repeated here: without -noaudio the emulator cannot find libpulse and
+          # never boots at all.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -timezone Africa/Cairo
           script: bash ci/screens.sh
 
       - name: Upload screenshots
