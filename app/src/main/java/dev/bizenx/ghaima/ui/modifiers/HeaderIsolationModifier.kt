@@ -55,6 +55,8 @@ internal fun Modifier.headerIsolation(
 
         val strength = ramp.coerceIn(0f, 1f)
         val blurRadius = maxBlurPx * strength
+        // A little air under the header, so a card's line cannot sit flush against it.
+        val clear = if (bandPx > 0f) bandPx + with(density) { 12.dp.toPx() } else 0f
         val canBlur =
             blurRadius > 0.5f && !isPowerSave && !CompatibilityMode.noBlur &&
                 EffectQuality.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -62,8 +64,6 @@ internal fun Modifier.headerIsolation(
         this
             .drawWithContent {
                 drawContent()
-                // A little air under the header, so a card's line cannot sit flush against it.
-                val clear = if (bandPx > 0f) bandPx + with(density) { 12.dp.toPx() } else 0f
                 if (clear > 0f) {
                     // Nothing shows through the header itself. A solid transparent rect with DstIn
                     // clears the content's alpha for the header's whole measured height, so the
