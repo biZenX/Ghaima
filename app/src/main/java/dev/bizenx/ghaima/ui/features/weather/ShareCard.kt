@@ -409,7 +409,7 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         return resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
     }
     @Suppress("DEPRECATION")
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Overcast").apply { mkdirs() }
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Ghaima").apply { mkdirs() }
     val file = File(dir, name)
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
