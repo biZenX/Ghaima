@@ -22,7 +22,7 @@ class SettingsRepository(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
-        const val PREFS_NAME = "overcast_prefs"
+        const val PREFS_NAME = "ghaima_prefs"
 
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_DEVELOPER_MODE_ENABLED = "developer_mode_enabled"

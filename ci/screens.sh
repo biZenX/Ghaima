@@ -27,8 +27,8 @@ seed() {
 </map>
 XML
   adb shell "run-as $PKG mkdir -p shared_prefs" || true
-  adb shell "run-as $PKG sh -c 'cat > shared_prefs/overcast_prefs.xml'" < /tmp/prefs.xml || true
-  adb shell "run-as $PKG cat shared_prefs/overcast_prefs.xml" || true
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
+  adb shell "run-as $PKG cat shared_prefs/ghaima_prefs.xml" || true
 }
 
 seed "Cairo"

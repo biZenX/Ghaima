@@ -85,28 +85,13 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     val maxTemp = hours.maxOf { it.tempC }
     WeatherCard("trend", R.drawable.rounded_show_chart_24, stringResource(R.string.trend_title), palette, modifier) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-            val labelBand = 18.dp.toPx()
+            val labelBand = 20.dp.toPx()
             val valueBand = 16.dp.toPx()
-            val rainBand = 36.dp.toPx()
             val chartTop = valueBand
-            val chartBottom = size.height - labelBand - rainBand - 8.dp.toPx()
+            val chartBottom = size.height - labelBand - 8.dp.toPx()
             val step = size.width / (hours.size - 1)
             val span = (maxTemp - minTemp).coerceAtLeast(1.0)
             fun yFor(temp: Double) = (chartBottom - (temp - minTemp) / span * (chartBottom - chartTop)).toFloat()
-
-            val barWidth = (step * 0.55f).coerceAtMost(10.dp.toPx())
-            val rainBottom = size.height - labelBand
-            hours.forEachIndexed { index, hour ->
-                if (hour.chanceOfRain <= 0) return@forEachIndexed
-                // A few percent is a hairline that reads as a stray dash; give it a floor.
-                val barHeight = (rainBand * hour.chanceOfRain / 100f).coerceAtLeast(3.dp.toPx())
-                drawRoundRect(
-                    color = palette.accent.copy(alpha = 0.25f + 0.55f * hour.chanceOfRain / 100f),
-                    topLeft = Offset(index * step - barWidth / 2, rainBottom - barHeight),
-                    size = Size(barWidth, barHeight),
-                    cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
-                )
-            }
 
             val path = Path()
             hours.forEachIndexed { index, hour ->
@@ -141,13 +126,13 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             hours.forEachIndexed { index, hour ->
                 if (index % 6 != 0) return@forEachIndexed
                 val layout = measurer.measure(formatHour(context, hour.timeMillis), labelStyle)
-                // Sit the label inside its band: drawn at the very bottom edge the card's clip
-                // sliced the glyphs in half.
+                // Sit the label inside its band with room to spare: drawn at the bottom edge,
+                // the card's clip sliced the glyphs, and Arabic ink reaches below its box.
                 drawText(
                     layout,
                     topLeft = Offset(
                         (index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width),
-                        size.height - labelBand + (labelBand - layout.size.height) / 2f,
+                        size.height - layout.size.height - 6.dp.toPx(),
                     ),
                 )
             }

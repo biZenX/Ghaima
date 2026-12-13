@@ -22,7 +22,9 @@ adb shell am instrument -w -r \
 
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
-adb exec-out run-as dev.bizenx.ghaima cat files/header_isolation_collapsed.png \
-  > render-out/header_isolation_collapsed.png
+for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png; do
+  adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"
+done
 ls -l render-out
-test -s render-out/header_isolation_collapsed.png
+test -s render-out/hero_degree_on.png
+test -s render-out/hero_degree_off.png

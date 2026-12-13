@@ -43,6 +43,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -1021,7 +1022,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily =
     }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0f) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progress: Float, ambient: Float, modifier: Modifier, decimals: Int = 1, degreeLift: Float = 0f, showDegree: Boolean = true) {
     val context = LocalContext.current
     val number =
         WeatherFormat.temperature(snapshot.tempC, unit, decimals)
@@ -1057,16 +1058,22 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     // laid out together, so nothing can clip the sign or leave it off-screen.
                     // A number is not a sentence either, so it stays left to right in Arabic.
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        val reading = remember(number, size, letterSpacing) {
+                        val reading = remember(number, size, letterSpacing, showDegree) {
                             buildAnnotatedString {
                                 append(number)
-                                withStyle(
-                                    SpanStyle(
-                                        fontSize = size * 0.42f,
-                                        baselineShift = BaselineShift.Superscript,
-                                    ),
-                                ) {
-                                    append("°")
+                                if (showDegree) {
+                                    withStyle(
+                                        SpanStyle(
+                                            // The expanded hero runs at weight 1, which draws the
+                                            // degree as a hairline that reads as a speck. The sign
+                                            // gets its own weight so it stays legible.
+                                            fontSize = size * 0.44f,
+                                            fontWeight = FontWeight(500),
+                                            baselineShift = BaselineShift.Superscript,
+                                        ),
+                                    ) {
+                                        append("°")
+                                    }
                                 }
                             }
                         }
@@ -1091,7 +1098,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                                         lineHeight = size * 0.86f,
                                         letterSpacing = letterSpacing.sp,
                                     ),
-                                modifier = Modifier.heatHaze(hazeStrength),
+                                modifier = Modifier.heatHaze(hazeStrength).testTag(HERO_READING_TAG),
                             )
                         }
                     }
@@ -1125,6 +1132,9 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
 }
 
 private const val DIGITS_MAX_WIDTH_FRACTION = 0.95f
+
+/** The hero reading's own node, so a test can assert on the text and on its pixels alone. */
+internal const val HERO_READING_TAG = "heroReading"
 
 private fun fitDigitSize(
     measurer: TextMeasurer,
