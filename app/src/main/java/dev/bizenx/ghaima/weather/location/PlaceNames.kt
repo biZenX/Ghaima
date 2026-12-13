@@ -114,6 +114,12 @@ object PlaceNames {
             "egypt" to "مصر",
         )
 
+    /** The name as the page should show it, for a name that may have come from a cache. */
+    fun displayName(name: String): String {
+        if (AppLanguage.state.value != AppLanguage.ARABIC) return name
+        return ARABIC_PLACES[name.trim().lowercase()] ?: name
+    }
+
     private fun localised(name: String, region: String): Pair<String, String> {
         if (AppLanguage.state.value != AppLanguage.ARABIC) return name to region
         fun ar(value: String): String = ARABIC_PLACES[value.trim().lowercase()] ?: value

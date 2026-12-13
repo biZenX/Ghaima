@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
 import dev.bizenx.ghaima.data.repository.AppLanguage
+import dev.bizenx.ghaima.weather.location.PlaceNames
+import dev.bizenx.ghaima.utils.latinDigits
 import dev.bizenx.ghaima.weather.sky.AuroraForecast
 import dev.bizenx.ghaima.weather.sky.SkyEvent
 import dev.bizenx.ghaima.weather.sky.SkyEvents
@@ -987,7 +989,8 @@ private const val HEADER_EXTRAS_DP = 170f
 @Composable
 private fun LocationChip(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier, onClick: () -> Unit) {
     val view = LocalView.current
-    val place = listOf(snapshot.locationName, snapshot.region).filter { it.isNotBlank() }.joinToString(", ")
+    val place = listOf(PlaceNames.displayName(snapshot.locationName), PlaceNames.displayName(snapshot.region))
+        .filter { it.isNotBlank() }.joinToString(", ")
         .ifBlank { stringResource(R.string.weather_choose_location) }
     AssistChip(
         onClick = {
@@ -1835,11 +1838,12 @@ internal fun compass(degrees: Double): String {
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
-internal fun dayName(millis: Long): String = SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis))
+internal fun dayName(millis: Long): String =
+    SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 
 private fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis))
+    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 }
 
 internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
@@ -1848,6 +1852,7 @@ internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone
         .apply { if (zone != null) timeZone = zone }
         .format(Date(millis))
         .lowercase(Locale.getDefault())
+        .latinDigits()
 }
 
 @Composable

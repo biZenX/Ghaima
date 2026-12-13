@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.AppLanguage
+import dev.bizenx.ghaima.utils.latinDigits
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
 import dev.bizenx.ghaima.ui.core.cards.ConfigPickerItem
@@ -895,7 +896,7 @@ private fun hourLabel(context: Context, hour: Int): String {
         set(Calendar.HOUR_OF_DAY, hour)
         set(Calendar.MINUTE, 0)
     }
-    return DateFormat.getTimeFormat(context).format(time.time)
+    return DateFormat.getTimeFormat(context).format(time.time).latinDigits()
 }
 
 private fun decimalsLabel(context: Context, places: Int): String = when (places) {
