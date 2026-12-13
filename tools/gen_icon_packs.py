@@ -206,8 +206,10 @@ def shape_xml(d, role, palette, style):
         )
     if role in ("crescent", "crescent_small"):
         if style == "glass":
+            # No stroke: it would outline the bite circle too, and the moon would read as two
+            # overlapping rings instead of a crescent.
             return (
-                f'  <path android:pathData="{d}" android:fillType="evenOdd" android:strokeColor="{GLASS["rim"]}" android:strokeWidth="0.7">\n'
+                f'  <path android:pathData="{d}" android:fillType="evenOdd">\n'
                 f'    <aapt:attr name="android:fillColor">\n'
                 f'      <gradient android:type="linear" android:startX="6" android:startY="3" android:endX="18" android:endY="21">\n'
                 f'        <item android:offset="0" android:color="{GLASS["top"]}"/>\n'
