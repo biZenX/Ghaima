@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType as ComposeHapticFeedbackType
 import dev.bizenx.ghaima.domain.HapticFeedbackType
+import dev.bizenx.ghaima.data.repository.SettingsRepository
 
 /**
  * Centralized haptic feedback utility that can be toggled on/off app-wide.
