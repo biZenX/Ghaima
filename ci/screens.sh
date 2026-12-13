@@ -278,11 +278,10 @@ XML
 }
 seed_system_units
 open_settings
-scroll_down 3
-# The units row sits just above the Display section at this scroll depth on this device; the
-# accessibility dump is unreliable here, so the tap is by position and the capture shows whether it
-# opened.
-adb shell input tap 540 1125 || true
+# The units row is opened by its own label. Two blind taps by position opened the row above it
+# instead, so the position is read from the view hierarchy like every other row.
+scroll_until_text "الوحدات" 12 || true
+tap_text "الوحدات" || true
 sleep 2
 shoot settings-units-ar-system
 scroll_down 1
