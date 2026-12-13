@@ -437,7 +437,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 // The isolation band is the header's measured height plus a feather at every scroll
                 // position. It used to blend towards the header height with the collapse fraction, so
                 // during the transition the band was shorter than the header and cards showed through.
-                val headerFeatherPx = with(density) { 56.dp.toPx() }
+                val headerFeatherPx = with(density) { 40.dp.toPx() }
                 val topFadePx = if (headerBottom.floatValue > 0f) {
                     headerBottom.floatValue + headerFeatherPx
                 } else {

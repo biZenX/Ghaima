@@ -15,7 +15,7 @@ class WeatherPalette(
     val glowSecondary: Color,
     val accent: Color,
     val base: Color = Color.Black,
-    val card: Color = Color.White.copy(alpha = 0.12f),
+    val card: Color = Color.White.copy(alpha = 0.09f),
     val onBase: Color = Color.White,
     val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
 ) {
