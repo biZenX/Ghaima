@@ -14,12 +14,12 @@
   <path android:pathData="M8.40,3.70 L8.40,2.10" android:strokeColor="#E6FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
   <path android:pathData="M11.72,5.08 L12.85,3.95" android:strokeColor="#E6FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
   <group android:scaleX="0.74" android:scaleY="0.74" android:translateX="4.0" android:translateY="5.2">
-      <path android:pathData="M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96z" android:strokeColor="#8CFFFFFF" android:strokeWidth="0.7">
+      <path android:pathData="M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96z" android:strokeColor="#B3FFFFFF" android:strokeWidth="0.7">
         <aapt:attr name="android:fillColor">
           <gradient android:type="linear" android:startX="8" android:startY="3"
               android:endX="16" android:endY="21">
             <item android:offset="0" android:color="#F2FFFFFF"/>
-            <item android:offset="1" android:color="#B8C6E6FF"/>
+            <item android:offset="1" android:color="#A6BEE9FF"/>
           </gradient>
         </aapt:attr>
       </path>

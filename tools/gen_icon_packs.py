@@ -19,16 +19,16 @@ CLOUD = (
 
 GLASS = {
     "top": "#F2FFFFFF",
-    "bottom": "#B8C6E6FF",
-    "rim": "#8CFFFFFF",
+    "bottom": "#A6BEE9FF",
+    "rim": "#B3FFFFFF",
     "sun": "#FFE7A3",
     "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
     "line": "#E6FFFFFF",
 }
 CLAY = {
-    "body": "#EFE9F8",
-    "shadow": "#2E6B5FA0",
+    "body": "#DCD3F0",
+    "shadow": "#3A4B3E7A",
     "sun": "#FFC65C",
     "drop": "#7FB4F5",
     "bolt": "#FFD166",
@@ -92,7 +92,7 @@ def slot_shapes(slot):
     if slot == "clear_day":
         return sun
     if slot == "clear_night":
-        return [(circle(11.2, 12, 8.4) + " " + circle(16.2, 8.6, 7.6), "crescent")]
+        return [(circle(11.0, 12.2, 8.4) + " " + circle(17.4, 8.0, 8.0), "crescent")]
     if slot == "partly_cloudy_day":
         return (
             [(circle(8.4, 8.4, 3.5), "sun")]
@@ -101,7 +101,7 @@ def slot_shapes(slot):
         )
     if slot == "partly_cloudy_night":
         return [
-            (circle(8.6, 8.6, 4.6) + " " + circle(11.6, 6.6, 4.2), "crescent_small"),
+            (circle(8.4, 8.8, 4.8) + " " + circle(12.2, 6.2, 4.5), "crescent_small"),
             (CLOUD, "cloud_small"),
         ]
     if slot == "cloudy":
@@ -133,9 +133,7 @@ def slot_shapes(slot):
     if slot == "snow":
         return (
             [(CLOUD, "cloud_up")]
-            + flake(8.4, 20.2, 1.0)
-            + flake(12.4, 21.6, 1.0)
-            + flake(16.2, 20.2, 1.0)
+            + [(circle(8.2, 20.4, 1.3), "drop"), (circle(12.2, 21.8, 1.3), "drop"), (circle(16.2, 20.4, 1.3), "drop")]
         )
     if slot == "hail":
         return [(CLOUD, "cloud_up")] + [(circle(9.4, 20.4, 1.5), "drop"), (circle(14.8, 20.4, 1.5), "drop")]
