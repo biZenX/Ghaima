@@ -146,6 +146,8 @@ data class WeatherSnapshot(
     val providerId: String,
     val extras: WeatherExtras? = null,
     val daily: List<DailyForecast>? = null,
+    /** The place's own zone, so its hours are shown in its time and not the phone's. */
+    val timeZoneId: String? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
 
@@ -159,6 +161,25 @@ data class WeatherSnapshot(
         upcomingDays(now).firstOrNull()?.takeIf { it.dayMillis <= now && updatedAt < it.dayMillis }
 
     fun upcomingDays(now: Long = System.currentTimeMillis()): List<DailyForecast> = daily.orEmpty().filter { it.dayMillis + DAY_MS > now }
+
+    /**
+     * Day or night at [now], from the sun times the forecast carries rather than a flag on the
+     * current conditions: the hero, the sky and the hourly row then cannot disagree.
+     */
+    fun isDayAt(now: Long = System.currentTimeMillis()): Boolean {
+        val days = daily.orEmpty()
+        if (days.isEmpty()) return isDay
+        val day = days.lastOrNull { it.dayMillis <= now } ?: days.first()
+        val sunrise = day.sunriseMillis
+        val sunset = day.sunsetMillis
+        if (sunrise == null || sunset == null || sunset <= sunrise) return isDay
+        return now in sunrise until sunset
+    }
+
+    fun timeZone(): java.util.TimeZone =
+        timeZoneId?.let { runCatching { java.util.TimeZone.getTimeZone(it) }.getOrNull() }
+            ?.takeIf { it.id == timeZoneId }
+            ?: java.util.TimeZone.getDefault()
 }
 
 sealed interface WeatherError {

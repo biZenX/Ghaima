@@ -39,6 +39,9 @@ launch() {
   # A fresh emulator has no fix at all, so the app asks for a place and shows its
   # empty state. Give it Cairo and let it fetch.
   adb shell settings put secure location_mode 3 || true
+  # The emulator boots in UTC; the captures should look like the phone of someone in Cairo.
+  adb root > /dev/null 2>&1 || true
+  adb shell setprop persist.sys.timezone Africa/Cairo || true
   adb emu geo fix 31.2357 30.0444 || true
   adb shell am force-stop $PKG
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /tmp/launch.txt 2>&1

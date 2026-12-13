@@ -50,8 +50,11 @@ class WeatherPalette(
         }
 
         private fun phaseFor(snapshot: WeatherSnapshot, now: Long): Phase {
-            val rise = snapshot.extras?.sunriseMillis
-            val set = snapshot.extras?.sunsetMillis
+            // The day's own sun times first: extras are not filled by every provider, and the
+            // hour-bucket fallback below reads the phone's clock, not the place's.
+            val today = snapshot.daily.orEmpty().lastOrNull { it.dayMillis <= now }
+            val rise = today?.sunriseMillis ?: snapshot.extras?.sunriseMillis
+            val set = today?.sunsetMillis ?: snapshot.extras?.sunsetMillis
             if (rise != null && set != null) {
                 val day = 24 * 60 * 60_000L
                 val shift = Math.floorDiv(now - rise, day) * day
@@ -66,7 +69,7 @@ class WeatherPalette(
             }
             val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
             return when {
-                !snapshot.isDay -> Phase.NIGHT
+                !snapshot.isDayAt(now) -> Phase.NIGHT
                 hour in 5..7 -> Phase.DAWN
                 hour in 17..19 -> Phase.DUSK
                 else -> Phase.DAY

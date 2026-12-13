@@ -161,6 +161,7 @@ class OpenMeteoProvider : WeatherProvider {
             alerts = emptyList(),
             updatedAt = now,
             providerId = id,
+            timeZoneId = json.optString("timezone").takeIf { it.isNotBlank() },
             extras = WeatherExtras(
                 pressureHpa = optNumber("surface_pressure"),
                 visibilityKm = visibilityArray?.takeIf { !it.isNull(currentHourIndex) }?.getDouble(currentHourIndex)?.div(1000.0),

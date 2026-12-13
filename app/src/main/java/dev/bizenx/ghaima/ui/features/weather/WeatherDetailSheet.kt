@@ -277,7 +277,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     }
     val paletteNow = if (timelineActive && !atNow) virtualQuarterHour * QUARTER_HOUR_MS else now
     val palette = animatedPalette(
-        remember(snapshot?.condition, snapshot?.isDay, snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
+        remember(snapshot?.condition, snapshot?.isDayAt(), snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
             WeatherPalette.from(snapshot, paletteNow, timeOverride)
         },
     )
@@ -285,7 +285,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
     val haptics = remember(settingsVersion, effects) {
         DeviceWeatherHaptics(context).takeIf { effects && settings.isWeatherHapticsEnabled() }
     }
-    val effectSpec = remember(effects, snapshot?.condition, snapshot?.isDay, snapshot?.windKph, simulation?.id) {
+    val effectSpec = remember(effects, snapshot?.condition, snapshot?.isDayAt(), snapshot?.windKph, simulation?.id) {
         snapshot?.takeIf { effects }?.let { simulation?.spec ?: WeatherEffectSpec.from(it) } ?: WeatherEffectSpec.None
     }
     val activeTimeline = timeline?.takeIf { timelineActive }
@@ -1112,7 +1112,9 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                 },
                 condition = {
                     AnimatedContent(
-                        targetState = Triple(snapshot.condition, snapshot.isDay, conditionLabel(context, snapshot.condition)),
+                        // Same source as the hourly row: the sun times, not a flag on the current
+                        // conditions, so the hero icon cannot disagree with the hours below it.
+                        targetState = Triple(snapshot.condition, snapshot.isDayAt(), conditionLabel(context, snapshot.condition)),
                         transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
                         label = "headerCondition",
                     ) { (condition, isDay, text) ->
@@ -1358,7 +1360,7 @@ internal fun HourlySection(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                Text(formatHour(context, hour.timeMillis, snapshot.timeZone()), color = palette.onBaseMuted, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 WeatherIcon(hour.condition, hour.isDay, palette.accent, Modifier.size(32.dp))
                 Text(WeatherFormat.temperature(hour.tempC, unit), color = palette.onBase, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
                 Text(
@@ -1819,9 +1821,12 @@ private fun formatTime(context: Context, millis: Long): String {
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
 }
 
-internal fun formatHour(context: Context, millis: Long): String {
+internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis)).lowercase(Locale.getDefault())
+    return SimpleDateFormat(pattern, Locale.getDefault())
+        .apply { if (zone != null) timeZone = zone }
+        .format(Date(millis))
+        .lowercase(Locale.getDefault())
 }
 
 @Composable

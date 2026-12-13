@@ -131,7 +131,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
 
             hours.forEachIndexed { index, hour ->
                 if (index % 6 != 0) return@forEachIndexed
-                val layout = measurer.measure(formatHour(context, hour.timeMillis), labelStyle)
+                val layout = measurer.measure(formatHour(context, hour.timeMillis, snapshot.timeZone()), labelStyle)
                 // Sit the label inside its band with room to spare: drawn at the bottom edge,
                 // the card's clip sliced the glyphs, and Arabic ink reaches below its box.
                 drawText(
