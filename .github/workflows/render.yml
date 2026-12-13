@@ -41,8 +41,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:connectedGithubDebugAndroidTest --stacktrace \
-              -Pandroid.testInstrumentationRunnerArguments.class=dev.bizenx.ghaima.HeaderIsolationRenderTest
+            ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" :app:connectedGithubDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.bizenx.ghaima.HeaderIsolationRenderTest --stacktrace
             mkdir -p render-out
             adb pull /sdcard/Android/data/dev.bizenx.ghaima/files/ render-out/ || true
             ls -l render-out
