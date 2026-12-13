@@ -598,10 +598,16 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             blendMode = BlendMode.DstIn,
                                         )
                                     }
+                                    // No blur over the header band. The owner's reference leaves the
+                                    // temperature block on the plain background; ours frosted it and
+                                    // he read that as a milky panel across the top of the page. The
+                                    // fade stays, because without it a card is legible underneath
+                                    // the temperature, but nothing in that band is blurred now.
                                     .headerIsolation(
                                         bandPx = headerBottom.floatValue,
                                         featherPx = headerFeatherPx,
                                         ramp = isolationRamp,
+                                        maxBlurPx = 0f,
                                     )
                                     .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                             ) {
@@ -1626,6 +1632,11 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
         DateUtils.getRelativeTimeSpanString(event.timeMillis, now, DateUtils.DAY_IN_MILLIS).toString()
     }
     val detail = listOfNotNull(event.detailRes?.let { context.getString(it) }, event.detail).takeIf { !past }.orEmpty()
+    // DateUtils answers "Tomorrow" or "In 3 days" near an event and a full date further out. Adding
+    // the formatted day on top of a full date printed the date twice in Arabic, where the relative
+    // string already reads as a date.
+    val relativeIsDate = relative.any { it.isDigit() }
+    val when_ = if (relativeIsDate) relative else "$relative · $day"
     val year = Calendar.getInstance().apply { timeInMillis = event.timeMillis }.get(Calendar.YEAR)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -1649,11 +1660,19 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
         ) {
             Icon(painterResource(event.kind.iconRes), contentDescription = null, tint = if (past) palette.onBaseMuted else palette.accent, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = palette.onBase, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    (listOf("$relative · $day") + detail).joinToString(" · "),
+                    title,
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    (listOf(when_) + detail).joinToString(" · "),
                     color = palette.onBaseMuted,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (event.searchable && !past) {
