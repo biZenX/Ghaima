@@ -1,6 +1,7 @@
 package dev.bizenx.ghaima.weather.extra
 
 import android.content.Context
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.provider.ProviderHttp

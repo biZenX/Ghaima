@@ -11,6 +11,9 @@ echo "app=${APP_APK:-none}"
 if [ -z "$APP_APK" ]; then echo "no debug apk"; exit 1; fi
 
 adb install -r -t "$APP_APK" || exit 1
+# The emulator's own launcher throws "isn't responding" dialogs that land on top of the app and dim
+# the whole frame; they are the emulator's problem, not the app's, so they are suppressed.
+adb shell settings put global hide_error_dialogs 1 || true
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true

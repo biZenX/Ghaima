@@ -21,6 +21,7 @@ import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.size
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -35,7 +36,7 @@ internal class ForecastItem(val label: String, val icon: Int, val primary: Strin
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = System.currentTimeMillis()
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = SimpleDateFormat(pattern, Locale.getDefault())
+    val format = SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
@@ -52,7 +53,7 @@ internal fun hourlyItems(context: Context, weather: WidgetWeather): List<Forecas
 }
 
 internal fun dailyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
-    val format = SimpleDateFormat("EEE", Locale.getDefault())
+    val format = SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value))
     return weather.snapshot?.upcomingDays().orEmpty().take(MAX_ITEMS).mapIndexed { index, day ->
         ForecastItem(
             label = if (index == 0) context.getString(R.string.weather_detail_today) else format.format(Date(day.dayMillis)),

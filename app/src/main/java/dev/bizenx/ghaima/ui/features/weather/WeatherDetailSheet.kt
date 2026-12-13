@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.weather.sky.AuroraForecast
 import dev.bizenx.ghaima.weather.sky.SkyEvent
 import dev.bizenx.ghaima.weather.sky.SkyEvents
@@ -1615,7 +1616,7 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
     val view = LocalView.current
     val title = event.name?.let { stringResource(event.titleRes, it) } ?: stringResource(event.titleRes)
     val past = event.timeMillis < now - 60 * 60_000L
-    val day = SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(event.timeMillis))
+    val day = SimpleDateFormat("EEE d MMM", AppLanguage.locale(AppLanguage.state.value)).format(Date(event.timeMillis))
     val relative = if (abs(event.timeMillis - now) < 60 * 60_000L) {
         stringResource(R.string.sky_now)
     } else {
@@ -1834,16 +1835,16 @@ internal fun compass(degrees: Double): String {
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
-internal fun dayName(millis: Long): String = SimpleDateFormat("EEE", Locale.getDefault()).format(Date(millis))
+internal fun dayName(millis: Long): String = SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis))
 
 private fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis))
 }
 
 internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, Locale.getDefault())
+    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
         .apply { if (zone != null) timeZone = zone }
         .format(Date(millis))
         .lowercase(Locale.getDefault())
@@ -1924,7 +1925,7 @@ internal fun AmbientClock(
     val is24Hour = DateFormat.is24HourFormat(context)
     val pattern = if (is24Hour) "HH:mm" else "h:mm"
     val shown = timeMillis ?: now
-    val text = remember(shown, pattern) { SimpleDateFormat(pattern, Locale.getDefault()).format(Date(shown)) }
+    val text = remember(shown, pattern) { SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)) }
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
@@ -1965,7 +1966,7 @@ internal fun AmbientClock(
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
                 if (!is24Hour) {
-                    val meridiem = remember(shown) { SimpleDateFormat("a", Locale.getDefault()).format(Date(shown)) }
+                    val meridiem = remember(shown) { SimpleDateFormat("a", AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)) }
                     CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
                 }
             }
@@ -1983,7 +1984,7 @@ private fun timelineDayLabel(context: Context, shown: Long, now: Long): String {
     return when (days) {
         0L -> context.getString(R.string.weather_detail_today)
         1L -> context.getString(R.string.timeline_tomorrow)
-        else -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(shown))
+        else -> SimpleDateFormat("EEEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(shown))
     }
 }
 

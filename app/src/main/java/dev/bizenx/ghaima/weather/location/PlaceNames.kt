@@ -75,7 +75,7 @@ object PlaceNames {
 
     /** Name and region for a coordinate, or null when nothing could name it. */
     suspend fun resolve(latitude: Double, longitude: Double): Pair<String, String>? {
-        cached(latitude, longitude)?.let { return it }
+        cached(latitude, longitude)?.let { (name, region) -> return localised(name, region) }
         platform(latitude, longitude)?.let { (name, region) ->
             remember(latitude, longitude, name, region)
             return name to region

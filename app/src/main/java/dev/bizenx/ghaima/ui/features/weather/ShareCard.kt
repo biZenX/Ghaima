@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
@@ -467,7 +468,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                 maxLines = 1,
             )
             Text(
-                SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(moment.timeMillis)) +
+                SimpleDateFormat("EEEE, d MMMM", AppLanguage.locale(AppLanguage.state.value)).format(Date(moment.timeMillis)) +
                     if (moment.timeMillis > System.currentTimeMillis() + 30 * 60_000L) " · ${formatHour(context, moment.timeMillis)}" else "",
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyLarge,
