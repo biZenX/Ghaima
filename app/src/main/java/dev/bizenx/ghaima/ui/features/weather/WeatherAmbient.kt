@@ -78,6 +78,21 @@ import java.util.Calendar
 internal val AMBIENT_EDGE_GAP = 16.dp
 internal const val AMBIENT_SURFACE_PREFIX = "ambient-hourly"
 
+/**
+ * The page's own sky: one gradient from the top of the status bar to the bottom edge.
+ *
+ * It never lands on the base colour, which is pure black in the night palette. The bottom of the sky
+ * is the sky's own colour, deep but still blue, so the page reads as one continuous sky and no
+ * part of it is black.
+ */
+internal fun pageSkyBrush(palette: WeatherPalette): Brush =
+    Brush.verticalGradient(
+        0f to palette.glow,
+        0.45f to palette.glowSecondary,
+        0.78f to lerp(palette.glowSecondary, palette.base, 0.55f),
+        1f to lerp(palette.glowSecondary, palette.base, 0.78f),
+    )
+
 // The gradient and the sun or moon, shared by the main screen and the screensaver.
 @Composable
 internal fun BoxScope.WeatherSkyBackground(
@@ -87,21 +102,7 @@ internal fun BoxScope.WeatherSkyBackground(
     collapse: () -> Float,
     rise: () -> Float = { 1f },
 ) {
-    Box(
-        Modifier
-            .matchParentSize()
-            .background(
-                // The page never lands on the base colour, which is pure black in the night
-                // palette: the bottom of the sky is the sky's own colour, deep but still blue, so
-                // the page reads as one continuous sky from the status bar to the bottom edge.
-                Brush.verticalGradient(
-                    0f to palette.glow,
-                    0.45f to palette.glowSecondary,
-                    0.78f to lerp(palette.glowSecondary, palette.base, 0.55f),
-                    1f to lerp(palette.glowSecondary, palette.base, 0.78f),
-                ),
-            ),
-    )
+    Box(Modifier.matchParentSize().background(pageSkyBrush(palette)))
     snapshot?.let { SkyBody(it, now, collapse, rise) }
     LocationScene(snapshot, palette, collapse)
 }
