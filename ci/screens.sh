@@ -193,6 +193,9 @@ adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /de
 sleep 12
 dismiss_anr
 shoot home-ar-device
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 2
+shoot home-ar-scrolled
 open_settings
 sleep 2
 shoot settings-ar
@@ -204,6 +207,10 @@ adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /de
 sleep 10
 dismiss_anr
 shoot home-en-device
+# Scrolled so a card sits over the sun's glow: that is where the backdrop blur can actually be seen.
+adb shell input swipe 540 1400 540 800 300 || true
+sleep 2
+shoot home-en-scrolled
 open_settings
 sleep 2
 shoot settings-en

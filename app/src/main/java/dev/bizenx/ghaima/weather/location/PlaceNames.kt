@@ -11,6 +11,7 @@ package dev.bizenx.ghaima.weather.location
 
 import android.content.Context
 import android.location.Geocoder
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.weather.provider.ProviderHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,20 +81,53 @@ object PlaceNames {
             return name to region
         }
         ProviderHttp.networkReverseGeocode(latitude, longitude)?.let { (name, region) ->
-            remember(latitude, longitude, name, region)
-            return name to region
+            val pair = localised(name, region)
+            remember(latitude, longitude, pair.first, pair.second)
+            return pair
         }
         return null
     }
 
-    // The platform geocoder: on-device, no request, and spelled the way the device spells places.
+    // Places the owner actually sees, in the language the page is in. The platform geocoder answers
+    // in the device's language on many phones and some answer only in Latin, so this covers the
+    // cities around him and the country; anything else keeps the geocoder's own spelling rather
+    // than being guessed at.
+    private val ARABIC_PLACES =
+        mapOf(
+            "cairo" to "القاهرة",
+            "giza" to "الجيزة",
+            "alexandria" to "الإسكندرية",
+            "shubra el kheima" to "شبرا الخيمة",
+            "banha" to "بنها",
+            "qalyub" to "قليوب",
+            "al khusous" to "الخصوص",
+            "el khosous" to "الخصوص",
+            "al qalyubiyah" to "القليوبية",
+            "qalyubia" to "القليوبية",
+            "tanta" to "طنطا",
+            "mansoura" to "المنصورة",
+            "port said" to "بورسعيد",
+            "suez" to "السويس",
+            "ismailia" to "الإسماعيلية",
+            "aswan" to "أسوان",
+            "luxor" to "الأقصر",
+            "egypt" to "مصر",
+        )
+
+    private fun localised(name: String, region: String): Pair<String, String> {
+        if (AppLanguage.state.value != AppLanguage.ARABIC) return name to region
+        fun ar(value: String): String = ARABIC_PLACES[value.trim().lowercase()] ?: value
+        return ar(name) to ar(region)
+    }
+
+    // The platform geocoder: on-device, no request, and asked for the language the page is in.
     private suspend fun platform(latitude: Double, longitude: Double): Pair<String, String>? =
         withContext(Dispatchers.IO) {
             val context = appContext ?: return@withContext null
             if (!Geocoder.isPresent()) return@withContext null
             runCatching {
                 @Suppress("DEPRECATION")
-                val address = Geocoder(context, Locale.getDefault()).getFromLocation(latitude, longitude, 1)?.firstOrNull()
+                val address = Geocoder(context, AppLanguage.locale(AppLanguage.state.value)).getFromLocation(latitude, longitude, 1)?.firstOrNull()
                     ?: return@runCatching null
                 val name =
                     listOf(address.locality, address.subLocality, address.subAdminArea, address.adminArea, address.countryName)
@@ -102,7 +136,7 @@ object PlaceNames {
                 val region =
                     address.adminArea?.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
                         ?: address.countryName.orEmpty()
-                name to region
+                localised(name, region)
             }.getOrNull()
         }
 }

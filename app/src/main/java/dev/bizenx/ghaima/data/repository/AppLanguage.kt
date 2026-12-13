@@ -28,15 +28,20 @@ object AppLanguage {
 
     fun load(context: Context) {
         state.value = prefs(context).getString(KEY, ARABIC)?.takeIf { it.isNotBlank() } ?: ARABIC
+        Locale.setDefault(locale(state.value))
     }
 
     fun set(context: Context, tag: String) {
         if (tag == state.value) return
         prefs(context).edit().putString(KEY, tag).apply()
         state.value = tag
+        Locale.setDefault(locale(tag))
     }
 
-    fun locale(tag: String): Locale = Locale.forLanguageTag(tag)
+    // Western digits in every language, including Arabic: the owner wants one numeral system across
+    // the app, so the locale carries the latn numbering system and every formatter that reads it
+    // follows without each one being patched.
+    fun locale(tag: String): Locale = Locale.forLanguageTag("$tag-u-nu-latn")
 
     fun isRtl(tag: String): Boolean =
         TextUtils.getLayoutDirectionFromLocale(locale(tag)) == android.view.View.LAYOUT_DIRECTION_RTL
