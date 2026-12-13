@@ -15,12 +15,12 @@ class WeatherPalette(
     val glowSecondary: Color,
     val accent: Color,
     val base: Color = Color.Black,
-    val card: Color = Color.White.copy(alpha = 0.09f),
+    val card: Color = Color.White.copy(alpha = 0.12f),
     val onBase: Color = Color.White,
     val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
 ) {
     private enum class Phase(val sky: Color, val skyLow: Color, val accent: Color) {
-        NIGHT(Color(0xFF0B1230), Color(0xFF070B1C), Color(0xFFB8C4FF)),
+        NIGHT(Color(0xFF16224A), Color(0xFF0C1734), Color(0xFFB8C4FF)),
         DAWN(Color(0xFF4A3470), Color(0xFF8A4B5E), Color(0xFFFFB38A)),
         DAY(Color(0xFF14609F), Color(0xFF0C3C66), Color(0xFFFFD166)),
         DUSK(Color(0xFF5B2B66), Color(0xFF9A4A3C), Color(0xFFFF9E80)),
@@ -50,6 +50,19 @@ class WeatherPalette(
         }
 
         private fun phaseFor(snapshot: WeatherSnapshot, now: Long): Phase {
+            // The sky body and this palette have to agree, or the page shows a moon over a daytime
+            // blue. skyState is the same computation the sky itself uses, so the phase comes from it
+            // first and the sun-time guesswork below is only the fallback.
+            skyState(snapshot, now)?.let { (t, isSun) ->
+                return when {
+                    isSun && t < 0.08f -> Phase.DAWN
+                    isSun && t > 0.92f -> Phase.DUSK
+                    isSun -> Phase.DAY
+                    t > 0.94f -> Phase.DUSK
+                    t < 0.06f -> Phase.DAWN
+                    else -> Phase.NIGHT
+                }
+            }
             // The day's own sun times first: extras are not filled by every provider, and the
             // hour-bucket fallback below reads the phone's clock, not the place's.
             val today = snapshot.daily.orEmpty().lastOrNull { it.dayMillis <= now }

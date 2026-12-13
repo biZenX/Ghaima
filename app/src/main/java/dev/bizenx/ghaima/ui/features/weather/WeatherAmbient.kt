@@ -89,8 +89,8 @@ internal fun pageSkyBrush(palette: WeatherPalette): Brush =
     Brush.verticalGradient(
         0f to palette.glow,
         0.45f to palette.glowSecondary,
-        0.78f to lerp(palette.glowSecondary, palette.base, 0.55f),
-        1f to lerp(palette.glowSecondary, palette.base, 0.78f),
+        0.78f to lerp(palette.glowSecondary, palette.base, 0.30f),
+        1f to lerp(palette.glowSecondary, palette.base, 0.48f),
     )
 
 // The gradient and the sun or moon, shared by the main screen and the screensaver.

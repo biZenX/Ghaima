@@ -182,9 +182,11 @@ shoot tablet-scrolled
 # The language the owner now picks in Settings, and the place the app names by itself.
 seed_device_location
 adb emu geo fix 31.2357 30.0444 || true
+dismiss_anr
 seed_language ar
 adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /dev/null 2>&1 || true
 sleep 12
+dismiss_anr
 shoot home-ar-device
 open_settings
 sleep 2
@@ -195,6 +197,7 @@ sleep 2
 seed_language en
 adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /dev/null 2>&1 || true
 sleep 10
+dismiss_anr
 shoot home-en-device
 open_settings
 sleep 2
