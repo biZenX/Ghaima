@@ -95,6 +95,46 @@ shoot() { # name
   echo "wrote shots/$1.png"
 }
 
+# The About card sits at the bottom of Settings, so scroll until its own text is on screen instead
+# of guessing a number of swipes.
+scroll_until_text() { # text, max swipes
+  local want="$1" max="${2:-10}" i=0
+  while [ "$i" -lt "$max" ]; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+    if grep -Fq "$want" /tmp/ui.xml 2>/dev/null; then echo "found: $want"; return 0; fi
+    adb shell input swipe 540 1700 540 700 300 || true
+    sleep 2
+    i=$((i + 1))
+  done
+  echo "not found: $want"
+  return 1
+}
+
+# Tap a settings row by its label, read from the view hierarchy, so the capture does not
+# depend on where a swipe happened to leave it.
+tap_text() {
+  local want="$1"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+  local b x1 y1 x2 y2
+  b=$(tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$want\"" | head -1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$b" ]; then echo "no node: $want"; return 1; fi
+  x1=$(echo "$b" | cut -d' ' -f1); y1=$(echo "$b" | cut -d' ' -f2)
+  x2=$(echo "$b" | cut -d' ' -f3); y2=$(echo "$b" | cut -d' ' -f4)
+  echo "tap $want at $(( (x1 + x2) / 2 )),$(( (y1 + y2) / 2 ))"
+  adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) || true
+  sleep 3
+}
+
+open_settings() {
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.SettingsActivity > /dev/null 2>&1 || true
+  sleep 8
+  dismiss_anr
+}
+
 shoot_with() { # name, wm args...
   local name=$1; shift
   adb shell "$@" || true
@@ -126,6 +166,35 @@ seed "القاهرة"
 launch
 shoot arabic
 
+# The About card in Arabic: his two complaints were there, so it is captured in both languages.
+open_settings
+scroll_until_text "من Monk" || true
+shoot settings-about-ar
+
+# Every unit row on "System" with the region set to Egypt: the resolved set must be metric. This
+# is the path his phone takes once the rows are not overridden.
+seed_system_units() {
+  cat > /tmp/prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarding_completed" value="true" />
+    <string name="weather_location_mode">manual</string>
+    <string name="weather_manual_location">30.0444|31.2357|Cairo</string>
+    <string name="weather_units">system</string>
+    <string name="weather_wind_unit">system</string>
+    <string name="weather_pressure_unit">system</string>
+    <string name="weather_distance_unit">system</string>
+    <string name="weather_precipitation_unit">system</string>
+</map>
+XML
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
+}
+seed_system_units
+open_settings
+scroll_until_text "الوحدات" || true
+tap_text "الوحدات" || true
+shoot settings-units-ar-system
+
 # Settings with the decimal-places control set to two, so the picker is seen holding a value.
 seed_decimals() {
   cat > /tmp/prefs.xml <<XML
@@ -144,22 +213,6 @@ adb shell cmd locale set-app-locales $PKG --locales en || true
 seed_decimals
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.SettingsActivity > /dev/null 2>&1 || true
-# Tap a settings row by its label, read from the view hierarchy, so the capture does not
-# depend on where a swipe happened to leave it.
-tap_text() {
-  local want="$1"
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
-  local b x1 y1 x2 y2
-  b=$(tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$want\"" | head -1 \
-    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
-  if [ -z "$b" ]; then echo "no node: $want"; return 1; fi
-  x1=$(echo "$b" | cut -d' ' -f1); y1=$(echo "$b" | cut -d' ' -f2)
-  x2=$(echo "$b" | cut -d' ' -f3); y2=$(echo "$b" | cut -d' ' -f4)
-  echo "tap $want at $(( (x1 + x2) / 2 )),$(( (y1 + y2) / 2 ))"
-  adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) || true
-  sleep 3
-}
 
 sleep 8
 shoot settings-1
@@ -171,6 +224,10 @@ shoot settings-units
 adb shell input swipe 540 1600 540 1000 300 || true
 sleep 3
 shoot settings-units-2
+
+open_settings
+scroll_until_text "Developed by Monk" || true
+shoot settings-about-en
 
 adb shell wm size reset || true
 adb shell wm density reset || true

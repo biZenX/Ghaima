@@ -1,8 +1,5 @@
 package dev.bizenx.ghaima.weather
 
-import android.icu.util.LocaleData
-import android.icu.util.ULocale
-import androidx.core.text.util.LocalePreferences
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 
 enum class TemperatureUnit(val id: String, val symbol: String) {
@@ -57,14 +54,17 @@ data class WeatherUnits(
         fun scientificDistance(): DistanceUnit = DistanceUnit.KM
         fun scientificPrecipitation(): PrecipitationUnit = PrecipitationUnit.CM
 
-        fun from(settings: SettingsRepository): WeatherUnits = WeatherUnits(
-            temperature = resolve(settings.getWeatherUnits(), TemperatureUnit.entries, { it.id }, ::systemTemperature, ::scientificTemperature),
-            wind = resolve(settings.getWindUnit(), WindSpeedUnit.entries, { it.id }, ::systemWind, ::scientificWind),
-            pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, ::systemPressure, ::scientificPressure),
-            distance = resolve(settings.getDistanceUnit(), DistanceUnit.entries, { it.id }, ::systemDistance, ::scientificDistance),
-            precipitation = resolve(settings.getPrecipitationUnit(), PrecipitationUnit.entries, { it.id }, ::systemPrecipitation, ::scientificPrecipitation),
-            temperatureDecimals = settings.getTemperatureDecimals(),
-        )
+        fun from(settings: SettingsRepository): WeatherUnits {
+            val country = settings.deviceCountryIso()
+            return WeatherUnits(
+                temperature = resolve(settings.getWeatherUnits(), TemperatureUnit.entries, { it.id }, { systemTemperature(country) }, ::scientificTemperature),
+                wind = resolve(settings.getWindUnit(), WindSpeedUnit.entries, { it.id }, { systemWind(country) }, ::scientificWind),
+                pressure = resolve(settings.getPressureUnit(), PressureUnit.entries, { it.id }, { systemPressure(country) }, ::scientificPressure),
+                distance = resolve(settings.getDistanceUnit(), DistanceUnit.entries, { it.id }, { systemDistance(country) }, ::scientificDistance),
+                precipitation = resolve(settings.getPrecipitationUnit(), PrecipitationUnit.entries, { it.id }, { systemPrecipitation(country) }, ::scientificPrecipitation),
+                temperatureDecimals = settings.getTemperatureDecimals(),
+            )
+        }
 
         // "scientific" is a real preset, "system" follows the device, and a stale stored value falls back to the preset.
         private fun <T> resolve(
@@ -81,28 +81,30 @@ data class WeatherUnits(
 
         private enum class Region { METRIC, UK, US }
 
-        private fun region(): Region {
-            val system = LocaleData.getMeasurementSystem(ULocale.forLocale(java.util.Locale.getDefault()))
-            return when (system) {
-                LocaleData.MeasurementSystem.US -> Region.US
-                LocaleData.MeasurementSystem.UK -> Region.UK
-                else -> Region.METRIC
-            }
+        /**
+         * Units follow the country, not the language. A phone set to English (US) in Egypt is still
+         * an Egyptian phone, and reading Fahrenheit there is wrong; only the countries that really
+         * use the imperial set get it.
+         */
+        private fun region(country: String): Region = when (country.uppercase(java.util.Locale.ROOT)) {
+            "US", "PR", "GU", "VI", "AS", "MP" -> Region.US
+            "GB" -> Region.UK
+            else -> Region.METRIC
         }
 
-        fun systemTemperature(): TemperatureUnit =
-            if (LocalePreferences.getTemperatureUnit() == LocalePreferences.TemperatureUnit.FAHRENHEIT) {
-                TemperatureUnit.FAHRENHEIT
-            } else {
-                TemperatureUnit.CELSIUS
-            }
+        fun systemTemperature(country: String): TemperatureUnit =
+            if (region(country) == Region.US) TemperatureUnit.FAHRENHEIT else TemperatureUnit.CELSIUS
 
-        fun systemWind(): WindSpeedUnit = if (region() == Region.METRIC) WindSpeedUnit.KPH else WindSpeedUnit.MPH
+        fun systemWind(country: String): WindSpeedUnit =
+            if (region(country) == Region.METRIC) WindSpeedUnit.KPH else WindSpeedUnit.MPH
 
-        fun systemPressure(): PressureUnit = if (region() == Region.US) PressureUnit.INHG else PressureUnit.HPA
+        fun systemPressure(country: String): PressureUnit =
+            if (region(country) == Region.US) PressureUnit.INHG else PressureUnit.HPA
 
-        fun systemDistance(): DistanceUnit = if (region() == Region.METRIC) DistanceUnit.KM else DistanceUnit.MILES
+        fun systemDistance(country: String): DistanceUnit =
+            if (region(country) == Region.METRIC) DistanceUnit.KM else DistanceUnit.MILES
 
-        fun systemPrecipitation(): PrecipitationUnit = if (region() == Region.US) PrecipitationUnit.INCHES else PrecipitationUnit.MM
+        fun systemPrecipitation(country: String): PrecipitationUnit =
+            if (region(country) == Region.US) PrecipitationUnit.INCHES else PrecipitationUnit.MM
     }
 }

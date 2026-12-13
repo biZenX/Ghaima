@@ -436,6 +436,7 @@ fun WeatherSettingsUI(
                     },
                 )
                 AnimatedVisibility(visible = unitsExpanded) {
+                    val unitsCountry = remember { settings.deviceCountryIso() }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         UnitPickerItem(
                             title = R.string.weather_units_temperature,
@@ -443,7 +444,8 @@ fun WeatherSettingsUI(
                             iconRes = R.drawable.rounded_thermostat_24,
                             id = { it.id },
                             symbol = { it.symbol },
-                            system = WeatherUnits.systemTemperature(),
+                            system = WeatherUnits.systemTemperature(unitsCountry),
+                            scientific = WeatherUnits.scientificTemperature(),
                             stored = settings.getWeatherUnits(),
                             onSelected = settings::setWeatherUnits,
                         )
@@ -466,7 +468,8 @@ fun WeatherSettingsUI(
                             iconRes = R.drawable.rounded_air_24,
                             id = { it.id },
                             symbol = { it.symbol },
-                            system = WeatherUnits.systemWind(),
+                            system = WeatherUnits.systemWind(unitsCountry),
+                            scientific = WeatherUnits.scientificWind(),
                             stored = settings.getWindUnit(),
                             onSelected = settings::setWindUnit,
                         )
@@ -476,7 +479,8 @@ fun WeatherSettingsUI(
                             iconRes = R.drawable.rounded_compress_24,
                             id = { it.id },
                             symbol = { it.symbol },
-                            system = WeatherUnits.systemPressure(),
+                            system = WeatherUnits.systemPressure(unitsCountry),
+                            scientific = WeatherUnits.scientificPressure(),
                             stored = settings.getPressureUnit(),
                             onSelected = settings::setPressureUnit,
                         )
@@ -486,7 +490,8 @@ fun WeatherSettingsUI(
                             iconRes = R.drawable.rounded_visibility_24,
                             id = { it.id },
                             symbol = { it.symbol },
-                            system = WeatherUnits.systemDistance(),
+                            system = WeatherUnits.systemDistance(unitsCountry),
+                            scientific = WeatherUnits.scientificDistance(),
                             stored = settings.getDistanceUnit(),
                             onSelected = settings::setDistanceUnit,
                         )
@@ -496,7 +501,8 @@ fun WeatherSettingsUI(
                             iconRes = R.drawable.rounded_water_drop_24,
                             id = { it.id },
                             symbol = { it.symbol },
-                            system = WeatherUnits.systemPrecipitation(),
+                            system = WeatherUnits.systemPrecipitation(unitsCountry),
+                            scientific = WeatherUnits.scientificPrecipitation(),
                             stored = settings.getPrecipitationUnit(),
                             onSelected = settings::setPrecipitationUnit,
                         )
@@ -912,15 +918,24 @@ private fun <T> UnitPickerItem(
     id: (T) -> String,
     symbol: (T) -> String,
     system: T,
+    scientific: T,
     stored: String,
     onSelected: (String) -> Unit,
 ) {
     var selected by remember { mutableStateOf(stored) }
     val systemLabel = stringResource(R.string.weather_units_system)
-    val current = options.firstOrNull { id(it) == selected }
+    val scientificLabel = stringResource(R.string.weather_units_scientific)
+    // Show the unit that is actually in force. The app default is the scientific preset, and it
+    // used to be drawn as "System (°F)": the row named a preset it was not on, and the symbols it
+    // printed were the device's, not the ones the numbers were using.
+    val active = when (selected) {
+        SettingsRepository.WEATHER_UNITS_SYSTEM -> "$systemLabel (${symbol(system)})"
+        SettingsRepository.WEATHER_UNITS_SCIENTIFIC -> "$scientificLabel (${symbol(scientific)})"
+        else -> options.firstOrNull { id(it) == selected }?.let(symbol) ?: "$scientificLabel (${symbol(scientific)})"
+    }
     ConfigPickerItem(
         title = stringResource(title),
-        selectedValue = current?.let(symbol) ?: "$systemLabel (${symbol(system)})",
+        selectedValue = active,
         iconRes = iconRes,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -929,6 +944,13 @@ private fun <T> UnitPickerItem(
             onClick = {
                 selected = SettingsRepository.WEATHER_UNITS_SYSTEM
                 onSelected(SettingsRepository.WEATHER_UNITS_SYSTEM)
+            },
+        )
+        SegmentedDropdownMenuItem(
+            text = { Text("$scientificLabel (${symbol(scientific)})") },
+            onClick = {
+                selected = SettingsRepository.WEATHER_UNITS_SCIENTIFIC
+                onSelected(SettingsRepository.WEATHER_UNITS_SCIENTIFIC)
             },
         )
         options.forEach { option ->

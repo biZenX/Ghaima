@@ -169,6 +169,21 @@ class SettingsRepository(
     fun setWeatherManualLocation(latitude: Double, longitude: Double, name: String) =
         putString(KEY_WEATHER_MANUAL_LOCATION, "$latitude|$longitude|${name.replace("|", " ")}")
 
+    /**
+     * The country the phone is actually in, which is what decides metric or imperial for the
+     * "system" unit option. The SIM comes first, then the network, and the device region only when
+     * neither is available: an Egyptian SIM on a phone set to English (US) must not read Fahrenheit.
+     */
+    @Suppress("DEPRECATION", "MissingPermission")
+    fun deviceCountryIso(): String {
+        val telephony = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+        val sim = runCatching { telephony?.simCountryIso }.getOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
+        if (sim.length == 2) return sim
+        val network = runCatching { telephony?.networkCountryIso }.getOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
+        if (network.length == 2) return network
+        return appContext.resources.configuration.locales[0]?.country.orEmpty().uppercase(java.util.Locale.ROOT)
+    }
+
     fun getWeatherUnits(): String = getString(KEY_WEATHER_UNITS, WEATHER_UNITS_SCIENTIFIC) ?: WEATHER_UNITS_SCIENTIFIC
 
     /** How many decimal places a temperature shows: 0, 1 or 2. */

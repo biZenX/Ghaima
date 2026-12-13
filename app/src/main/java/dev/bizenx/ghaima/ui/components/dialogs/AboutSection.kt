@@ -92,7 +92,7 @@ fun AboutSection(
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         } catch (_: Exception) {
-            "Unknown"
+            context.getString(R.string.version_unknown)
         }
 
     Surface(
@@ -111,7 +111,10 @@ fun AboutSection(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "$appName v$versionName", style = MaterialTheme.typography.headlineLarge)
+            Text(
+                text = stringResource(R.string.about_version_format, appName, versionName),
+                style = MaterialTheme.typography.headlineLarge,
+            )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -157,7 +160,7 @@ fun AboutSection(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.avatar),
-                    contentDescription = "Developer Avatar",
+                    contentDescription = stringResource(R.string.about_avatar_description),
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
@@ -216,7 +219,7 @@ fun AboutSection(
                             val mailUri = "mailto:abdelrhmanbit@proton.me".toUri()
                             val emailIntent =
                                 Intent(Intent.ACTION_SENDTO, mailUri).apply {
-                                    putExtra(Intent.EXTRA_SUBJECT, "Hello from Ghaima")
+                                    putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.about_email_subject))
                                 }
                             try {
                                 context.startActivity(

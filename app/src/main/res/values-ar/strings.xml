@@ -98,6 +98,11 @@
     <string name="share_include_hourly">مع الساعات</string>
     <string name="share_include_sun">مع الشمس والقمر</string>
 
+    <string name="weather_units_scientific">علمي</string>
+    <string name="about_version_format">%1$s نسخة %2$s</string>
+    <string name="about_avatar_description">صورة المطوّر</string>
+    <string name="about_email_subject">رسالة من غيمة</string>
+    <string name="version_unknown">غير معروف</string>
     <string name="app_description">تطبيق طقس بواجهة هادئة وخلفية مرسومة.</string>
     <string name="developed_by_format">من %1$s</string>
     <string name="app_developer_name">Monk</string>
@@ -218,7 +223,7 @@
     <string name="app_canvas">Canvas</string>
     <string name="app_tasks">Tasks</string>
     <string name="app_github_username">biZenX</string>
-    <string name="app_repo_name">/ Ghaima</string>
+    <string name="app_repo_name">/ غيمة</string>
     <string name="app_essentials">Essentials</string>
     <string name="label_top_contributors">أكبر المساهمين</string>
     <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر بتشغّل غيمة</string>
