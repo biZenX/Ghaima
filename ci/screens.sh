@@ -31,6 +31,28 @@ XML
   adb shell "run-as $PKG cat shared_prefs/ghaima_prefs.xml" || true
 }
 
+# The app keeps its own language choice, so the Android per-app locale is not what it reads.
+seed_language() { # ar|en
+  printf "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"language\">%s</string>\n</map>\n" "$1" > /tmp/lang.xml
+  adb shell "run-as $PKG mkdir -p shared_prefs" || true
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/app_language.xml'" < /tmp/lang.xml || true
+  adb shell am force-stop $PKG
+}
+
+# The device fix the app resolves by itself, with no place pinned: this is the path the owner's
+# phone takes, and the pill has to end up with a real name out of it.
+seed_device_location() {
+  cat > /tmp/prefs-device.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarding_completed" value="true" />
+    <string name="weather_location_mode">device</string>
+</map>
+XML
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs-device.xml || true
+  adb shell am force-stop $PKG
+}
+
 seed "Cairo"
 
 mkdir -p shots
@@ -157,11 +179,42 @@ shoot tablet-scrolled
 # Back to the size the phone capture used before switching language. Two captures at different
 # sizes cannot be compared column for column, which is how a one-column "shift" was read into a
 # pair that had none.
+# The language the owner now picks in Settings, and the place the app names by itself.
+seed_device_location
+adb emu geo fix 31.2357 30.0444 || true
+seed_language ar
+adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /dev/null 2>&1 || true
+sleep 12
+shoot home-ar-device
+open_settings
+sleep 2
+shoot settings-ar
+adb shell input keyevent KEYCODE_BACK || true
+sleep 2
+
+seed_language en
+adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.WeatherActivity > /dev/null 2>&1 || true
+sleep 10
+shoot home-en-device
+open_settings
+sleep 2
+shoot settings-en
+adb shell input keyevent KEYCODE_BACK || true
+sleep 1
+
+# The launcher label, which is the first thing the owner looks at.
+adb shell input keyevent KEYCODE_HOME || true
+sleep 3
+shoot launcher-en
+seed_language ar
+sleep 2
+shoot launcher-ar
+
 adb shell wm size reset || true
 adb shell wm density reset || true
 sleep 2
 
-adb shell cmd locale set-app-locales $PKG --locales ar-EG || true
+seed_language ar
 seed "القاهرة"
 launch
 shoot arabic
@@ -209,7 +262,7 @@ XML
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
 }
 
-adb shell cmd locale set-app-locales $PKG --locales en || true
+seed_language en
 seed_decimals
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.SettingsActivity > /dev/null 2>&1 || true
