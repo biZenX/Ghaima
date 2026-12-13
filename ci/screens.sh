@@ -94,6 +94,32 @@ seed "القاهرة"
 launch
 shoot arabic
 
+# Settings with the decimal-places control set to two, so the picker is seen holding a value.
+seed_decimals() {
+  cat > /tmp/prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarding_completed" value="true" />
+    <string name="weather_location_mode">manual</string>
+    <string name="weather_manual_location">30.0444|31.2357|Cairo</string>
+    <int name="temperature_decimals" value="2" />
+</map>
+XML
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
+}
+
+adb shell cmd locale set-app-locales $PKG --locales en || true
+seed_decimals
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/dev.bizenx.ghaima.ui.activities.SettingsActivity > /dev/null 2>&1 || true
+sleep 8
+shoot settings-1
+for i in 2 3 4 5; do
+  adb shell input swipe 540 1800 540 700 300 || true
+  sleep 3
+  shoot "settings-$i"
+done
+
 adb shell wm size reset || true
 adb shell wm density reset || true
 adb logcat -d -b crash | tail -40 || true
