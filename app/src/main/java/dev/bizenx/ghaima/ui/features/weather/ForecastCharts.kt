@@ -114,11 +114,17 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                 drawCircle(palette.onBase, radius = 4.dp.toPx(), center = Offset(x, y))
                 val layout = measurer.measure(units.temperature(hours[index].tempC), valueStyle)
                 val above = hours[index].tempC == maxTemp
+                // Keep the value out of the hour-label band: a low point near the axis would
+                // otherwise drop its number on top of the labels.
+                val belowTop = y + 6.dp.toPx()
+                val valueTop =
+                    if (above || belowTop + layout.size.height > chartBottom) y - layout.size.height - 4.dp.toPx()
+                    else belowTop
                 drawText(
                     layout,
                     topLeft = Offset(
                         (x - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width),
-                        if (above) y - layout.size.height - 4.dp.toPx() else y + 6.dp.toPx(),
+                        valueTop,
                     ),
                 )
             }
