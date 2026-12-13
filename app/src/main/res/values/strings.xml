@@ -381,4 +381,8 @@
     <string name="dev_notification_sent">Notification sent</string>
     <string name="dev_notification_blocked">Notifications are blocked for Ghaima</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
+    <string name="weather_units_decimals">Decimal places</string>
+    <string name="weather_decimals_none">None</string>
+    <string name="weather_decimals_one">1 place</string>
+    <string name="weather_decimals_two">2 places</string>
 </resources>

@@ -98,7 +98,8 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             val rainBottom = size.height - labelBand
             hours.forEachIndexed { index, hour ->
                 if (hour.chanceOfRain <= 0) return@forEachIndexed
-                val barHeight = rainBand * hour.chanceOfRain / 100f
+                // A few percent is a hairline that reads as a stray dash; give it a floor.
+                val barHeight = (rainBand * hour.chanceOfRain / 100f).coerceAtLeast(3.dp.toPx())
                 drawRoundRect(
                     color = palette.accent.copy(alpha = 0.25f + 0.55f * hour.chanceOfRain / 100f),
                     topLeft = Offset(index * step - barWidth / 2, rainBottom - barHeight),
@@ -140,9 +141,14 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             hours.forEachIndexed { index, hour ->
                 if (index % 6 != 0) return@forEachIndexed
                 val layout = measurer.measure(formatHour(context, hour.timeMillis), labelStyle)
+                // Sit the label inside its band: drawn at the very bottom edge the card's clip
+                // sliced the glyphs in half.
                 drawText(
                     layout,
-                    topLeft = Offset((index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height),
+                    topLeft = Offset(
+                        (index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width),
+                        size.height - labelBand + (labelBand - layout.size.height) / 2f,
+                    ),
                 )
             }
         }

@@ -447,6 +447,19 @@ fun WeatherSettingsUI(
                             stored = settings.getWeatherUnits(),
                             onSelected = settings::setWeatherUnits,
                         )
+                        ConfigPickerItem(
+                            title = stringResource(R.string.weather_units_decimals),
+                            selectedValue = decimalsLabel(context, settings.getTemperatureDecimals()),
+                            iconRes = R.drawable.rounded_straighten_24,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            listOf(0, 1, 2).forEach { places ->
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(decimalsLabel(context, places)) },
+                                    onClick = { settings.setTemperatureDecimals(places) },
+                                )
+                            }
+                        }
                         UnitPickerItem(
                             title = R.string.weather_units_wind,
                             options = WindSpeedUnit.entries,
@@ -848,6 +861,12 @@ private fun hourLabel(context: Context, hour: Int): String {
         set(Calendar.MINUTE, 0)
     }
     return DateFormat.getTimeFormat(context).format(time.time)
+}
+
+private fun decimalsLabel(context: Context, places: Int): String = when (places) {
+    0 -> context.getString(R.string.weather_decimals_none)
+    2 -> context.getString(R.string.weather_decimals_two)
+    else -> context.getString(R.string.weather_decimals_one)
 }
 
 private fun intervalLabel(context: Context, minutes: Int): String =

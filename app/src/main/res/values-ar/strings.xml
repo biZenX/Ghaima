@@ -394,6 +394,10 @@
         <item quantity="one">بدر بعد يوم</item>
         <item quantity="other">بدر بعد %1$d أيام</item>
     </plurals>
+    <string name="weather_units_decimals">الخانات العشرية</string>
+    <string name="weather_decimals_none">بدون</string>
+    <string name="weather_decimals_one">خانة واحدة</string>
+    <string name="weather_decimals_two">خانتين</string>
 </resources>
 
 
