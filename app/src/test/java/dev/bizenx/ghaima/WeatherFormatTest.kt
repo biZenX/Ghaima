@@ -45,8 +45,17 @@ class WeatherFormatTest {
 
     @Test
     fun theUnitsObjectDefaultsToWholeDegrees() {
-        assertEquals("8°", dev.bizenx.ghaima.weather.WeatherUnits().temperature(8.3).plain())
-        assertEquals("9°", dev.bizenx.ghaima.weather.WeatherUnits().temperature(8.5).plain())
+        val scientific =
+            dev.bizenx.ghaima.weather.WeatherUnits(
+                temperature = TemperatureUnit.CELSIUS,
+                wind = WindSpeedUnit.KPH,
+                pressure = PressureUnit.ATM,
+                distance = DistanceUnit.KM,
+                precipitation = PrecipitationUnit.CM,
+            )
+        assertEquals("8°", scientific.temperature(8.3).plain())
+        assertEquals("9°", scientific.temperature(8.5).plain())
+        assertEquals("8.3°", scientific.copy(temperatureDecimals = 1).temperature(8.3).plain())
     }
 
     @Test
