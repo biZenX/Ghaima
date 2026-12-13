@@ -29,8 +29,8 @@ class LocalizationTest {
     private val arabicLetters = Regex("[\\u0600-\\u06FF]")
     private val latinWords = Regex("[A-Za-z]+")
     private val formatSpec = Regex("%[0-9]+\\$[-+ 0#]*[0-9]*[a-zA-Z]|%[-+ 0#]*[0-9]*[a-zA-Z]")
-    private val egyptFlag = "\uD83C\uDDEA\uD83C\uDDEC"
-    private val sriLankaFlag = "\uD83C\uDDF1\uD83C\uDDF0"
+    // No flag anywhere: the owner does not want the app claiming where he is from.
+    private val flagCharacters = Regex("[\uD83C\uDDE6-\uD83C\uDDFF]")
 
     // The product name, in Latin letters in every locale: an Arabic launcher label does not work
     // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
@@ -50,6 +50,8 @@ class LocalizationTest {
 
     private fun words(text: String): Set<String> {
         val plain = decoded(text).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            // A \n escape is punctuation, not a word.
+            .replace(Regex("\\\\[nrt]"), " ")
         return latinWords.findAll(formatSpec.replace(plain, " ")).map { it.value }.toSet()
     }
 
@@ -92,14 +94,12 @@ class LocalizationTest {
     }
 
     @Test
-    fun theAboutCardSaysEgyptAndNotAnotherCountry() {
-        val line = value(english, "developed_by_format")
-        assertTrue("the About card does not carry the Egyptian flag", line.contains(egyptFlag))
-        assertFalse("the About card carries the Sri Lankan flag", line.contains(sriLankaFlag))
-        assertTrue("the Arabic About card does not carry the Egyptian flag", value(arabic, "developed_by_format").contains(egyptFlag))
-        assertTrue("the Egyptian About card does not carry the Egyptian flag", value(egyptian, "developed_by_format").contains(egyptFlag))
-        assertFalse("the Arabic About card carries a foreign flag", value(arabic, "developed_by_format").contains(sriLankaFlag))
-        assertFalse("the Egyptian About card carries a foreign flag", value(egyptian, "developed_by_format").contains(sriLankaFlag))
+    fun noStringCarriesAFlag() {
+        listOf("values" to english, "values-ar" to arabic, "values-ar-rEG" to egyptian).forEach { (name, xml) ->
+            val offending = entries(xml).filterValues { flagCharacters.containsMatchIn(it) }.keys
+            assertTrue("a flag is drawn in $name: $offending", offending.isEmpty())
+        }
+        assertFalse("the About card still carries a flag", flagCharacters.containsMatchIn(value(english, "developed_by_format")))
     }
 
     @Test

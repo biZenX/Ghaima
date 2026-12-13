@@ -107,7 +107,7 @@
     <string name="about_email_subject">رسالة من Atmo</string>
     <string name="version_unknown">غير معروف</string>
     <string name="app_description">تطبيق طقس بواجهة هادئة وخلفية مرسومة.</string>
-    <string name="developed_by_format">من %1$s \uD83C\uDDEA\uD83C\uDDEC</string>
+    <string name="developed_by_format">من %1$s\nبكل ❤️</string>
     <string name="app_developer_name">Monk</string>
     <string name="compatibility_mode_title">وضع التوافق</string>
     <string name="compatibility_info">يقلل المؤثرات على الأجهزة الأبطأ.</string>
