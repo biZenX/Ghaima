@@ -281,6 +281,10 @@ open_settings
 # The units row is opened by its own label. Two blind taps by position opened the row above it
 # instead, so the position is read from the view hierarchy like every other row.
 scroll_until_text "الوحدات" 12 || true
+# The row is found at the bottom edge of the page, where a tap lands under the navigation bar, so
+# the list is nudged up before the row is tapped.
+adb shell input swipe 540 1500 540 1050 300 || true
+sleep 1
 tap_text "الوحدات" || true
 sleep 2
 shoot settings-units-ar-system
