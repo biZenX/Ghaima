@@ -425,6 +425,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
+                // The same sky, blurred, kept only under the cards: what a card shows through its
+                // tint is the sky as it actually is at that spot, diffused by the glass.
+                GlassBackdrop(
+                    snapshot = snapshot,
+                    now = presentation.clock,
+                    palette = palette,
+                    collapse = { collapse.floatValue },
+                    surfaces = rainSurfaces,
+                )
                 // The isolation band is the header's measured height plus a feather at every scroll
                 // position. It used to blend towards the header height with the collapse fraction, so
                 // during the transition the band was shorter than the header and cards showed through.
