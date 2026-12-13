@@ -4,6 +4,6 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-  <group android:translateY="0.9"><path android:pathData="M3.20,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z M9.70,12.00 a7.90,7.90 0 1,0 15.80,0 a7.90,7.90 0 1,0 -15.80,0 z" android:fillType="evenOdd" android:fillColor="#3A4B3E7A"/></group>
-  <path android:pathData="M3.20,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z M9.70,12.00 a7.90,7.90 0 1,0 15.80,0 a7.90,7.90 0 1,0 -15.80,0 z" android:fillType="evenOdd" android:fillColor="#DCD3F0"/>
+  <group android:translateY="0.9"><path android:pathData="M3.00,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z M6.40,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z" android:fillType="evenOdd" android:fillColor="#3A4B3E7A"/></group>
+  <path android:pathData="M3.00,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z M6.40,12.00 a8.40,8.40 0 1,0 16.80,0 a8.40,8.40 0 1,0 -16.80,0 z" android:fillType="evenOdd" android:fillColor="#DCD3F0"/>
 </vector>

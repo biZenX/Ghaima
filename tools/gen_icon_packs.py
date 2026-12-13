@@ -18,9 +18,9 @@ CLOUD = (
 )
 
 GLASS = {
-    "top": "#EDF3FCFF",
-    "bottom": "#AFC3E4FF",
-    "rim": "#B37E97BE",
+    "top": "#DCE6F6FF",
+    "bottom": "#A8BEDFFF",
+    "rim": "#CC5E7A9E",
     "sun": "#FFE7A3",
     "drop": "#CFE3FF",
     "bolt": "#FFF0B8",
@@ -92,7 +92,7 @@ def slot_shapes(slot):
     if slot == "clear_day":
         return sun
     if slot == "clear_night":
-        return [(circle(11.6, 12, 8.4) + " " + circle(17.6, 12, 7.9), "crescent")]
+        return [(circle(11.4, 12, 8.4) + " " + circle(14.8, 12, 8.4), "crescent")]
     if slot == "partly_cloudy_day":
         return (
             [(circle(8.4, 8.4, 3.5), "sun")]
@@ -101,7 +101,7 @@ def slot_shapes(slot):
         )
     if slot == "partly_cloudy_night":
         return [
-            (circle(8.0, 6.6, 4.6) + " " + circle(11.4, 6.6, 4.3), "crescent_small"),
+            (circle(7.8, 6.9, 4.7) + " " + circle(9.7, 6.9, 4.7), "crescent_small"),
             (CLOUD, "cloud_low"),
         ]
     if slot == "cloudy":
@@ -156,9 +156,9 @@ DETAIL = {
     ],
     "rain_chance": [(drop(9.4, 12.6, 1.25), "drop"), (drop(15.6, 13.6, 0.95), "drop")],
     "precipitation": [(drop(8.4, 11.4, 1.0), "drop"), (drop(12.6, 14.4, 1.0), "drop"), (drop(16.6, 10.6, 0.8), "drop")],
-    "uv": [(circle(10.6, 13.4, 3.2), "sun")]
-    + rays(10.6, 13.4, 4.4, 6.0)
-    + [("M18.6,16.2 L18.6,7.4", "line"), ("M16.2,9.8 L18.6,7.4 L21.0,9.8", "line")],
+    "uv": [(circle(12, 14.0, 3.1), "sun")]
+    + rays(12, 14.0, 4.2, 5.4, count=8)
+    + [("M12,22.0 L12,3.4", "line"), ("M9.4,6.0 L12,3.4 L14.6,6.0", "line")],
     "temperature": [("M12,5.0 a2.4,2.4 0 0 1 2.4,2.4 v7.8 a4.3,4.3 0 1 1 -4.8,0 v-7.8 a2.4,2.4 0 0 1 2.4,-2.4 z", "line")],
     "pressure": [(circle(12, 12, 7.4), "line"), ("M12,12 L15.8,8.4", "line")],
     "visibility": [
