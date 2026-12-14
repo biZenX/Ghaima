@@ -398,7 +398,7 @@ private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
 }
 
 private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
-    val name = "${context.getString(R.string.app_name)}-${System.currentTimeMillis()}.png"
+    val name = "${context.getString(R.string.app_slug)}-${System.currentTimeMillis()}.png"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -410,7 +410,7 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         return resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
     }
     @Suppress("DEPRECATION")
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), context.getString(R.string.app_name)).apply { mkdirs() }
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), context.getString(R.string.app_slug)).apply { mkdirs() }
     val file = File(dir, name)
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)

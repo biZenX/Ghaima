@@ -18,6 +18,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -161,7 +164,13 @@ internal fun RollingClock(
     val tracker = remember { DirectionTracker() }
     val tracked = tracker.update(text)
     val rising = forward ?: tracked
-    Row(modifier.clipToBounds()) {
+    // Each digit sits in a slot as wide as the widest digit, so a roll from 1 to 8 cannot change the
+    // row's width and push the last character outside it. That clipping is what showed a time as
+    // "23:4": the row was measured on the digits already on screen.
+    // A digit is about 0.62 em wide in the clock's face, and giving every digit that slot keeps the
+    // row's width constant while a digit rolls.
+    val slotWidth = with(LocalDensity.current) { (style.fontSize.value * 0.62f).sp.toDp() }
+    Row(modifier) {
         text.forEachIndexed { index, char ->
             key(text.length - index) {
                 AnimatedContent(
@@ -174,8 +183,17 @@ internal fun RollingClock(
                             .using(SizeTransform(clip = true))
                     },
                     label = "timelineDigit",
+                    modifier = Modifier.width(slotWidth),
                 ) { digit ->
-                    Text(digit.toString(), color = color, style = style, maxLines = 1, softWrap = false)
+                    Text(
+                        digit.toString(),
+                        color = color,
+                        style = style,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(slotWidth),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

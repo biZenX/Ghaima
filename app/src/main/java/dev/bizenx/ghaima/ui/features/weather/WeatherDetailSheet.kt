@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
 import dev.bizenx.ghaima.data.repository.AppLanguage
+import dev.bizenx.ghaima.ui.theme.IbmPlexSansArabic
 import dev.bizenx.ghaima.weather.location.PlaceNames
 import dev.bizenx.ghaima.utils.latinDigits
 import dev.bizenx.ghaima.weather.sky.AuroraForecast
@@ -1078,12 +1079,15 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     // stroke 0.020 of the cap. It eases to the bold condensed state as the header collapses.
     val weightAxis = lerp(1f, 800f, progress).roundToInt()
     val widthAxis = lerp(52f, 125f, progress).roundToInt()
-    val font = temperatureFont(widthAxis, weightAxis)
+    // Arabic reads the reading in the app's own bundled face at a real weight. The variable Latin
+    // face at its lightest axis is what made the big number look like a hairline in the device font.
+    val arabicHero by remember { derivedStateOf { AppLanguage.state.value == AppLanguage.ARABIC } }
+    val font = if (arabicHero) IbmPlexSansArabic else temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
     // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
     // at the expanded hero, and a 250 face puts the sign's stroke at the same 13px.
     val degreeWeight = maxOf(250, weightAxis)
-    val degreeFont = temperatureFont(widthAxis, degreeWeight)
+    val degreeFont = if (arabicHero) IbmPlexSansArabic else temperatureFont(widthAxis, degreeWeight)
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
     val textMeasurer = rememberTextMeasurer()
@@ -1877,6 +1881,19 @@ private fun errorLabel(context: Context, error: WeatherError?): String {
 internal fun compass(degrees: Double): String {
     val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
+}
+
+/**
+ * The same direction in the UI's own language. The providers report the direction the wind blows
+ * FROM (Open-Meteo wind_direction_10m, AccuWeather Wind.Direction, PirateWeather windBearing), so the
+ * words name where it comes from, which is the convention every weather service uses and the one a
+ * reader expects: 270 degrees is a westerly, not wind going west.
+ */
+internal fun compassWords(degrees: Double): String {
+    val arabic = listOf("الشمال", "الشمال الشرقي", "الشرق", "الجنوب الشرقي", "الجنوب", "الجنوب الغربي", "الغرب", "الشمال الغربي")
+    val english = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+    val index = (((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8
+    return if (AppLanguage.state.value == AppLanguage.ARABIC) "من ${arabic[index]}" else "from ${english[index]}"
 }
 
 internal fun dayName(millis: Long): String =

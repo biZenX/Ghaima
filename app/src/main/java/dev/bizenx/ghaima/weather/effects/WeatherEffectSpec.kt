@@ -27,9 +27,9 @@ data class WeatherEffectSpec(val layers: List<WeatherEffectLayer>) {
             val slant = (snapshot.windKph / 60.0).coerceIn(0.0, 0.6).toFloat()
             val layers = when (snapshot.condition) {
                 WeatherCondition.CLEAR ->
-                    if (snapshot.isDay) listOf(WeatherEffectLayer.SunGlow(1f)) else listOf(WeatherEffectLayer.Stars(1f))
+                    if (snapshot.isDay) emptyList() else listOf(WeatherEffectLayer.Stars(1f))
                 WeatherCondition.PARTLY_CLOUDY -> listOfNotNull(
-                    WeatherEffectLayer.SunGlow(0.5f).takeIf { snapshot.isDay },
+                    
                     WeatherEffectLayer.Stars(0.4f).takeIf { !snapshot.isDay },
                     WeatherEffectLayer.Clouds(0.4f),
                 )
