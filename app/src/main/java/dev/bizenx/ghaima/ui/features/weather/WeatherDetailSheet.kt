@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
 import dev.bizenx.ghaima.data.repository.AppLanguage
-import dev.bizenx.ghaima.ui.theme.IbmPlexSansArabic
 import dev.bizenx.ghaima.weather.location.PlaceNames
 import dev.bizenx.ghaima.utils.latinDigits
 import dev.bizenx.ghaima.weather.sky.AuroraForecast
@@ -1078,13 +1077,14 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     val widthAxis = lerp(52f, 125f, progress).roundToInt()
     // Arabic reads the reading in the app's own bundled face at a real weight. The variable Latin
     // face at its lightest axis is what made the big number look like a hairline in the device font.
-    val arabicHero by remember { derivedStateOf { AppLanguage.state.value == AppLanguage.ARABIC } }
-    val font = if (arabicHero) IbmPlexSansArabic else temperatureFont(widthAxis, weightAxis)
+    // The digits are the upstream face in both languages, per the owner's rule, so the hero uses
+    // their variable font exactly as upstream's Header does.
+    val font = temperatureFont(widthAxis, weightAxis)
     // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
     // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
     // at the expanded hero, and a 250 face puts the sign's stroke at the same 13px.
     val degreeWeight = maxOf(250, weightAxis)
-    val degreeFont = if (arabicHero) IbmPlexSansArabic else temperatureFont(widthAxis, degreeWeight)
+    val degreeFont = temperatureFont(widthAxis, degreeWeight)
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
     val textMeasurer = rememberTextMeasurer()
