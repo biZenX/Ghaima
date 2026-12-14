@@ -49,8 +49,8 @@ android {
         applicationId = "dev.bizenx.ghaima"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.0.9"
+        versionCode = 18
+        versionName = "1.0.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
