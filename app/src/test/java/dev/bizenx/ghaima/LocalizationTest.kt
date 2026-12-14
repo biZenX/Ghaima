@@ -37,7 +37,8 @@ class LocalizationTest {
 
     // The product name, in Latin letters in every locale: an Arabic launcher label does not work
     // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
-    private val productName = "Atmo"
+    private val productName = "جوي"
+    private val latinProductName = "jawwi"
 
     private fun entries(xml: String): Map<String, String> =
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
@@ -69,9 +70,12 @@ class LocalizationTest {
     }
 
     @Test
-    fun theProductNameIsLatinEverywhere() {
-        // Only the base file carries it now; the overrides inherit it rather than repeating it.
-        assertEquals(productName, value(english, "app_name"))
+    fun theProductNameIsTheOwnersNameInBothScripts() {
+        // The owner named the app جوي. An Arabic screen shows that name; an English screen shows
+        // the Latin spelling, so neither UI mixes scripts inside its own prose.
+        assertEquals(latinProductName, value(english, "app_name"))
+        assertEquals(productName, value(arabic, "app_name"))
+        assertEquals(productName, value(egyptian, "app_name"))
     }
 
     @Test
@@ -86,16 +90,19 @@ class LocalizationTest {
         listOf("values-ar" to arabic, "values-ar-rEG" to egyptian).forEach { (name, xml) ->
             val offenders = entries(xml).filter { (key, text) ->
                 val shared = words(source[key].orEmpty())
-                words(text).any { it != productName && it !in shared }
+                words(text).any { it != productName && it !in shared } && key != "app_name" && key != "app_slug"
             }.keys
             assertTrue("Latin words with no English counterpart in $name: $offenders", offenders.isEmpty())
         }
     }
 
     @Test
-    fun theArabicBuildNamesItselfInLatin() {
-        assertTrue(value(arabic, "app_repo_name").contains(productName))
-        assertTrue(value(egyptian, "app_repo_name").contains(productName))
+    fun theArabicBuildNamesItselfInLatinOnTheRepo() {
+        // The screen name is Arabic everywhere, but the repository it points at keeps its Latin name,
+        // so the credit line is the one place the Latin spelling has to appear.
+        val repo = "Ghaima"
+        assertTrue(value(arabic, "app_repo_name").contains(repo))
+        assertTrue(value(egyptian, "app_repo_name").contains(repo))
     }
 
     /**

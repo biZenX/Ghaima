@@ -1883,19 +1883,6 @@ internal fun compass(degrees: Double): String {
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
-/**
- * The same direction in the UI's own language. The providers report the direction the wind blows
- * FROM (Open-Meteo wind_direction_10m, AccuWeather Wind.Direction, PirateWeather windBearing), so the
- * words name where it comes from, which is the convention every weather service uses and the one a
- * reader expects: 270 degrees is a westerly, not wind going west.
- */
-internal fun compassWords(degrees: Double): String {
-    val arabic = listOf("الشمال", "الشمال الشرقي", "الشرق", "الجنوب الشرقي", "الجنوب", "الجنوب الغربي", "الغرب", "الشمال الغربي")
-    val english = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
-    val index = (((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8
-    return if (AppLanguage.state.value == AppLanguage.ARABIC) "من ${arabic[index]}" else "from ${english[index]}"
-}
-
 internal fun dayName(millis: Long): String =
     SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 

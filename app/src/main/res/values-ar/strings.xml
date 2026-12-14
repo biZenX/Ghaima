@@ -104,7 +104,7 @@
     <string name="weather_units_scientific">علمي</string>
     <string name="about_version_format">%1$s نسخة %2$s</string>
     <string name="about_avatar_description">صورة المطوّر</string>
-    <string name="about_email_subject">رسالة من Atmo</string>
+    <string name="about_email_subject">رسالة من جوي</string>
     <string name="version_unknown">غير معروف</string>
     <string name="app_description">تطبيق طقس بواجهة هادئة وخلفية مرسومة.</string>
     <string name="developed_by_format">من %1$s\nبكل ❤️</string>
@@ -203,7 +203,7 @@
     <string name="map_layer_satellite">الأقمار</string>
     <string name="precise_location_title">موقع دقيق</string>
     <string name="precise_location_on">مفعّل</string>
-<string name="welcome_title">أهلاً بك في Atmo</string>
+<string name="welcome_title">أهلاً بك في جوي</string>
     <string name="action_lets_begin">لنبدأ</string>
     <string name="onboarding_location_title">تفضيلات الموقع</string>
     <string name="onboarding_location_subtitle">اسمح بالوصول إلى موقعك أو ابحث عن مدينة. يمكنك تغيير ذلك لاحقاً.</string>
@@ -227,37 +227,37 @@
     <string name="shorten_paste_button">لصق</string>
     <string name="weather_api_key_title">مفتاح الـAPI</string>
     <string name="screensaver_auto_animate">تحريك السكرين سيفر لوحده</string>
-    <string name="island_provider_label">Atmo</string>
-    <string name="island_provider_description">Atmo عايزة تعرض الجو الحالي والتنبيهات والتوقعات على الآيلاند بتاعك.</string>
+    <string name="island_provider_label">جوي</string>
+    <string name="island_provider_description">جوي عايزة تعرض الجو الحالي والتنبيهات والتوقعات على الآيلاند بتاعك.</string>
     <string name="weather_icon_style_meteocons">Meteocons</string>
     <string name="weather_icon_style_weather_icons">Weather Icons</string>
     <string name="weather_icon_style_fluent_3d">Fluent 3D</string>
     <string name="weather_icon_style_noto_3d">Noto 3D</string>
     <string name="weather_icon_style_phosphor">Phosphor</string>
     <string name="weather_icon_style_tabler">Tabler</string>
-    <string name="widget_weather_label">Atmo</string>
-    <string name="widget_hourly_label">Atmo كل ساعة</string>
-    <string name="widget_daily_label">Atmo يوم بيوم</string>
-    <string name="widget_weather_empty">افتح Atmo</string>
+    <string name="widget_weather_label">جوي</string>
+    <string name="widget_hourly_label">جوي كل ساعة</string>
+    <string name="widget_daily_label">جوي يوم بيوم</string>
+    <string name="widget_weather_empty">افتح جوي</string>
     <string name="label_other_apps">تطبيقات تانية</string>
     <string name="app_airsync">AirSync</string>
     <string name="app_zenzero">ZenZero</string>
     <string name="app_canvas">Canvas</string>
     <string name="app_tasks">Tasks</string>
     <string name="app_github_username">biZenX</string>
-    <string name="app_repo_name">/ Atmo</string>
+    <string name="app_repo_name">/ Ghaima</string>
     <string name="app_essentials">Essentials</string>
     <string name="label_top_contributors">أكبر المساهمين</string>
-    <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر بتشغّل Atmo</string>
+    <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر بتشغّل جوي</string>
     <string name="developer_options_title">خيارات المطوّر</string>
     <string name="developer_options_enabled">خيارات المطوّر اتفتحت</string>
     <string name="developer_options_disabled">خيارات المطوّر اتقفلت</string>
     <string name="dev_simulate_alerts_title">محاكاة التنبيهات</string>
     <string name="location_visualization_title">شكل المكان</string>
     <string name="dev_simulate_location_title">محاكاة نوع المكان</string>
-    <string name="precise_location_info">Atmo شغالة بمكانك التقريبي. لو سمحت بالمكان الدقيق، بيتستخدم بس لتحديد الجو والرادار والرياح بالظبط عندك، مثلًا لو مدينتك متقسمة على أكتر من منطقة توقعات.
+    <string name="precise_location_info">جوي شغالة بمكانك التقريبي. لو سمحت بالمكان الدقيق، بيتستخدم بس لتحديد الجو والرادار والرياح بالظبط عندك، مثلًا لو مدينتك متقسمة على أكتر من منطقة توقعات.
 
-مكانك بيتشاف بس وقت ما الجو بيتحدّث. بيتبعت إحداثيات لمصادر الجو والرادار اللي انت اختارتها، ولمرة واحدة لـ Open-Meteo عشان تختار شكل الأرض ورا السما. Atmo عمرها ما بتحفظه على سيرفر بتاعها، ولا بتشاركه مع حد، ولا بتستخدمه في إعلانات.
+مكانك بيتشاف بس وقت ما الجو بيتحدّث. بيتبعت إحداثيات لمصادر الجو والرادار اللي انت اختارتها، ولمرة واحدة لـ Open-Meteo عشان تختار شكل الأرض ورا السما. جوي عمرها ما بتحفظه على سيرفر بتاعها، ولا بتشاركه مع حد، ولا بتستخدمه في إعلانات.
 
 تقدر ترجع للمكان التقريبي في أي وقت من إعدادات النظام.</string>
     <string name="onboarding_thanks">شكرًا على الدعم &lt;3</string>
@@ -403,9 +403,9 @@
     <string name="onboarding_perm_notifications_title">الإشعارات</string>
     <string name="onboarding_perm_notifications_usage">اختياري. عشان ملخص الصبح وتنبيه قبل المطر.</string>
     <string name="nowcast_none">مفيش مطر متوقع في الساعتين الجايين</string>
-    <string name="widget_nowcast_label">مطر Atmo</string>
+    <string name="widget_nowcast_label">مطر جوي</string>
     <string name="widget_nowcast_description">المطر في الساعتين الجايين</string>
-    <string name="widget_aqi_label">هوا Atmo</string>
+    <string name="widget_aqi_label">هوا جوي</string>
     <string name="widget_aqi_description">مؤشر جودة الهوا الحالي</string>
     <string name="history_title">آخر 30 يوم</string>
     <string name="history_actual">أعلى حرارة يوميًا</string>
@@ -415,7 +415,7 @@
     <string name="nowcast_two_hours">ساعتين</string>
     <string name="dev_send_notification">ابعت إشعار دلوقتي</string>
     <string name="dev_notification_sent">الإشعار اتبعت</string>
-    <string name="dev_notification_blocked">الإشعارات مقفولة لAtmo</string>
+    <string name="dev_notification_blocked">الإشعارات مقفولة لجوي</string>
     <string name="dev_notification_no_weather">مفيش جو متحمّل لسه</string>
     <plurals name="moon_full_in_days">
         <item quantity="one">بدر بعد يوم</item>
@@ -425,6 +425,8 @@
     <string name="weather_decimals_none">بدون</string>
     <string name="weather_decimals_one">خانة واحدة</string>
     <string name="weather_decimals_two">خانتين</string>
+    <string name="app_name">جوي</string>
+    <string name="app_slug">jawwi</string>
 </resources>
 
 
