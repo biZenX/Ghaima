@@ -247,6 +247,18 @@ adb shell input swipe 540 1500 540 1150 300 || true
 sleep 2
 shoot sky-events-ar
 
+# The map card: the owner reported seams and brightness blocks in the satellite layer and the wind
+# row sitting on top of the image. Both are captured before they go back to him.
+scroll_until_text "القمر الصناعي" 18 || true
+sleep 2
+shoot radar-wind-ar
+tap_text "القمر الصناعي" || true
+sleep 8
+shoot radar-satellite-ar
+tap_text "الأمطار" || true
+sleep 6
+shoot radar-rain-ar
+
 # The owner's phone is short: his screenshot is 727x1600, about 360x800 dp, and the hour strip's
 # labels were clipped there. Captured at that size, and again at a larger system font scale, because
 # a scale the card cannot hold clips the label at the top first.
