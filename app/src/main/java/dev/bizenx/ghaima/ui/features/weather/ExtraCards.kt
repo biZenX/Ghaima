@@ -117,7 +117,7 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
         DetailGrid(
             buildList {
                 marine.waveHeightM?.let {
-                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f m".format(it) + (marine.waveDirectionDeg?.let { d -> " ${compass(d)}" } ?: "")))
+                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f m".format(it) + (marine.waveDirectionDeg?.let { d -> " ${windDirectionWords(d)}" } ?: "")))
                 }
                 marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} s")) }
                 marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f m".format(it))) }

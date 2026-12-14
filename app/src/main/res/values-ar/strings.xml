@@ -427,6 +427,17 @@
     <string name="weather_decimals_two">خانتين</string>
     <string name="app_name">جوي</string>
     <string name="app_slug">jawwi</string>
+    <string name="wind_from">من %1$s</string>
+    <string-array name="wind_directions">
+        <item>الشمال</item>
+        <item>الشمال الشرقي</item>
+        <item>الشرق</item>
+        <item>الجنوب الشرقي</item>
+        <item>الجنوب</item>
+        <item>الجنوب الغربي</item>
+        <item>الغرب</item>
+        <item>الشمال الغربي</item>
+    </string-array>
 </resources>
 
 

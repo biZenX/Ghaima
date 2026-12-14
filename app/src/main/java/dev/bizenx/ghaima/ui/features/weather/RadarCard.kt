@@ -869,7 +869,7 @@ private fun WindStats(
                 bottom = if (onImage) 16.dp else 14.dp,
             ),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it) } ?: "–", color, Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1f))
         WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), color, Modifier.weight(1f))
         WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", color, Modifier.weight(1f))
     }

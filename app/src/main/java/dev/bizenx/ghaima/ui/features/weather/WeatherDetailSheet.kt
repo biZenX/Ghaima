@@ -1880,6 +1880,22 @@ private fun errorLabel(context: Context, error: WeatherError?): String {
     return if (detail != null) "$base: $detail" else base
 }
 
+/**
+ * The direction as a word in the UI's own language. The providers report where the wind blows FROM
+ * (Open-Meteo wind_direction_10m, AccuWeather Wind.Direction, PirateWeather windBearing), which is
+ * the convention every weather service uses and the one a reader expects: 270 degrees is a westerly.
+ * The words live in resources so an Arabic screen reads "من الشمال الغربي" rather than a Latin code.
+ */
+@Composable
+internal fun windDirectionWords(degrees: Double): String =
+    windDirectionWords(androidx.compose.ui.platform.LocalContext.current, degrees)
+
+internal fun windDirectionWords(context: android.content.Context, degrees: Double): String {
+    val names = context.resources.getStringArray(R.array.wind_directions)
+    val index = (((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8
+    return context.getString(R.string.wind_from, names[index.coerceIn(0, names.size - 1)])
+}
+
 internal fun compass(degrees: Double): String {
     val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]

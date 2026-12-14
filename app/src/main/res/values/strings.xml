@@ -414,4 +414,15 @@
     <string name="weather_decimals_none">None</string>
     <string name="weather_decimals_one">1 place</string>
     <string name="weather_decimals_two">2 places</string>
+    <string name="wind_from">from %1$s</string>
+    <string-array name="wind_directions">
+        <item>north</item>
+        <item>north-east</item>
+        <item>east</item>
+        <item>south-east</item>
+        <item>south</item>
+        <item>south-west</item>
+        <item>west</item>
+        <item>north-west</item>
+    </string-array>
 </resources>
