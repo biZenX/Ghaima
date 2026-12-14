@@ -27,6 +27,9 @@ seed() {
     <boolean name="onboarding_completed" value="true" />
     <string name="weather_location_mode">manual</string>
     <string name="weather_manual_location">30.0444|31.2357|$1</string>
+    <!-- The radar card only renders when a provider is chosen; the app default is off, so the map
+         was never on screen in any capture. The owner's own phone has it on. -->
+    <string name="radar_provider">rainviewer</string>
 </map>
 XML
   adb shell "run-as $PKG mkdir -p shared_prefs" || true
