@@ -453,10 +453,7 @@ private fun ModeCarousel(
     }
 }
 
-// Tiles are drawn at their own resolution: a 0.5-unit tile is cardWidth / (TILES_ACROSS * 2), and the
-// satellite and base tiles are 256 px, so 2.4 keeps that near 1:1 instead of stretching every tile about
-// twice its size, which is what made each tile's resampling edge read as a seam.
-private const val RADAR_TILES_ACROSS = 2.4f
+private const val RADAR_TILES_ACROSS = 1.2f
 private const val MAX_RADAR_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val LOOP_FRAME_MS = 600L
