@@ -22,7 +22,10 @@ OFF = "shots/glass-off.png"
 # moon. What matters is that the two frames differ at all while the rest of the page is identical,
 # which is what a compositing backdrop looks like and what a transparent one cannot produce.
 MIN_PIXELS_CHANGED = 0.0002  # 0.02% of the frame
-MIN_CHANNEL_DELTA = 4
+# The sun and moon are drawn crisp above the blur now, so they no longer supply the difference: what
+# is left is the card tint itself, which measures at most 3 levels on the night sky. The bar is the
+# smallest delta a tint can produce, and the share of the frame still has to clear MIN_PIXELS_CHANGED.
+MIN_CHANNEL_DELTA = 2
 # The switch only touches the cards, so the sky around them has to be identical between the two
 # captures. If most of the frame moved, the two frames are not the same moment (a scroll, an
 # animation) and the comparison proves nothing, which the first version of this check missed: it
