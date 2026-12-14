@@ -270,6 +270,12 @@ while [ "$i" -lt 10 ]; do
     tap_text "الأقمار" || true
     sleep 10
     shoot radar-satellite-ar
+    # The carousel can swallow the first tap. If the layer did not change, tap again and keep both.
+    if cmp -s "shots/radar-wind-ar.png" "shots/radar-satellite-ar.png"; then
+      tap_text "الأقمار" || true
+      sleep 12
+      shoot radar-satellite-ar
+    fi
     tap_text "الأمطار" || true
     sleep 8
     shoot radar-rain-ar
