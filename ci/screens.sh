@@ -249,14 +249,17 @@ shoot sky-events-ar
 
 # The map card: the owner reported seams and brightness blocks in the satellite layer and the wind
 # row sitting on top of the image. Both are captured before they go back to him.
-scroll_until_text "القمر الصناعي" 18 || true
-sleep 2
+# The cloud-cover row sits directly above the map card, so it is the anchor that brings the card
+# into view; scrolling to the layer chips themselves overshoots to the bottom of the page.
+scroll_until_text "الغطاء السحابي" 14 || true
+adb shell input swipe 540 1500 540 1000 300 || true
+sleep 3
 shoot radar-wind-ar
-tap_text "القمر الصناعي" || true
-sleep 8
+tap_text "الأقمار" || true
+sleep 10
 shoot radar-satellite-ar
 tap_text "الأمطار" || true
-sleep 6
+sleep 8
 shoot radar-rain-ar
 
 # The owner's phone is short: his screenshot is 727x1600, about 360x800 dp, and the hour strip's
