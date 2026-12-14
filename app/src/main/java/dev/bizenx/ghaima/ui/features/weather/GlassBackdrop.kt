@@ -119,12 +119,12 @@ internal fun GlassBackdrop(
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     ) {
         // The sky again, softened. Unbounded edges keep the blur from fading out inside the layer.
-        // The sun or moon is deliberately not repeated here: this copy is blurred by 26 dp, so a disc
-        // in it reads as a featureless blob wherever a card covers it, which is what the owner saw.
-        // The body itself is drawn crisp by WeatherSkyBackground underneath.
         Box(Modifier.fillMaxSize().blur(26.dp, BlurredEdgeTreatment.Unbounded)) {
             Box(Modifier.fillMaxSize().background(pageSkyBrush(palette)))
         }
+        // The sun or moon is drawn after the blur, so a card cannot turn the disc into a blob, and
+        // before the mask, so it still only shows where a card actually is.
+        snapshot?.let { SkyBody(it, now, collapse) }
         // Keep only what falls under a card, using the rounded rects the cards registered.
         Canvas(Modifier.fillMaxSize()) {
             var masked = 0
