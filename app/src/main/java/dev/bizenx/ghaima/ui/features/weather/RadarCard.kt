@@ -940,6 +940,17 @@ private fun MapTileImage(
     val top = (originY + tile.y * unitPx).roundToInt()
     val right = (originX + (tile.x + tile.size) * unitPx).roundToInt() + 1
     val bottom = (originY + (tile.y + tile.size) * unitPx).roundToInt() + 1
+    // One line per tile the map actually draws: the tile's own grid position and size, and the rect
+    // it lands in on screen. Five panels of different exposure in a row is either a tile asked for
+    // twice, or tiles landing in rects that do not abut, and this says which.
+    val once = remember(tile.url, left, top) { booleanArrayOf(false) }
+    if (!once[0]) {
+        once[0] = true
+        android.util.Log.d(
+            "GhaimaTile",
+            "url=${tile.url} grid=(${tile.x},${tile.y},${tile.size}) rect=($left,$top,$right,$bottom) unit=$unitPx",
+        )
+    }
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(tile.url)

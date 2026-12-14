@@ -441,6 +441,8 @@ adb logcat -d -s AtmoHours > shots/hour-labels.txt 2>/dev/null || true
 # The map tiles the app actually asked for: the satellite layer shows the same coast repeated once
 # per column, which is what a tile level that does not match the grid would look like.
 adb logcat -d -s GhaimaRadar > shots/radar-tiles.txt 2>/dev/null || true
+# Every tile the map draws, with its grid position and its on-screen rect.
+adb logcat -d -s GhaimaTile > shots/tiles.txt 2>/dev/null || true
 
 # The recording is 4:04 in the afternoon, so the palette can only be compared like for like with the
 # clock in the same place.
