@@ -1578,7 +1578,7 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
 @Composable
 internal fun DetailTile(detail: Detail, palette: WeatherPalette, modifier: Modifier) {
     Row(
-        modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+        modifier.padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

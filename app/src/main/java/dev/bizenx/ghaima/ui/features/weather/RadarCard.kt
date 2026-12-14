@@ -273,6 +273,11 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             ) {
                 if (!fullscreen) mapView(Modifier.fillMaxSize(), false)
             }
+            AnimatedVisibility(visible = ui.layer.showsWind) {
+                Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+                    WindStats(snapshot, units, snapshot.extras?.windDirectionDeg, false, onImage = false, color = palette.onBase)
+                }
+            }
             AnimatedVisibility(visible = ui.layer.playable && ui.frameCount > 1) {
                 TimelineSlider(ui, palette)
             }
@@ -645,12 +650,14 @@ private fun MapView(
                     },
                 )
             }
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer { alpha = windAlpha },
-            ) {
-                WindStats(snapshot, units, direction, expanded)
+            if (expanded) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = windAlpha },
+                ) {
+                    WindStats(snapshot, units, direction, true)
+                }
             }
         }
         if (frame != null) {
@@ -839,25 +846,37 @@ private fun rememberCompassHeading(active: Boolean): State<Float> {
 }
 
 @Composable
-private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction: Double?, expanded: Boolean) {
+private fun WindStats(
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    direction: Double?,
+    expanded: Boolean,
+    onImage: Boolean = true,
+    color: Color = Color.White,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+            .then(if (onImage) Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))) else Modifier)
             .then(if (expanded) Modifier.navigationBarsPadding() else Modifier)
-            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
+            .padding(
+                start = 20.dp,
+                end = 20.dp,
+                top = if (onImage) 28.dp else 12.dp,
+                bottom = if (onImage) 16.dp else 14.dp,
+            ),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it) } ?: "–", Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it) } ?: "–", color, Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), color, Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", color, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun WindStat(label: String, value: String, modifier: Modifier) {
+private fun WindStat(label: String, value: String, color: Color, modifier: Modifier) {
     Column(modifier) {
-        Text(label, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
-        Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text(label, color = color.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+        Text(value, color = color, style = MaterialTheme.typography.titleMedium)
     }
 }
 
