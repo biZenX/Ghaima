@@ -252,18 +252,29 @@ shoot sky-events-ar
 
 # The map card: the owner reported seams and brightness blocks in the satellite layer and the wind
 # row sitting on top of the image. Both are captured before they go back to him.
-# The cloud-cover row sits directly above the map card, so it is the anchor that brings the card
-# into view; scrolling to the layer chips themselves overshoots to the bottom of the page.
-scroll_until_text "الغطاء السحابي" 14 || true
-adb shell input swipe 540 1500 540 1000 300 || true
-sleep 3
-shoot radar-wind-ar
-tap_text "الأقمار" || true
-sleep 10
-shoot radar-satellite-ar
-tap_text "الأمطار" || true
-sleep 8
-shoot radar-rain-ar
+# The map card is found by walking the page one screen at a time and dumping the view hierarchy at
+# each step: anchoring on a label above it kept overshooting, and a frame nobody asserts on is not
+# evidence. Every step is captured, so the card is in one of the scan frames even if the tap misses.
+i=0
+while [ "$i" -lt 10 ]; do
+  adb shell input swipe 540 1500 540 1000 300 || true
+  sleep 2
+  shoot "radar-scan-$i"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+  if grep -Fq "الأقمار" /tmp/ui.xml 2>/dev/null; then
+    echo "map card at scan step $i"
+    shoot radar-wind-ar
+    tap_text "الأقمار" || true
+    sleep 10
+    shoot radar-satellite-ar
+    tap_text "الأمطار" || true
+    sleep 8
+    shoot radar-rain-ar
+    break
+  fi
+  i=$((i + 1))
+done
 
 # The owner's phone is short: his screenshot is 727x1600, about 360x800 dp, and the hour strip's
 # labels were clipped there. Captured at that size, and again at a larger system font scale, because
