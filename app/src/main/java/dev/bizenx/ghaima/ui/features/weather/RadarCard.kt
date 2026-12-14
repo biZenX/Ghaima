@@ -958,6 +958,12 @@ private fun MapTileImage(
             .size(CoilSize.ORIGINAL)
             .build(),
         contentDescription = null,
+        onSuccess = { state ->
+            android.util.Log.d(
+                "GhaimaTile",
+                "loaded url=${tile.url} decoded=${state.painter.intrinsicSize} rect=($left,$top,$right,$bottom)",
+            )
+        },
         contentScale = ContentScale.FillBounds,
         colorFilter = colorFilter,
         alpha = alpha,
