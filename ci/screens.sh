@@ -255,9 +255,11 @@ shoot sky-events-ar
 # The map card is found by walking the page one screen at a time and dumping the view hierarchy at
 # each step: anchoring on a label above it kept overshooting, and a frame nobody asserts on is not
 # evidence. Every step is captured, so the card is in one of the scan frames even if the tap misses.
+# The page is already at its bottom here (the sky-events block scrolled it there), so the card is
+# found by walking back up, one screen at a time.
 i=0
 while [ "$i" -lt 10 ]; do
-  adb shell input swipe 540 1500 540 1000 300 || true
+  adb shell input swipe 540 700 540 1600 300 || true
   sleep 2
   shoot "radar-scan-$i"
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
