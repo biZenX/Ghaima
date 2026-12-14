@@ -122,8 +122,9 @@ internal fun GlassBackdrop(
         Box(Modifier.fillMaxSize().blur(26.dp, BlurredEdgeTreatment.Unbounded)) {
             Box(Modifier.fillMaxSize().background(pageSkyBrush(palette)))
         }
-        // The sun or moon is drawn after the blur, so a card cannot turn the disc into a blob, and
-        // before the mask, so it still only shows where a card actually is.
+        // Upstream has no glass layer: its sky body sits in the ambient and its cards let it through.
+        // Ours blurs a copy of the sky under every card, which swallowed the body, so the body is
+        // drawn here, after the blur and before the mask, with upstream's own drawSkyBody.
         snapshot?.let { SkyBody(it, now, collapse) }
         // Keep only what falls under a card, using the rounded rects the cards registered.
         Canvas(Modifier.fillMaxSize()) {
