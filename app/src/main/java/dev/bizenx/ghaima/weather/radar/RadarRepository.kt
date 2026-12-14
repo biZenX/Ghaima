@@ -154,6 +154,10 @@ object RadarRepository {
                 )
             }
         }
+        android.util.Log.d(
+            "GhaimaRadar",
+            "grid zoom=$ZOOM step=$BASE_ZOOM_STEP tile=($tileX,$tileY) base0=${baseTiles.firstOrNull()?.url} sat0=${satelliteTiles.firstOrNull()?.url} sat1=${satelliteTiles.getOrNull(1)?.url} n=$baseN",
+        )
         return RadarMap(
             baseTiles,
             frames,
