@@ -901,13 +901,13 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
     val x = size.width * (0.9f - 0.8f * shown)
     val y = size.height * 0.66f - size.height * 0.4f * kotlin.math.sin(Math.PI.toFloat() * shown)
-    // The disc read as a grey blob over the day sky at half opacity, so the sun keeps more of its
-    // own light and carries a small white core; the glow stays soft around it.
-    val alpha = 0.72f * hide * horizonFade
-    val glowRadius = 110.dp.toPx()
+    // The owner's complaint was that the body read as a featureless blur rather than a disc with a
+    // glow, so the glow is now tighter and dimmer and the disc carries the light, with a defined edge.
+    val alpha = 0.9f * hide * horizonFade
+    val glowRadius = 84.dp.toPx()
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(color.copy(alpha = alpha * 0.55f), Color.Transparent),
+            colors = listOf(color.copy(alpha = alpha * 0.30f), Color.Transparent),
             center = Offset(x, y),
             radius = glowRadius,
         ),
@@ -915,10 +915,12 @@ internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: 
         center = Offset(x, y),
     )
     if (isSun) {
-        drawCircle(Color(0xFFFFF6DC).copy(alpha = alpha), radius = 19.dp.toPx(), center = Offset(x, y))
-        drawCircle(Color.White.copy(alpha = alpha * 0.85f), radius = 9.dp.toPx(), center = Offset(x, y))
+        drawCircle(Color(0xFFFFF6DC).copy(alpha = alpha), radius = 20.dp.toPx(), center = Offset(x, y))
+        drawCircle(Color.White.copy(alpha = alpha * 0.9f), radius = 10.dp.toPx(), center = Offset(x, y))
     } else {
-        drawMoonPhase(Offset(x, y), 20.dp.toPx(), moonPhase, color, litAlpha = alpha * 0.8f, darkAlpha = alpha * 0.16f)
+        val disc = 22.dp.toPx()
+        drawCircle(color.copy(alpha = alpha * 0.20f), radius = disc + 1.5.dp.toPx(), center = Offset(x, y))
+        drawMoonPhase(Offset(x, y), disc, moonPhase, color, litAlpha = alpha, darkAlpha = alpha * 0.10f)
     }
 }
 
