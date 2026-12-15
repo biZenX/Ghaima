@@ -82,6 +82,12 @@ for LANG in ar en; do
   adb shell am force-stop $PKG || true
   adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_widget true > /dev/null 2>&1 || true
   sleep 9
+  # Did the app tell the system its language? The launcher reads the widget's label and description
+  # from our package in the launcher's own configuration, so this is the record that decides whether
+  # those two strings can come out Arabic at all.
+  echo "--- app locales for $PKG: $(adb shell cmd locale get-app-locales $PKG 2>&1 | tr -d '\r')"
+  adb logcat -d -s AndroidRuntime:E | tail -12 || true
+  adb logcat -d | grep -iE 'glance|RemoteViews|AppWidget.*(fail|error)|WidgetPreview' | tail -12 || true
   dump
   shoot "pin-dialog-$LANG"
   # The pin dialog's own wording, in caps as the platform writes it, and its Arabic equivalent; the
