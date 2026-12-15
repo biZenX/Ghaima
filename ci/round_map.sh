@@ -74,24 +74,40 @@ for LANG in ar en; do
   done
   sleep 4
   # Find the card by measurement, not by eye: the debug build logs the map's rect in window
-  # coordinates, so the capture scrolls until that rect sits fully on screen.
+  # coordinates. Each step moves the page by the distance the rect is out of frame, in the direction
+  # that brings it back, so the loop converges instead of walking past the card.
   FOUND=0
   K=0
   while [ "$K" -lt 30 ]; do
     R=$(adb logcat -d -s GhaimaMapRect:D 2>/dev/null | grep 'GhaimaMapRect' | tail -1)
     TOP=$(echo "$R" | sed -n 's/.*top=\(-\?[0-9]*\).*/\1/p')
     BOT=$(echo "$R" | sed -n 's/.*bottom=\(-\?[0-9]*\).*/\1/p')
-    if [ -n "$TOP" ] && [ -n "$BOT" ] && [ "$TOP" -ge 140 ] && [ "$BOT" -le 2280 ]; then
-      echo "map on screen: top=$TOP bottom=$BOT"
-      MAP_TOP=$TOP
-      FOUND=1
-      break
+    echo "step $K rect top=${TOP:-none} bottom=${BOT:-none}"
+    if [ -n "$TOP" ] && [ -n "$BOT" ]; then
+      H=$(( BOT - TOP ))
+      if [ "$H" -gt 2000 ]; then
+        # Taller than the window: as long as its top is on screen the card is in front of us.
+        if [ "$TOP" -ge 140 ] && [ "$TOP" -le 700 ]; then FOUND=1; MAP_TOP=$TOP; break; fi
+      elif [ "$TOP" -ge 140 ] && [ "$BOT" -le 2280 ]; then
+        FOUND=1; MAP_TOP=$TOP; break
+      fi
+      if [ "$TOP" -lt 140 ]; then
+        D=$(( 140 - TOP + 40 )); [ "$D" -gt 600 ] && D=600
+        echo "climb: content down $D"
+        adb shell input swipe 18 900 $(( 900 + D )) 260 || true
+      else
+        D=$(( BOT - 2280 + 40 )); [ "$D" -gt 600 ] && D=600
+        echo "climb: content up $D"
+        adb shell input swipe 18 1600 $(( 1600 - D )) 260 || true
+      fi
+    else
+      # No rect logged yet: nudge the page down once so a composed card reports one.
+      adb shell input swipe 18 900 18 1300 260 || true
     fi
-    # The page is at its bottom here, so climbing to the card means dragging the content down.
-    adb shell input swipe 18 900 18 1300 250 || true
     sleep 2
     K=$((K+1))
   done
+  echo "--- last map rect lines:"; adb logcat -d -s GhaimaMapRect:D 2>/dev/null | tail -5
   sleep 2
   shoot "map-${LANG}-card-0"
   if [ "$FOUND" = "0" ]; then
@@ -120,4 +136,5 @@ for LANG in ar en; do
     sleep 4
   fi
   shoot "map-${LANG}-ui"
+  adb logcat -d -s GhaimaMapRect:D GhaimaTile:* > "shots/logcat-${LANG}.txt" 2>/dev/null || true
 done
