@@ -7,9 +7,11 @@ UP=com.sameerasw.overcast
 mkdir -p shots
 curl -sL -o /tmp/upstream.apk "https://github.com/sameerasw/Overcast/releases/download/v2.1/app-github-release.apk"
 ls -l /tmp/upstream.apk
+# Not pre-granted on purpose. Upstream asks for location itself, and if the permission is already
+# granted its request can never show a dialog: it treats that as "blocked" and sends the user to the
+# system settings page instead, which is a dead end for a capture. Fresh install, let it ask, answer.
+adb uninstall $UP > /dev/null 2>&1 || true
 adb install -r -t /tmp/upstream.apk > /dev/null 2>&1 || adb install -r /tmp/upstream.apk
-adb shell pm grant $UP android.permission.ACCESS_COARSE_LOCATION || true
-adb shell pm grant $UP android.permission.ACCESS_FINE_LOCATION || true
 adb emu geo fix 31.2357 30.0444 || true
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell setprop persist.sys.timezone Africa/Cairo || true
@@ -59,7 +61,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
     continue
   fi
   hit=0
-  for T in "Let's begin" "Let’s begin" Continue "Get started" Allow "While using the app" Next Skip "Got it" Done متابعة التالي السماح تخطي حسناً; do
+  for T in "Let's begin" "Let’s begin" "While using the app" "Only this time" "Allow all the time" Allow Finish Done Continue "Get started" Next Skip "Got it" متابعة التالي السماح تخطي حسناً إنهاء; do
     if tap_text "$T"; then hit=1; break; fi
   done
   if [ "$hit" = 0 ]; then
