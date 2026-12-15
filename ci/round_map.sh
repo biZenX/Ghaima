@@ -87,7 +87,8 @@ for LANG in ar en; do
       FOUND=1
       break
     fi
-    adb shell input swipe 18 1700 18 1150 250 || true
+    # The page is at its bottom here, so climbing to the card means dragging the content down.
+    adb shell input swipe 18 900 18 1300 250 || true
     sleep 2
     K=$((K+1))
   done
