@@ -122,6 +122,9 @@
     <string name="weather_error_network">مش قادرين نوصل لخدمة الجو</string>
     <string name="weather_error_no_location">مش قادرين نحدد المكان</string>
     <string name="weather_error_unknown">مش قادرين نجيب الجو</string>
+    <string name="weather_empty_hint_network">شوف النت الأول، وبعدها اضغط تحديث، أو اختار مكان تاني.</string>
+    <string name="weather_empty_hint_location">اسمح بالوصول لموقعك من الإعدادات، أو اختار مكان بنفسك.</string>
+    <string name="weather_empty_hint_other">اضغط تحديث وجرّب تاني، أو اختار مكان.</string>
     <string name="weather_get_api_key">هات مفتاح مجاني</string>
     <string name="weather_grant_location">اسمح بالمكان</string>
     <string name="weather_interval_hours">%1$d س</string>
