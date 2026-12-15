@@ -95,6 +95,7 @@ for LANG in ar en; do
   # Did the app tell the system its language? The launcher reads the widget's label and description
   # from our package in the launcher's own configuration, so this is the record that decides whether
   # those two strings can come out Arabic at all.
+  adb logcat -d -s GhaimaWidgetPreview:D | tail -4 || true
   echo "--- app locales for $PKG: $(adb shell cmd locale get-app-locales $PKG 2>&1 | tr -d '\r')"
   adb logcat -d -s AndroidRuntime:E | tail -12 || true
   adb logcat -d | grep -iE 'glance|RemoteViews|AppWidget.*(fail|error)|WidgetPreview' | tail -12 || true

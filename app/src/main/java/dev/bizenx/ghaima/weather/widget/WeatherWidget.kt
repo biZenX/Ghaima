@@ -69,6 +69,16 @@ class WeatherWidget : GlanceAppWidget() {
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val style = WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
         val icon = style.icon(WeatherIconSlot.PARTLY_CLOUDY_DAY)
+        // What the preview actually resolved, printed once: the preview's condition line came out in
+        // the phone's language even with the app set to Arabic, and this says which of the two inputs
+        // was wrong rather than guessing between them.
+        val localized = AppLanguage.localized(context)
+        android.util.Log.d(
+            "GhaimaWidgetPreview",
+            "state=${AppLanguage.state.value} phone=${context.resources.configuration.locales[0]} " +
+                "wrapped=${localized.resources.configuration.locales[0]} " +
+                "label=${conditionLabel(localized, WeatherCondition.PARTLY_CLOUDY)}",
+        )
         provideContent {
             GlanceTheme {
                 WeatherWidgetContent(
