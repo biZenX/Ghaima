@@ -30,8 +30,17 @@ XML
 adb shell "run-as $PKG mkdir -p shared_prefs" || true
 adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
 
+# Every dump is bounded. `dumpsys gfxinfo framestats` asks the app for its ring buffer and can take
+# minutes, or never return, while the page is animating continuously: that is what wedged the measure
+# step three times, and it is why this call is wrapped in a timeout with the cheap counters as the
+# fallback rather than being trusted to return.
 frames() { # $1 = label
-  adb shell dumpsys gfxinfo $PKG framestats | python3 ci/framestats.py || true
+  if timeout 60 adb shell dumpsys gfxinfo $PKG framestats > /tmp/fs.txt 2>/dev/null; then
+    python3 ci/framestats.py < /tmp/fs.txt || true
+  else
+    echo "framestats timed out or failed for $1; counters only"
+    adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|Number Slow UI thread' | head -6 || true
+  fi
 }
 
 # One warm-up launch so the first measured frames are the page and not the splash.
