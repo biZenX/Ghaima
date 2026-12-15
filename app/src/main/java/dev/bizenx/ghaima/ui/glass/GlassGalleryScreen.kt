@@ -71,14 +71,6 @@ fun GlassGalleryScreen() {
                     .padding(top = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text("LIQUID_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.LIQUID_GLASS)
-                Text("RAIN_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.RAIN_GLASS)
-                Text("RAIN_GLASS shader ladder", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                RainShaderLadder(Modifier.fillMaxWidth())
-                Text("DOT_MATRIX_OLED", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.DOT_MATRIX_OLED)
                 Text("Icon packs: clear day, partly cloudy, rain, thunder", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 listOf(
                     dev.bizenx.ghaima.weather.WeatherIconStyle.GLASS_VECTOR,
@@ -98,6 +90,12 @@ fun GlassGalleryScreen() {
                         }
                     }
                 }
+                Text("LIQUID_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.LIQUID_GLASS)
+                Text("RAIN_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.RAIN_GLASS)
+                Text("DOT_MATRIX_OLED", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.DOT_MATRIX_OLED)
             }
         }
     }
