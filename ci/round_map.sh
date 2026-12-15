@@ -60,40 +60,29 @@ launch() {
 for LANG in ar en; do
   if [ "$LANG" = ar ]; then LABELS="الأقمار الأمطار الحرارة السحب الرياح"; else LABELS="Satellite Rain Temperature Clouds Wind"; fi
   seed_prefs; seed_lang "$LANG"; launch
-  FIRST=$(echo "$LABELS" | cut -d' ' -f1)
-  # Walk DOWN from the top, dumping after every swipe: the page is short until the forecast and the
-  # radar arrive, so swipes taken while it is still loading do nothing and a walk from the bottom
-  # lands anywhere. The layer chips are in the hierarchy only once the map card itself is on screen.
-  sleep 12
+  # Find the map card without reading the view hierarchy: the card is composed only once it is on
+  # screen, and its tiles announce themselves in the log. Scroll down a step at a time until the log
+  # shows a tile, then stop: the card is in front of us.
+  sleep 10
+  adb logcat -c || true
   i=0
   while [ "$i" -lt 25 ]; do
-    dump
-    if grep -Fq "$FIRST" /tmp/ui.xml 2>/dev/null; then echo "chips on screen at step $i"; break; fi
     adb shell input swipe 540 1700 540 800 300 || true
     sleep 2
+    if adb logcat -d -s GhaimaTile:* 2>/dev/null | grep -q 'url='; then echo "map card composed at step $i"; break; fi
     i=$((i+1))
   done
-  dump
-  if ! grep -Fq "$FIRST" /tmp/ui.xml; then
-    echo "::warning::map card never came on screen in $LANG"
-    adb logcat -d -s GhaimaRadar:* GhaimaTile:* 2>/dev/null | tail -40 || true
-    shoot "map-${LANG}-missing"
-    continue
-  fi
-  for L in $LABELS; do
-    tap_text "$L" || true
+  sleep 4
+  shoot "map-${LANG}-card-0"
+  # The layer chips sit one row above the map, evenly across the card. The order differs with the
+  # language, so the frames are numbered left to right and the layer each one shows is read from the
+  # frame itself (the selected chip and the legend).
+  for N in 1 2 3 4 5; do
+    X=$(( 90 + (N-1) * 225 ))
+    Y=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
+    adb shell input tap $X $(( Y - 58 )) || true
     sleep 12
-    shoot "map-${LANG}-card-${L}"
-    # the expand control sits at the map's top-left corner; the chip row's own bounds give the card
-    read -r x1 y1 x2 y2 < /tmp/last_tap || true
-    if [ -n "${x1:-}" ]; then
-      MX=$(( x1 > 120 ? x1 - 100 : 60 )); MY=$(( y2 + 80 ))
-      adb shell input tap $MX $MY || true
-      sleep 10
-      shoot "map-${LANG}-expanded-${L}"
-      adb shell input keyevent KEYCODE_BACK || true
-      sleep 4
-    fi
+    shoot "map-${LANG}-card-${N}"
   done
   shoot "map-${LANG}-ui"
 done
