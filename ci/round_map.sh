@@ -59,16 +59,15 @@ launch() {
 for LANG in ar en; do
   if [ "$LANG" = ar ]; then LABELS="الأقمار الأمطار الحرارة السحب الرياح"; else LABELS="Satellite Rain Temperature Clouds Wind"; fi
   seed_prefs; seed_lang "$LANG"; launch
-  # to the bottom of the page, then up until the layer chips are on screen
-  i=0; while [ "$i" -lt 14 ]; do adb shell input swipe 540 1700 540 700 300 || true; sleep 1; i=$((i+1)); done
-  FIRST=$(echo "$LABELS" | cut -d' ' -f1)
-  # Walk up one screen at a time and dump after each swipe: the layer chips are only in the
-  # hierarchy once the map card itself is on screen, and the card sits near the bottom of a long page.
+  # Walk DOWN from the top, dumping after every swipe: the page is short until the forecast and the
+  # radar arrive, so swipes taken while it is still loading do nothing and a walk from the bottom
+  # lands anywhere. The layer chips are in the hierarchy only once the map card itself is on screen.
+  sleep 12
   i=0
-  while [ "$i" -lt 22 ]; do
+  while [ "$i" -lt 25 ]; do
     dump
     if grep -Fq "$FIRST" /tmp/ui.xml 2>/dev/null; then echo "chips on screen at step $i"; break; fi
-    adb shell input swipe 540 700 540 1600 300 || true
+    adb shell input swipe 540 1700 540 800 300 || true
     sleep 2
     i=$((i+1))
   done
