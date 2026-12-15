@@ -111,10 +111,14 @@ for LANG in ar en; do
     set -- $LINE
     X=$(( ($1+$3)/2 )); Y=$(( ($2+$4)/2 ))
     echo "preview at $X,$Y bounds $LINE"
-    adb shell input swipe $X $Y $X $Y 1400 || true
-    sleep 2
-    adb shell input swipe $X $Y 540 1000 1600 || true
+    # One continuous gesture, not a long press followed by a separate swipe: the launcher only drags
+    # while the finger stays down from the press through the move to the release.
+    adb shell input draganddrop $X $Y 540 1000 2200 || true
     sleep 6
+    # Our widget has a configuration activity, so the drop can land on it before the widget is placed.
+    dump
+    for T in Done Save Add "Add widget" تم حفظ إضافة; do tap_text "$T" && break; done
+    sleep 4
     # The drag either placed something or it did not; the home frame decides, not the script.
     shoot "after-drag-$LANG-$attempt"
     adb shell input keyevent KEYCODE_HOME || true
