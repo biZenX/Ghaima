@@ -1,0 +1,39 @@
+name: upstream
+
+# Puts our frames beside upstream Overcast's own, captured on the same emulator. No build: upstream's
+# published release apk is installed as it is.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ci/round_upstream.sh'
+      - '.github/workflows/upstream.yml'
+
+jobs:
+  upstream-round:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture upstream's map card
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -timezone Africa/Cairo
+          script: bash ci/round_upstream.sh
+      - name: Upload upstream's frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-map
+          path: shots/**
+          if-no-files-found: warn

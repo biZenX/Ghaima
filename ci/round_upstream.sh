@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Captures the same map card from upstream Overcast on the same emulator, so our frames can be put
+# beside the app the user compares us with. Upstream's release build has no capture hooks, so its card
+# is reached the way a person reaches it: scroll until the layer chips are on screen, then tap a chip.
+set -uo pipefail
+UP=com.sameerasw.overcast
+mkdir -p shots
+curl -sL -o /tmp/upstream.apk "https://github.com/sameerasw/Overcast/releases/download/v2.1/app-github-release.apk"
+ls -l /tmp/upstream.apk
+adb install -r -t /tmp/upstream.apk > /dev/null 2>&1 || adb install -r /tmp/upstream.apk
+adb shell pm grant $UP android.permission.ACCESS_COARSE_LOCATION || true
+adb shell pm grant $UP android.permission.ACCESS_FINE_LOCATION || true
+adb emu geo fix 31.2357 30.0444 || true
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell setprop persist.sys.timezone Africa/Cairo || true
+
+shoot() { adb exec-out screencap -p > "shots/$1.png"; echo "wrote shots/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true; }
+bounds_of() {
+  tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$1\"" | head -1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p'
+}
+tap_text() {
+  local b; b=$(bounds_of "$1"); [ -n "$b" ] || return 1
+  set -- $b
+  echo "tap $3"
+  adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || true
+  sleep 3
+}
+
+adb shell am force-stop $UP
+adb shell monkey -p $UP -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+sleep 25
+for i in 1 2 3 4 5 6; do
+  dump
+  hit=0
+  for T in Continue "Get started" "Allow" "While using the app" Next Skip "Got it" متابعة التالي السماح تخطي حسناً; do
+    if tap_text "$T"; then hit=1; break; fi
+  done
+  [ "$hit" = 1 ] || break
+  sleep 2
+done
+shoot upstream-home
+# The layer chips are on screen exactly when the map card is, so they are the signal to stop scrolling.
+FOUND=0
+for i in 0 1 2 3 4 5 6 7 8; do
+  dump
+  if [ -n "$(bounds_of Satellite)" ] || [ -n "$(bounds_of الأقمار)" ]; then echo "chips on screen at step $i"; FOUND=1; break; fi
+  echo "step $i: no chips, scrolling"
+  adb shell input swipe 540 1600 540 1000 300 || true
+  sleep 3
+done
+if [ "$FOUND" = 0 ]; then
+  shoot upstream-no-map
+  echo "::warning::the map card never came on screen in upstream"
+  exit 0
+fi
+for L in Satellite Rain Clouds Temperature Wind الأقمار الأمطار السحب الحرارة الرياح; do
+  if tap_text "$L"; then
+    sleep 9
+    shoot "upstream-card-${L}"
+  fi
+done

@@ -110,7 +110,66 @@ def best_offset(A, B, span=40, step=2):
     return d, c, dy
 
 
+UPSTREAM_NAMES = {
+    'CLOUDS': ('Clouds', 'السحب'),
+    'RAIN': ('Rain', 'الأمطار'),
+    'SATELLITE': ('Satellite', 'الأقمار'),
+    'TEMPERATURE': ('Temperature', 'الحرارة'),
+    'WIND': ('Wind', 'الرياح'),
+}
+
+
+def cross(our_dir, up_dir):
+    """Our frame beside upstream's own, same layer. The two apps place the card differently on the
+    screen, so the upstream frame is searched over a wide vertical range for the best match; a low
+    score here means the two cards do not line up, which is itself an answer worth printing."""
+    n = 0
+    bad = 0
+    for layer, names in sorted(UPSTREAM_NAMES.items()):
+        ours = os.path.join(our_dir, f'map-card-en-{layer}.png')
+        theirs = None
+        for name in names:
+            candidate = os.path.join(up_dir, f'upstream-card-{name}.png')
+            if os.path.exists(candidate):
+                theirs = candidate
+                break
+        n += 1
+        if not os.path.exists(ours) or theirs is None:
+            bad += 1
+            print(f'{n}. {layer}: missing frame (ours={os.path.exists(ours)}, upstream={theirs is not None})')
+            continue
+        A = band(load(ours), 'card')
+        B = load(theirs)
+        best = None
+        for y in range(150, B.shape[0] - A.shape[0] - 150, 4):
+            b = B[y:y + A.shape[0], 0:min(A.shape[1], B.shape[1])]
+            a = A[:, 0:b.shape[1]]
+            if a.shape != b.shape:
+                continue
+            d = float(np.abs(a - b).mean())
+            if best is None or d < best[0]:
+                best = (d, y)
+        if best is None:
+            bad += 1
+            print(f'{n}. {layer}: no place in the upstream frame matched the band')
+            continue
+        d, y = best
+        a = A[:, 0:min(A.shape[1], B.shape[1])]
+        b = B[y:y + A.shape[0], 0:a.shape[1]]
+        c = float(np.corrcoef(a.ravel(), b.ravel())[0, 1]) if a.std() > 1 and b.std() > 1 else 0.0
+        ok = d <= TOL_CONTENT and c >= TOL_CORR
+        if not ok:
+            bad += 1
+        print(f'{n}. {layer}: {"matches" if ok else "DIFFERS"} (mean diff {d:.2f}/255, '
+              f'correlation {c:.4f}, upstream band at y={y})')
+    print(f'--- {n} cases, {bad} differ, {n - bad} matching')
+    sys.exit(1 if bad else 0)
+
+
 def main():
+    if len(sys.argv) > 3 and sys.argv[1] == '--cross':
+        cross(sys.argv[2], sys.argv[3])
+        return
     d = sys.argv[1]
     files = sorted(glob.glob(os.path.join(d, 'map-card-*.png'))) + sorted(glob.glob(os.path.join(d, 'map-full-*.png')))
     cases = {}
