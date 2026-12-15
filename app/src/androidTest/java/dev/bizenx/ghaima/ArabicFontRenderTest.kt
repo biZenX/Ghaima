@@ -28,8 +28,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.bizenx.ghaima.ui.theme.AppFontFamily
 import dev.bizenx.ghaima.ui.theme.GoogleSansFlex
-import dev.bizenx.ghaima.ui.theme.IbmPlexSansArabic
+import dev.bizenx.ghaima.ui.theme.PlexArabic
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,7 +72,7 @@ class ArabicFontRenderTest {
 
     @Test
     fun arabicTextUsesTheBundledFaceRatherThanTheSystemFallback() {
-        var family by mutableStateOf(IbmPlexSansArabic)
+        var family by mutableStateOf(PlexArabic)
         rule.setContent {
             Box(Modifier.size(420.dp).background(Color.White)) {
                 Text(
@@ -121,6 +122,58 @@ class ArabicFontRenderTest {
 
         val diff = differingPixels(bundled, fallback)
         assertTrue("Google Sans Flex renders the same pixels as the platform default ($diff)", diff > 500)
+    }
+
+
+    /**
+     * The app's own Text, not a family handed to it in a test: the Arabic words in a mixed string
+     * must come out in IBM Plex Sans Arabic, and must not come out as the device's Arabic face.
+     * Three renders of the same string: through the app's Text, through a plain Material Text with
+     * the single AppFontFamily (what the app used before the split), and through a plain Material
+     * Text with the platform default.
+     */
+    @Test
+    fun appTextSplitsArabicIntoPlexAndLeavesTheRestInTheUpstreamFace() {
+        val sample = "غيمة · القاهرة · صافي 24°"
+        val style = TextStyle(fontFamily = AppFontFamily, fontSize = 34.sp, color = Color.Black)
+        var mode by mutableStateOf(0)
+        rule.setContent {
+            Box(Modifier.size(420.dp).background(Color.White)) {
+                when (mode) {
+                    0 -> dev.bizenx.ghaima.ui.theme.Text(
+                        text = sample, style = style, modifier = Modifier.testTag(SAMPLE_TAG),
+                    )
+                    1 -> Text(
+                        text = sample, style = style, modifier = Modifier.testTag(SAMPLE_TAG),
+                    )
+                    else -> Text(
+                        text = sample,
+                        style = style.copy(fontFamily = FontFamily.Default),
+                        modifier = Modifier.testTag(SAMPLE_TAG),
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val app = rule.onNodeWithTag(SAMPLE_TAG).captureToImage().asAndroidBitmap()
+        save(app, "app_text_arabic.png")
+        rule.runOnIdle { mode = 1 }
+        rule.waitForIdle()
+        val singleFamily = rule.onNodeWithTag(SAMPLE_TAG).captureToImage().asAndroidBitmap()
+        save(singleFamily, "app_text_single_family.png")
+        rule.runOnIdle { mode = 2 }
+        rule.waitForIdle()
+        val device = rule.onNodeWithTag(SAMPLE_TAG).captureToImage().asAndroidBitmap()
+        save(device, "app_text_device_face.png")
+
+        assertTrue(
+            "the app's Text renders the same pixels as one un-split family, so the Arabic run is not being split",
+            differingPixels(app, singleFamily) > 500,
+        )
+        assertTrue(
+            "the app's Text renders the same pixels as the device's own Arabic face, so Plex is not reaching it",
+            differingPixels(app, device) > 500,
+        )
     }
 
     private fun differingPixels(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Int {

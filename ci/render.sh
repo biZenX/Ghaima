@@ -30,7 +30,7 @@ fi
 
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
-for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
+for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
   adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"
 done
 ls -l render-out
