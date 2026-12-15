@@ -60,7 +60,9 @@ for LANG in ar en; do
     sed -n '/There w/,/FAILURES/p' "/tmp/map-$LANG.txt" | head -20
   fi
 done
+adb logcat -d -s GhaimaGridRect:D GhaimaTile:D > /tmp/logcat-map.txt 2>/dev/null || true
 mkdir -p render-out
+cp /tmp/logcat-map.txt render-out/logcat-map.txt || true
 adb shell run-as dev.bizenx.ghaima ls -l files
 for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png widget_text_arabic.png widget_text_english.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
   adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"

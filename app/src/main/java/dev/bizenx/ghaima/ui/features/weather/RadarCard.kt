@@ -825,6 +825,16 @@ private fun GridOverlay(grid: ForecastGrid, layer: MapLayer, index: Int, unitPx:
     } ?: return
     Canvas(Modifier.fillMaxSize()) {
         val size = (gridTiles * unitPx).roundToInt()
+        // The overlay is drawn as one bitmap in a rectangle of its own, and a rectangle that does not
+        // match the tile extent is exactly the hard-edged block that lands in a corner of the card.
+        // One line per draw says what rectangle it used and how big the grid behind it is.
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                "GhaimaGridRect",
+                "layer=$layer cols=${grid.cols} rows=${grid.rows} gridTiles=$gridTiles " +
+                    "unit=$unitPx origin=($originX,$originY) dst=$size step=${grid.step}",
+            )
+        }
         drawImage(
             image,
             dstOffset = IntOffset(originX.roundToInt(), originY.roundToInt()),
