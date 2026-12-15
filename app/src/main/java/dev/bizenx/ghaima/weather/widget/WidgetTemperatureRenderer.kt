@@ -148,8 +148,12 @@ object WidgetTemperatureRenderer {
             // The layout is what decides the real size: measuring the string with one paint
             // undercounts a run drawn in another face, and the tail of the line fell outside the
             // bitmap that way.
+            // A wide measuring width, so the line never wraps: the bitmap takes the layout's own
+            // width afterwards, and measuring the string with the Latin face undercounts a line
+            // drawn partly in Plex, which pushed the digits onto a second line.
+            val layoutWidth = if (maxWidthPx > 0) maxWidthPx else (width * 3).coerceAtLeast(1)
             val layout = StaticLayout.Builder
-                .obtain(styled, 0, styled.length, TextPaint(paint), width.coerceAtLeast(1))
+                .obtain(styled, 0, styled.length, TextPaint(paint), layoutWidth)
                 .setIncludePad(false)
                 .build()
             val bitmap = Bitmap.createBitmap(
