@@ -42,6 +42,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.weather.WeatherFormat
 import dev.bizenx.ghaima.weather.WeatherIconSlot
@@ -72,7 +73,7 @@ class WeatherWidget : GlanceAppWidget() {
             GlanceTheme {
                 WeatherWidgetContent(
                     temperature = "21°",
-                    subtitle = conditionLabel(context, WeatherCondition.PARTLY_CLOUDY),
+                    subtitle = conditionLabel(AppLanguage.localized(context), WeatherCondition.PARTLY_CLOUDY),
                     icon = icon,
                     tintable = style.tintable,
                     mode = WidgetBackground.NONE,

@@ -65,6 +65,21 @@ object AppLanguage {
     // follows without each one being patched.
     fun locale(tag: String): Locale = Locale.forLanguageTag("$tag-u-nu-latn")
 
+    /**
+     * A context whose resources answer in the app's language. The application's own base context is
+     * localized at start up, but contexts the system hands to receivers and widget previews carry
+     * the phone's configuration, so anything reading strings from one of those has to be wrapped.
+     */
+    fun localized(context: Context): Context {
+        val locale = locale(state.value)
+        val configuration =
+            android.content.res.Configuration(context.resources.configuration).apply {
+                setLocale(locale)
+                setLayoutDirection(locale)
+            }
+        return context.createConfigurationContext(configuration)
+    }
+
     fun isRtl(tag: String): Boolean =
         TextUtils.getLayoutDirectionFromLocale(locale(tag)) == android.view.View.LAYOUT_DIRECTION_RTL
 
