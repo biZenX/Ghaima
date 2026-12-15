@@ -42,15 +42,13 @@ class MapCaptureTest {
         save(bitmap, name)
     }
 
-    private fun setLanguage(tag: String) {
-        instrumentation.targetContext
-            .getSharedPreferences("app_language", android.content.Context.MODE_PRIVATE)
-            .edit().putString("language", tag).commit()
-    }
-
-    private fun pass(tag: String) {
-        onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null; MapCaptureHooks.revision++ }
-        setLanguage(tag)
+    /**
+     * One pass over every layer in one language. Each pass runs as its own instrumentation call,
+     * because a second activity launch inside a running app never reports its event queue idle:
+     * the map's rotation loop keeps repainting, and startActivitySync times out after 45 seconds.
+     * The language itself is seeded into the app's prefs by ci/render.sh before each call.
+     */
+    private fun capture(tag: String) {
         val intent = Intent(instrumentation.targetContext, WeatherActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val activity = instrumentation.startActivitySync(intent)
@@ -72,14 +70,14 @@ class MapCaptureTest {
                 shoot("map-full-$tag-$layer")
             }
         } finally {
+            onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null }
             activity.finish()
         }
     }
 
     @Test
-    fun theMapIsPhotographedInEveryLayerInBothLanguagesAndBothSizes() {
-        pass("ar")
-        pass("en")
-        setLanguage("ar")
-    }
+    fun arabicFrames() = capture("ar")
+
+    @Test
+    fun englishFrames() = capture("en")
 }

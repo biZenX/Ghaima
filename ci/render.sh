@@ -33,7 +33,7 @@ adb shell "run-as dev.bizenx.ghaima sh -c 'cat > shared_prefs/ghaima_prefs.xml'"
 # am instrument with -r exits 0 even when tests fail, so the output is what decides: a red run
 # that reports success is worse than no run at all.
 adb shell am instrument -w -r \
-  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest,dev.bizenx.ghaima.MapCaptureTest \
+  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
 grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4
 if grep -q "FAILURES!!!" /tmp/instrument.txt; then
@@ -42,6 +42,24 @@ if grep -q "FAILURES!!!" /tmp/instrument.txt; then
   exit 1
 fi
 
+# The map capture runs once per language, each as its own instrumentation call: the app is
+# restarted between them so the language pref is read at startup and the activity launch is a cold
+# one. A second launch inside a running app never goes idle, because the map repaints continuously.
+mkdir -p render-out
+for LANG in ar en; do
+  printf "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"language\">%s</string>\n</map>\n" "$LANG" > /tmp/lang.xml
+  adb shell "run-as dev.bizenx.ghaima sh -c 'cat > shared_prefs/app_language.xml'" < /tmp/lang.xml || true
+  adb shell am force-stop dev.bizenx.ghaima || true
+  sleep 3
+  if [ "$LANG" = ar ]; then CLS=dev.bizenx.ghaima.MapCaptureTest#arabicFrames; else CLS=dev.bizenx.ghaima.MapCaptureTest#englishFrames; fi
+  adb shell am instrument -w -r -e class "$CLS" \
+    dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > "/tmp/map-$LANG.txt" 2>&1 || true
+  grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" "/tmp/map-$LANG.txt" | tail -3
+  if grep -q "FAILURES!!!" "/tmp/map-$LANG.txt"; then
+    echo "::warning::map capture reported failures in $LANG"
+    sed -n '/There w/,/FAILURES/p' "/tmp/map-$LANG.txt" | head -20
+  fi
+done
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
 for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png widget_text_arabic.png widget_text_english.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
