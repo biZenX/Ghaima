@@ -94,5 +94,15 @@ for LANG in ar en; do
     sleep 12
     shoot "map-${LANG}-card-${N}"
   done
+  # The expanded map: the expand control has no content description, and it sits at the top-left of
+  # the map area, so it is tapped by position relative to the map the frame shows.
+  TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
+  if [ "$TOP" != "900" ]; then
+    adb shell input tap 60 $(( TOP + 40 )) || true
+    sleep 10
+    shoot "map-${LANG}-expanded"
+    adb shell input keyevent KEYCODE_BACK || true
+    sleep 4
+  fi
   shoot "map-${LANG}-ui"
 done
