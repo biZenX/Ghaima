@@ -4,6 +4,9 @@ name: apk
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/liquid-glass-ui
 
 jobs:
   apk:
