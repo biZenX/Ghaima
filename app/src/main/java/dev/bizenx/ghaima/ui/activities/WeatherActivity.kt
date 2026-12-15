@@ -88,6 +88,15 @@ class WeatherActivity : ComponentActivity() {
         }
         // Debug-only: let a capture run choose the card and icon packs without tapping Settings.
         if (BuildConfig.DEBUG) {
+            // A capture run lands on a fresh install, so onboarding would be the only thing in the
+            // frame. Any of these extras means a run wants the weather page itself.
+            if (intent?.getBooleanExtra("skip_onboarding", false) == true ||
+                intent?.getStringExtra("glass_style") != null ||
+                intent?.getStringExtra("icon_style") != null
+            ) {
+                dev.bizenx.ghaima.data.repository.SettingsRepository(this)
+                    .setOnboardingCompleted(true)
+            }
             intent?.getStringExtra("glass_style")?.let { id ->
                 runBlocking {
                     dev.bizenx.ghaima.ui.glass.GlassSettingsRepository(this@WeatherActivity)

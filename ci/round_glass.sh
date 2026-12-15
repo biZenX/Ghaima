@@ -34,7 +34,7 @@ ls -l shots
 # The gallery is a row of specimens; this is the thing the user will actually see.
 for style in liquid_glass rain_glass dot_matrix_oled; do
   adb shell am force-stop $PKG || true
-  adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style "$style" --es icon_style glass_vector > /dev/null 2>&1 || true
+  adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style "$style" --es icon_style glass_vector --ez skip_onboarding true > /dev/null 2>&1 || true
   sleep 14
   adb exec-out screencap -p > "shots/real-$style.png"
 done

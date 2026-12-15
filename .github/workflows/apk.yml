@@ -26,7 +26,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleGithubDebug -Pghaima.minify=false
+        run: ./gradlew --no-daemon assembleGithubDebug
       - name: Report the build
         run: |
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
