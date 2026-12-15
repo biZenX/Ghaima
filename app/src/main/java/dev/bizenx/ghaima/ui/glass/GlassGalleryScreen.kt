@@ -74,10 +74,8 @@ fun GlassGalleryScreen() {
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.LIQUID_GLASS)
                 Text("RAIN_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.RAIN_GLASS)
-                Text("RAIN_GLASS shader probe (magenta = plumbing works)", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                Box(Modifier.fillMaxWidth().size(height = 60.dp, width = 0.dp)) {
-                    RainShaderProbe(Modifier.fillMaxSize())
-                }
+                Text("RAIN_GLASS shader ladder", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                RainShaderLadder(Modifier.fillMaxWidth())
                 Text("DOT_MATRIX_OLED", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.DOT_MATRIX_OLED)
                 Text("FROSTED_GLOW icon", style = MaterialTheme.typography.labelLarge, color = Color.White)

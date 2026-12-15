@@ -290,26 +290,72 @@ half4 main(float2 coord) {
 """
 
 /**
- * The cheap proof the rain layer's plumbing works: the same Canvas, the same paint and the same
- * RuntimeShader path, but the shader returns solid magenta. If this card is not magenta, the layer is
- * never drawn and the shader body is irrelevant; if it is, the body is the only thing to fix.
+ * The rain layer, proven link by link instead of by guesswork. Four bands, each drawn through the
+ * same Canvas, paint and RuntimeShader path, with one more link added each time:
+ *
+ *  1 magenta, no uniforms      the layer and the paint draw at all
+ *  2 one uniform (uTime)       a float uniform reaches the shader
+ *  3 two uniforms (uTime,uSize) a float2 uniform reaches the shader with the right size
+ *  4 the real rain shader      the drops themselves
+ *
+ * Whichever band stops showing colour is the broken link, and the frame says which without a log.
  */
 @Composable
-fun RainShaderProbe(modifier: Modifier = Modifier) {
+fun RainShaderLadder(modifier: Modifier = Modifier) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Box(modifier.background(Color.Magenta))
         return
     }
-    val probe = remember { RuntimeShader(MAGENTA_SHADER) }
-    Canvas(modifier) {
-        val paint = android.graphics.Paint()
-        paint.setShader(probe)
-        drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LadderBand("1 magenta", MAGENTA_SHADER)
+        LadderBand("2 uTime", U_TIME_SHADER)
+        LadderBand("3 uTime+uSize", U_SIZE_SHADER)
+        LadderBand("4 rain", RAIN_SHADER)
+    }
+}
+
+@Composable
+private fun LadderBand(label: String, source: String) {
+    var time by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        while (true) {
+            val frame = withFrameNanos { it }
+            time = (frame - start) / 1_000_000_000f
+        }
+    }
+    val shader = remember(source) { RuntimeShader(source) }
+    Column {
+        Text(label, fontSize = 11.sp, color = Color.White)
+        Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+            runCatching {
+                shader.setFloatUniform("uTime", time)
+                shader.setFloatUniform("uSize", size.width, size.height)
+            }
+            val paint = android.graphics.Paint()
+            paint.setShader(shader)
+            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+        }
     }
 }
 
 private const val MAGENTA_SHADER = """
 half4 main(float2 coord) {
     return half4(1.0, 0.0, 1.0, 1.0);
+}
+"""
+
+private const val U_TIME_SHADER = """
+uniform float uTime;
+half4 main(float2 coord) {
+    return uTime >= 0.0 ? half4(1.0, 0.0, 0.0, 1.0) : half4(0.0, 1.0, 0.0, 1.0);
+}
+"""
+
+private const val U_SIZE_SHADER = """
+uniform float2 uSize;
+uniform float uTime;
+half4 main(float2 coord) {
+    return uSize.x > 1.0 ? half4(0.0, 0.0, 1.0, 1.0) : half4(1.0, 1.0, 0.0, 1.0);
 }
 """
