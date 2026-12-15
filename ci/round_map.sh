@@ -59,6 +59,7 @@ launch() {
 for LANG in ar en; do
   if [ "$LANG" = ar ]; then LABELS="الأقمار الأمطار الحرارة السحب الرياح"; else LABELS="Satellite Rain Temperature Clouds Wind"; fi
   seed_prefs; seed_lang "$LANG"; launch
+  FIRST=$(echo "$LABELS" | cut -d' ' -f1)
   # Walk DOWN from the top, dumping after every swipe: the page is short until the forecast and the
   # radar arrive, so swipes taken while it is still loading do nothing and a walk from the bottom
   # lands anywhere. The layer chips are in the hierarchy only once the map card itself is on screen.
