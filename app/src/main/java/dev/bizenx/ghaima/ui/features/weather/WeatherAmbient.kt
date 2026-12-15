@@ -102,8 +102,16 @@ internal fun BoxScope.WeatherSkyBackground(
     collapse: () -> Float,
     rise: () -> Float = { 1f },
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Box(Modifier.matchParentSize().background(pageSkyBrush(palette)))
-    snapshot?.let { SkyBody(it, now, collapse, rise) }
+    // A measurement switch, not a feature: with it on the sky body is skipped so the same launch
+    // script can say what that drawing costs per frame. Off by default and only read in debug.
+    val skipSky = dev.bizenx.ghaima.BuildConfig.DEBUG && remember {
+        android.provider.Settings.Global.getInt(
+            context.contentResolver, "atmo_no_sky_body", 0,
+        ) == 1
+    }
+    if (!skipSky) snapshot?.let { SkyBody(it, now, collapse, rise) }
     LocationScene(snapshot, palette, collapse)
 }
 

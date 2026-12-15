@@ -46,7 +46,9 @@ done
 # Experiment A: the card glass on, then off. Same script, same three cold starts, same counters; the
 # numbers decide whether the blur is what the main thread is spending its time on.
 adb shell settings put global atmo_no_glass 0 || true
-measure_three glass-on
-adb shell settings put global atmo_no_glass 1 || true
-measure_three glass-off
-adb shell settings put global atmo_no_glass 0 || true
+adb shell settings put global atmo_no_sky_body 0 || true
+measure_three baseline
+# Experiment B: the sky body skipped. Same script, same three cold starts.
+adb shell settings put global atmo_no_sky_body 1 || true
+measure_three no-sky-body
+adb shell settings put global atmo_no_sky_body 0 || true
