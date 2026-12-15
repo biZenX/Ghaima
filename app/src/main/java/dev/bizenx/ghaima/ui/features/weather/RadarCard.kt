@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import android.util.Log
 import dev.bizenx.ghaima.BuildConfig
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -98,6 +99,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.util.lerp
@@ -582,7 +584,17 @@ private fun MapView(
                     },
                 )
             }
-            .transformable(transformState, canPan = { scale > 1.01f }),
+            .transformable(transformState, canPan = { scale > 1.01f })
+            // Debug builds report where the map is on screen, so a capture can find the card by
+            // measurement instead of guessing from the pixels: the layer chips sit one row above it.
+            .then(
+                if (BuildConfig.DEBUG) Modifier.onGloballyPositioned { coords ->
+                    val pos = coords.positionInWindow()
+                    val top = pos.y.toInt()
+                    val left = pos.x.toInt()
+                    Log.d("GhaimaMapRect", "top=$top bottom=${top + coords.size.height} left=$left right=${left + coords.size.width}")
+                } else Modifier,
+            ),
     ) {
         halfSize[0] = constraints.maxWidth / 2f
         halfSize[1] = constraints.maxHeight / 2f
