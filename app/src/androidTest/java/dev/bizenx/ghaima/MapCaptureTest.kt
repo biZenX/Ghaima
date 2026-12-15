@@ -42,31 +42,44 @@ class MapCaptureTest {
         save(bitmap, name)
     }
 
-    @Test
-    fun theMapIsPhotographedInEveryLayerInBothSizes() {
+    private fun setLanguage(tag: String) {
+        instrumentation.targetContext
+            .getSharedPreferences("app_language", android.content.Context.MODE_PRIVATE)
+            .edit().putString("language", tag).commit()
+    }
+
+    private fun pass(tag: String) {
+        onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null; MapCaptureHooks.revision++ }
+        setLanguage(tag)
         val intent = Intent(instrumentation.targetContext, WeatherActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val activity = instrumentation.startActivitySync(intent)
-        assertNotNull("the weather screen never started", activity)
+        assertNotNull("the weather screen never started in $tag", activity)
         try {
             Thread.sleep(15_000)
             onMain { MapCaptureHooks.reveal = true; MapCaptureHooks.revision++ }
-            Thread.sleep(4_000)
+            Thread.sleep(5_000)
             for (layer in layers) {
                 onMain { MapCaptureHooks.layerName = layer; MapCaptureHooks.revision++ }
-                Thread.sleep(9_000)
-                shoot("map-card-$layer")
+                Thread.sleep(10_000)
+                shoot("map-card-$tag-$layer")
             }
             onMain { MapCaptureHooks.fullscreen = true; MapCaptureHooks.revision++ }
-            Thread.sleep(6_000)
+            Thread.sleep(12_000)
             for (layer in layers) {
                 onMain { MapCaptureHooks.layerName = layer; MapCaptureHooks.revision++ }
-                Thread.sleep(9_000)
-                shoot("map-full-$layer")
+                Thread.sleep(12_000)
+                shoot("map-full-$tag-$layer")
             }
         } finally {
-            onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null }
             activity.finish()
         }
+    }
+
+    @Test
+    fun theMapIsPhotographedInEveryLayerInBothLanguagesAndBothSizes() {
+        pass("ar")
+        pass("en")
+        setLanguage("ar")
     }
 }
