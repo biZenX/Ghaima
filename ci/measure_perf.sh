@@ -23,6 +23,7 @@ XML
 adb shell "run-as $PKG mkdir -p shared_prefs" || true
 adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
 mkdir -p shots
+measure_three() { # $1 = label used in the frame names
 for RUN in 1 2 3; do
   adb shell am force-stop $PKG || true
   sleep 3
@@ -38,5 +39,14 @@ for RUN in 1 2 3; do
   echo "--- choreographer $RUN"
   adb logcat -d -s Choreographer:I | grep -c 'Skipped' || true
   adb logcat -d -s Choreographer:I | grep 'Skipped' | tail -5
-  adb exec-out screencap -p > "shots/perf-$RUN.png"
+  adb exec-out screencap -p > "shots/perf-$1-$RUN.png"
 done
+}
+
+# Experiment A: the card glass on, then off. Same script, same three cold starts, same counters; the
+# numbers decide whether the blur is what the main thread is spending its time on.
+adb shell settings put global atmo_no_glass 0 || true
+measure_three glass-on
+adb shell settings put global atmo_no_glass 1 || true
+measure_three glass-off
+adb shell settings put global atmo_no_glass 0 || true
