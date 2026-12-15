@@ -63,6 +63,7 @@ import androidx.compose.material3.Surface
 import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.utils.HapticUtil
 import kotlinx.coroutines.delay
@@ -557,6 +558,9 @@ private fun MapView(
     }
     BoxWithConstraints(
         modifier
+            // Named so a capture test can scroll to the map and photograph it instead of swiping
+            // blindly: the card sits inside the detail sheet, which is a second scroll surface.
+            .testTag(if (expanded) "radar_map_expanded" else "radar_map")
             .background(MAP_BACKGROUND)
             .pointerInput(layer) {
                 detectTapGestures(
