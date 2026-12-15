@@ -276,15 +276,15 @@ half4 main(float2 coord) {
         float2 d = uv - float2(x, y);
         d.x *= uSize.x / uSize.y;
         float r = length(d);
-        float drop = smoothstep(0.042, 0.0, r);
-        float tail = smoothstep(0.035, 0.0, abs(d.x)) * smoothstep(0.16, 0.0, max(d.y, 0.0)) * 0.35;
-        float rim = smoothstep(0.046, 0.036, r) * 0.8;
-        float shade = drop * 0.22 + rim + tail;
+        // smoothstep needs its two edges in increasing order; reversed edges are undefined in AGSL
+        // and returned nothing here, which is why the drops were invisible even after the alpha fix.
+        float drop = 1.0 - smoothstep(0.0, 0.042, r);
+        float rim = (1.0 - smoothstep(0.030, 0.046, r)) * 0.8;
+        float tail = (1.0 - smoothstep(0.0, 0.030, abs(d.x))) * (1.0 - smoothstep(0.0, 0.20, max(d.y, 0.0))) * 0.35;
+        float shade = clamp(drop * 0.30 + rim + tail, 0.0, 1.0);
         col += float3(0.85, 0.92, 1.0) * shade;
-        alpha = max(alpha, clamp(drop * 0.55 + rim + tail, 0.0, 0.85));
+        alpha = max(alpha, clamp(drop * 0.70 + rim + tail, 0.0, 0.9));
     }
-    // Skia expects premultiplied colour from a RuntimeShader: without multiplying by alpha the drops
-    // came out at a fraction of their intended strength and read as nothing at all on the card.
     return half4(half3(col) * half(alpha), half(alpha));
 }
 """
