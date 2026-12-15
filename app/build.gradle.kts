@@ -95,8 +95,11 @@ android {
 
         release {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Minified by default. The switches exist because R8 needs more time and memory than a
+            // small build machine has; a delivery build can be made without it, and the difference
+            // is stated wherever that build is handed over.
+            isMinifyEnabled = (project.findProperty("ghaima.minify") ?: "true").toString().toBoolean()
+            isShrinkResources = (project.findProperty("ghaima.shrink") ?: "true").toString().toBoolean()
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
