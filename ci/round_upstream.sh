@@ -31,13 +31,32 @@ tap_text() {
 adb shell am force-stop $UP
 adb shell monkey -p $UP -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 25
-for i in 1 2 3 4 5 6; do
+# Upstream's first run is a welcome flow. Its buttons change wording between steps, so the loop taps
+# the bottom-most clickable node with a label, which is where the primary button sits on every one of
+# those screens, and stops as soon as the map's layer chips are reachable.
+tap_bottom_button() {
+  tr '>' '\n' < /tmp/ui.xml \
+    | sed -n 's/.*text="\([^"]*\)".*clickable="true".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\3 \2 \1/p' \
+    | awk 'NF { if ($1+0 > best) { best = $1+0; line = $0 } } END { if (line != "") print line }'
+}
+for i in 1 2 3 4 5 6 7 8; do
   dump
+  if [ -n "$(bounds_of Satellite)" ] || [ -n "$(bounds_of الأقمار)" ]; then echo "map reachable before step $i"; break; fi
   hit=0
-  for T in Continue "Get started" "Allow" "While using the app" Next Skip "Got it" متابعة التالي السماح تخطي حسناً; do
+  for T in "Let's begin" "Let’s begin" Continue "Get started" Allow "While using the app" Next Skip "Got it" Done متابعة التالي السماح تخطي حسناً; do
     if tap_text "$T"; then hit=1; break; fi
   done
-  [ "$hit" = 1 ] || break
+  if [ "$hit" = 0 ]; then
+    LINE=$(tap_bottom_button)
+    if [ -n "$LINE" ]; then
+      set -- $LINE
+      echo "tap bottom button at $1 ($3)"
+      adb shell input tap 540 "$1" || true
+      sleep 3
+    else
+      echo "nothing to tap at step $i"
+    fi
+  fi
   sleep 2
 done
 shoot upstream-home
