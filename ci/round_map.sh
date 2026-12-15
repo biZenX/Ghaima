@@ -73,25 +73,28 @@ for LANG in ar en; do
     i=$((i+1))
   done
   sleep 4
-  # The card is composed a step before it is in view, and a full-screen swipe jumps straight past a
-  # card this tall. So walk up in small steps and keep the first frame that actually holds the map.
-  K=0
+  # Find the card by measurement, not by eye: the debug build logs the map's rect in window
+  # coordinates, so the capture scrolls until that rect sits fully on screen.
   FOUND=0
-  while [ "$K" -lt 22 ]; do
-    shoot "map-${LANG}-probe-${K}"
-    TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-probe-${K}.png" 2>/dev/null || echo 900)
-    if [ "$TOP" != "900" ]; then
-      cp "shots/map-${LANG}-probe-${K}.png" "shots/map-${LANG}-card-0.png"
+  K=0
+  while [ "$K" -lt 30 ]; do
+    R=$(adb logcat -d -s GhaimaMapRect:D 2>/dev/null | grep 'GhaimaMapRect' | tail -1)
+    TOP=$(echo "$R" | sed -n 's/.*top=\(-\?[0-9]*\).*/\1/p')
+    BOT=$(echo "$R" | sed -n 's/.*bottom=\(-\?[0-9]*\).*/\1/p')
+    if [ -n "$TOP" ] && [ -n "$BOT" ] && [ "$TOP" -ge 140 ] && [ "$BOT" -le 2280 ]; then
+      echo "map on screen: top=$TOP bottom=$BOT"
+      MAP_TOP=$TOP
       FOUND=1
-      echo "map in view at step $K, top=$TOP"
       break
     fi
-    adb shell input swipe 18 900 18 1300 250 || true
+    adb shell input swipe 18 1700 18 1150 250 || true
     sleep 2
     K=$((K+1))
   done
+  sleep 2
+  shoot "map-${LANG}-card-0"
   if [ "$FOUND" = "0" ]; then
-    echo "::warning::map card never came into view in $LANG"
+    echo "::warning::map card never came on screen in $LANG"
     shoot "map-${LANG}-missing"
     continue
   fi
@@ -100,14 +103,14 @@ for LANG in ar en; do
   # frame itself (the selected chip and the legend).
   for N in 1 2 3 4 5; do
     X=$(( 90 + (N-1) * 225 ))
-    Y=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
+    Y=${MAP_TOP:-900}
     adb shell input tap $X $(( Y - 58 )) || true
     sleep 12
     shoot "map-${LANG}-card-${N}"
   done
   # The expanded map: the expand control has no content description, and it sits at the top-left of
   # the map area, so it is tapped by position relative to the map the frame shows.
-  TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
+  TOP=${MAP_TOP:-900}
   if [ "$TOP" != "900" ]; then
     adb shell input tap 60 $(( TOP + 40 )) || true
     sleep 10
