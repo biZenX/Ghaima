@@ -455,7 +455,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
-                TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
+                // The card's glass samples the sky, which is what it actually sits on. Marking the
+                // scrolling content as the source instead broke the header's collapse: with a source
+                // inside the scrollable the header stopped resizing as the page moved.
+                Box(Modifier.matchParentSize().hazeSource(glassHaze)) {
+                    TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
+                }
                 // The same sky, blurred, kept only under the cards: what a card shows through its
                 // tint is the sky as it actually is at that spot, diffused by the glass.
                 TimedSection("glass") {
@@ -682,12 +687,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            // The card is glass, so what passes behind it must be blurred by
-                                            // it, not merely covered. This content is the card's Haze
-                                            // source: the card's tint samples it and the strip that scrolls
-                                            // past reads as blurred tiles under glass instead of sharp
-                                            // ones showing through.
-                                            .hazeSource(glassHaze)
+                                            // The card blurs the sky behind it, and this content passes
+                                            // behind the card rather than through it: clipped at the
+                                            // header's bottom edge, in the draw phase only.
+                                            .drawWithContent {
+                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
+                                            }
                                             .verticalScroll(scrollState)
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
@@ -731,7 +736,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            .hazeSource(glassHaze)
+                                            .drawWithContent {
+                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
+                                            }
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
