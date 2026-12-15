@@ -39,9 +39,25 @@ tap_bottom_button() {
     | sed -n 's/.*text="\([^"]*\)".*clickable="true".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\3 \2 \1/p' \
     | awk 'NF { if ($1+0 > best) { best = $1+0; line = $0 } } END { if (line != "") print line }'
 }
-for i in 1 2 3 4 5 6 7 8; do
+for i in 1 2 3 4 5 6 7 8 9 10; do
   dump
   if [ -n "$(bounds_of Satellite)" ] || [ -n "$(bounds_of الأقمار)" ]; then echo "map reachable before step $i"; break; fi
+  # The welcome flow hands over to the system's own permission page. Answer it there and come back,
+  # otherwise the walk sits on that page tapping nothing for the rest of its steps.
+  if grep -q 'Allow only while using the app' /tmp/ui.xml 2>/dev/null; then
+    echo "system permission page: allowing"
+    tap_text "Allow only while using the app" || true
+    sleep 2
+    adb shell input keyevent KEYCODE_BACK || true
+    sleep 3
+    continue
+  fi
+  if grep -q 'See all' /tmp/ui.xml 2>/dev/null; then
+    echo "settings page: backing out"
+    adb shell input keyevent KEYCODE_BACK || true
+    sleep 3
+    continue
+  fi
   hit=0
   for T in "Let's begin" "Let’s begin" Continue "Get started" Allow "While using the app" Next Skip "Got it" Done متابعة التالي السماح تخطي حسناً; do
     if tap_text "$T"; then hit=1; break; fi
