@@ -1,6 +1,7 @@
 package dev.bizenx.ghaima.ui.features.weather
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
@@ -680,6 +681,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
+                                            // The hero is a translucent card, so content that scrolls
+                                            // past it was visible through it: the hourly strip read as
+                                            // tiles drawn over the card's own text. The content is
+                                            // clipped at the header's bottom edge instead, so it passes
+                                            // behind the card rather than through it. Read in the draw
+                                            // phase only, so scrolling does not recompose.
+                                            .drawWithContent {
+                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
+                                            }
                                             .verticalScroll(scrollState)
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
