@@ -78,6 +78,12 @@ for f in $(adb shell run-as dev.bizenx.ghaima ls files/capture 2>/dev/null | tr 
   adb exec-out run-as dev.bizenx.ghaima cat "files/capture/$f" > "render-out/$f" || true
 done
 ls -l render-out/map-*.png 2>/dev/null || echo "::warning::no map frames were written"
+# The round's numbered list, in the run's own log, when the runner has the two libraries it needs.
+if python3 -c "import numpy, PIL" 2>/dev/null; then
+  python3 ci/compare.py render-out || echo "::warning::compare.py reported differences"
+else
+  echo "compare.py needs numpy and pillow; run it where they are installed"
+fi
 ls -l render-out
 test -s render-out/hero_degree_on.png
 test -s render-out/hero_degree_off.png

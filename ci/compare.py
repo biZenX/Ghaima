@@ -73,11 +73,13 @@ def best_align(a, ra, b, rb, span=160):
     return d, c, dx, dy
 
 
-# The frames are the same size in both languages and the card sits at the same place, so the map
-# band is taken at a fixed place instead of being hunted for by variance. The band excludes the
-# header above the map and the wind row and slider below it.
-CARD_BAND = (0, 250, 1080, 900)
-FULL_BAND = (0, 120, 1080, 2200)
+# The frames are the same size in both languages and the map sits at the same place, so the band is
+# taken at a fixed place instead of being hunted for by variance. The bands also cut the strips where
+# the two languages legitimately differ: the reading and the legend chip sit over the top of the card
+# map, and the full-screen map carries the exit control at its top. Comparing words against words is
+# how a difference list ends up full of things that are not differences.
+CARD_BAND = (0, 360, 1080, 890)
+FULL_BAND = (0, 240, 1080, 1980)
 
 
 def band(a, kind):
@@ -137,9 +139,12 @@ def main():
         ok = diff <= TOL_CONTENT and corr >= TOL_CORR
         if not ok:
             bad += 1
-        print(f'{n}. {kind} {layer}: mean diff {diff:.2f}, correlation {corr:.4f}, offset y={dy} '
-              f'{"OK" if ok else "DIFFERS"}')
-    print(f'--- {n} cases, {bad} differ')
+        # The scroll position is not identical between the two captures, so the band is aligned
+        # before it is measured and the offset is reported rather than counted as a difference.
+        print(f'{n}. {kind} {layer}: {"clean" if ok else "DIFFERS"} '
+              f'(mean diff {diff:.2f}/255, correlation {corr:.4f}, scroll offset y={dy:+d}, '
+              f'allowed diff <= {TOL_CONTENT}, correlation >= {TOL_CORR})')
+    print(f'--- {n} cases, {bad} differ, {n - bad} clean')
     sys.exit(1 if bad else 0)
 
 
