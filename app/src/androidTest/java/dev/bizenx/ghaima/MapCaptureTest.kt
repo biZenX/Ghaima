@@ -51,8 +51,9 @@ class MapCaptureTest {
     private fun capture(tag: String) {
         val intent = Intent(instrumentation.targetContext, WeatherActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val activity = instrumentation.startActivitySync(intent)
-        assertNotNull("the weather screen never started in $tag", activity)
+        // Not startActivitySync: it waits for the app's event queue to go idle, and the map repaints
+        // continuously, so the launch reports a 45-second timeout instead of a screen.
+        instrumentation.targetContext.startActivity(intent)
         try {
             Thread.sleep(15_000)
             onMain { MapCaptureHooks.reveal = true; MapCaptureHooks.revision++ }
@@ -71,7 +72,6 @@ class MapCaptureTest {
             }
         } finally {
             onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null }
-            activity.finish()
         }
     }
 
