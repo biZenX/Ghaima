@@ -10,10 +10,8 @@ adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 adb shell settings put global animator_duration_scale 1 || true
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
-# A fresh emulator has no fix, and without one the page is the "cannot find location" screen
-# instead of the card. Cairo, then give the provider a moment to settle.
-adb shell settings put secure location_mode 3 || true
-adb emu geo fix 31.2357 30.0444 > /dev/null 2>&1 || true
+# No emulator console call here: `adb emu` can block waiting for console auth, which is what stalled
+# a run. The page is photographed from a seeded snapshot instead (--ez demo_snapshot true).
 adb shell am force-stop $PKG || true
 adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez glass_gallery true > /dev/null 2>&1 || true
 sleep 12
