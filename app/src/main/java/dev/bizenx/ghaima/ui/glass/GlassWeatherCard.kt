@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -97,21 +99,31 @@ fun GlassWeatherCard(
 
 @Composable
 private fun LiquidGlassCardBody(data: GlassCardData, state: GlassAccessibilityState) {
+    // The reference card is centred and tall: city, day, one large icon, the temperature, the
+    // condition, then three metrics with their glyphs along the bottom.
     val text = if (state.transparencyAllowed) Color.White else GlassContrast.OpaqueText
-    val secondary = if (state.transparencyAllowed) Color.White.copy(alpha = 0.72f) else GlassContrast.OpaqueTextSecondary
-    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(data.city, style = MaterialTheme.typography.titleMedium, color = text)
-                Text(data.date, style = MaterialTheme.typography.bodySmall, color = secondary)
-            }
-            Icon(painterResource(data.icon), contentDescription = data.condition, tint = text, modifier = Modifier.size(36.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(data.temperature, fontSize = 56.sp, fontWeight = FontWeight.Light, color = text)
-            Text(data.condition, style = MaterialTheme.typography.titleMedium, color = secondary)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    val secondary = if (state.transparencyAllowed) Color.White.copy(alpha = 0.82f) else GlassContrast.OpaqueTextSecondary
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(data.city, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = text)
+        Text(data.date, fontSize = 13.sp, color = secondary)
+        Icon(
+            painterResource(data.icon),
+            contentDescription = data.condition,
+            tint = text,
+            modifier = Modifier.size(76.dp).padding(top = 4.dp),
+        )
+        Text(data.temperature, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, color = text)
+        Text(data.condition, fontSize = 15.sp, color = secondary)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
             Metric("wind", data.wind, secondary)
             Metric("rain", data.rainChance, secondary)
             Metric("humidity", data.humidity, secondary)
@@ -133,6 +145,8 @@ private fun Metric(label: String, value: String, color: Color) {
  */
 @Composable
 private fun DotMatrixCard(data: GlassCardData, modifier: Modifier = Modifier) {
+    // The reference is white on pure black: temperature top-left, a two-line message top-right, the
+    // halftone cloud across the middle, then an hourly row split by thin dividers.
     Column(
         modifier
             .fillMaxWidth()
@@ -141,25 +155,35 @@ private fun DotMatrixCard(data: GlassCardData, modifier: Modifier = Modifier) {
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Text(
-                data.city,
+                data.temperature,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                color = Color(0xFFB6FF3C),
+                fontSize = 34.sp,
+                color = Color.White,
+                modifier = Modifier.padding(end = 14.dp),
             )
-            Text(data.date, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color(0xFF6E7A5A))
+            Text(
+                data.condition,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.86f),
+            )
         }
-        Box(Modifier.fillMaxWidth().size(height = 96.dp, width = 0.dp), contentAlignment = Alignment.Center) {
-            HalftoneCloud(Modifier.fillMaxSize(), color = Color(0xFFB6FF3C))
+        Box(Modifier.fillMaxWidth().size(height = 110.dp, width = 0.dp), contentAlignment = Alignment.Center) {
+            HalftoneCloud(Modifier.fillMaxSize(), color = Color.White)
         }
-        Text(
-            text = data.hourly.takeIf { it.isNotEmpty() }?.joinToString("  |  ") { "${it.first} ${it.second}" }
-                ?: "${data.temperature}  |  ${data.condition}",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 15.sp,
-            color = Color(0xFFB6FF3C),
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            data.hourly.forEachIndexed { index, entry ->
+                if (index > 0) {
+                    Box(Modifier.width(1.dp).height(38.dp).background(Color.White.copy(alpha = 0.18f)))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(entry.first, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color.White.copy(alpha = 0.55f))
+                    Text(entry.second, fontFamily = FontFamily.Monospace, fontSize = 16.sp, color = Color.White)
+                }
+            }
+        }
     }
 }
 
