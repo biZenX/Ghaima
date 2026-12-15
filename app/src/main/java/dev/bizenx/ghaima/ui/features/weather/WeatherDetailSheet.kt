@@ -307,6 +307,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val settings = remember { SettingsRepository(context) }
     val state by WeatherRepository.state.collectAsState()
+    LaunchedEffect(state.snapshot) {
+        if (state.snapshot != null) dev.bizenx.ghaima.utils.Perf.mark("weather-visible")
+    }
     val timeline = remember { WeatherTimeline() }
     val presentation = rememberWeatherPresentation(state.snapshot, timeline)
     val snapshot = presentation.snapshot

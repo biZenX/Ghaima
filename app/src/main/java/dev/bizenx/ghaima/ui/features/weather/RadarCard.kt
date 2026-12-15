@@ -185,6 +185,9 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
         }
     }
 
+    LaunchedEffect(map) {
+        if (map != null) dev.bizenx.ghaima.utils.Perf.mark("map-loaded")
+    }
     val host = LocalMapFullscreenHost.current
     val scope = rememberCoroutineScope()
     val ui = remember { MapUiState() }

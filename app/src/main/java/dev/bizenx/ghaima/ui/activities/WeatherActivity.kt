@@ -33,6 +33,9 @@ import dev.bizenx.ghaima.weather.WeatherRepository
 class WeatherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
+        // One clock for the whole launch, so a measurement can say how long each step took instead of
+        // describing the app as fast or slow.
+        dev.bizenx.ghaima.utils.Perf.mark("activity-create")
         val startedAt = SystemClock.uptimeMillis()
         // Hold the splash until the cached weather is ready so the UI doesn't pop from empty to full, with a cap so it can't hang.
         val settings = SettingsRepository(this)
