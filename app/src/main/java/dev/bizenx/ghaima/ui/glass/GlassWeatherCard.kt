@@ -276,14 +276,16 @@ half4 main(float2 coord) {
         float2 d = uv - float2(x, y);
         d.x *= uSize.x / uSize.y;
         float r = length(d);
-        float drop = smoothstep(0.030, 0.0, r);
+        float drop = smoothstep(0.042, 0.0, r);
         float tail = smoothstep(0.035, 0.0, abs(d.x)) * smoothstep(0.16, 0.0, max(d.y, 0.0)) * 0.35;
-        float rim = smoothstep(0.034, 0.026, r) * 0.6;
+        float rim = smoothstep(0.046, 0.036, r) * 0.8;
         float shade = drop * 0.22 + rim + tail;
         col += float3(0.85, 0.92, 1.0) * shade;
         alpha = max(alpha, clamp(drop * 0.55 + rim + tail, 0.0, 0.85));
     }
-    return half4(half3(col), half(alpha));
+    // Skia expects premultiplied colour from a RuntimeShader: without multiplying by alpha the drops
+    // came out at a fraction of their intended strength and read as nothing at all on the card.
+    return half4(half3(col) * half(alpha), half(alpha));
 }
 """
 
