@@ -76,7 +76,7 @@ for LANG in ar en; do
   # The card is composed a step before it is in view, so walk back up until the frame itself holds a
   # photo-like region: the map. Tapping chips while the card is off-screen changed nothing.
   K=0
-  while [ "$K" -lt 4 ]; do
+  while [ "$K" -lt 6 ]; do
     shoot "map-${LANG}-card-0"
     TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
     if [ "$TOP" != "900" ]; then echo "map in view, top=$TOP"; break; fi
