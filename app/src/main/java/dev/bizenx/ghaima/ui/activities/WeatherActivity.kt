@@ -85,6 +85,12 @@ class WeatherActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("glass_gallery", false) == true) {
+            setContent {
+                dev.bizenx.ghaima.ui.glass.GlassGalleryScreen()
+            }
+            return
+        }
         setContent {
             LocalizedContent {
             var onboarded by remember { mutableStateOf(!onboarding) }
