@@ -35,18 +35,18 @@ adb shell "run-as dev.bizenx.ghaima sh -c 'cat > shared_prefs/ghaima_prefs.xml'"
 adb shell am instrument -w -r \
   -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
-grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4
-if grep -q "FAILURES!!!" /tmp/instrument.txt; then
+grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4 || true
+if ! grep -q "OK (" /tmp/instrument.txt; then
   echo "--- last lines of the instrumentation output"
-  tail -25 /tmp/instrument.txt
+  tail -30 /tmp/instrument.txt || true
 fi
 
 # The overlay cost runs on its own, so a crash in it cannot take the render tests with it, and its
 # number is printed where it can be read without digging.
 adb shell am instrument -w -r -e class dev.bizenx.ghaima.GridImageCostTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/gridcost.txt 2>&1 || true
-grep -E "GhaimaGridCost|Tests run|FAILURES" /tmp/gridcost.txt | tail -4
-grep -q "GhaimaGridCost" /tmp/gridcost.txt || tail -12 /tmp/gridcost.txt
+grep -E "GhaimaGridCost|Tests run|FAILURES" /tmp/gridcost.txt | tail -4 || true
+grep -q "GhaimaGridCost" /tmp/gridcost.txt || tail -15 /tmp/gridcost.txt || true
 if grep -q "FAILURES!!!" /tmp/instrument.txt; then
   echo "::error::instrumentation reported failures"
   sed -n '/There w/,/FAILURES/p' /tmp/instrument.txt
