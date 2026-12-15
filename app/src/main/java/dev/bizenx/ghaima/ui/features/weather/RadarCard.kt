@@ -574,9 +574,16 @@ private fun MapView(
             }
         }
     }
-    LaunchedEffect(Unit) {
+    // Only while the compass is on. This used to run forever, asking for a frame every frame even
+    // when the rotation had nothing to do, which kept the app from ever going idle: the frame clock
+    // stayed busy and the UI thread re-traversed the page for a rotation that was already settled.
+    LaunchedEffect(compassOn) {
+        if (!compassOn) {
+            rotation = 0f
+            return@LaunchedEffect
+        }
         while (true) withFrameNanos {
-            val target = if (compassOn) -heading else 0f
+            val target = -heading
             val delta = ((target - rotation + 540f) % 360f) - 180f
             rotation = if (abs(delta) < 0.05f) target else rotation + delta * 0.12f
         }
