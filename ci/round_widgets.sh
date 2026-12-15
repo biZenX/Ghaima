@@ -81,7 +81,9 @@ for LANG in ar en; do
   # confirmation, and that button can be tapped. It is the flow the platform provides for this.
   adb shell am force-stop $PKG || true
   adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_widget true > /dev/null 2>&1 || true
-  sleep 9
+  # Long enough for the preview to arrive: the app registers its language with the system at start
+  # up, which costs a configuration change before the pin dialog's preview is drawn.
+  sleep 18
   # Did the app tell the system its language? The launcher reads the widget's label and description
   # from our package in the launcher's own configuration, so this is the record that decides whether
   # those two strings can come out Arabic at all.
@@ -90,6 +92,8 @@ for LANG in ar en; do
   adb logcat -d | grep -iE 'glance|RemoteViews|AppWidget.*(fail|error)|WidgetPreview' | tail -12 || true
   dump
   shoot "pin-dialog-$LANG"
+  sleep 6
+  shoot "pin-dialog-late-$LANG"
   # The pin dialog's own wording, in caps as the platform writes it, and its Arabic equivalent; the
   # shorter forms are there because the launcher's wording moves between versions.
   for T in "ADD TO HOME SCREEN" "Add to Home screen" "Add" "إضافة إلى الشاشة الرئيسية" "إضافة"; do
