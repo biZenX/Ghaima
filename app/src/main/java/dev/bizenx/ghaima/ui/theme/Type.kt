@@ -238,7 +238,9 @@ val Typography =
                 fontFamily = AppFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                lineHeight = 20.sp,
+                // 1.5x the face, which is Plex Sans Arabic's own line box: a tighter box clips the
+                // tops of its ascenders and the dots under ص and م on the hour strip.
+                lineHeight = 21.sp,
                 letterSpacing = 0.1.sp,
             ),
         labelMedium =
