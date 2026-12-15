@@ -13,6 +13,17 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".widget.probe.RainWidgetProvider"
+            android:exported="true"
+            android:label="ghaima rain">
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rain_info" />
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+        </receiver>
         <service
             android:name=".widget.probe.ProbeWidgetService"
             android:exported="false"

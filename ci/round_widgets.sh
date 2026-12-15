@@ -88,7 +88,7 @@ for LANG in ar en; do
   sleep 10
   adb shell am force-stop $PKG || true
   sleep 2
-  adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_widget true > /dev/null 2>&1 || true
+  adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_rain true > /dev/null 2>&1 || true
   # Long enough for the preview to arrive: the app registers its language with the system at start
   # up, which costs a configuration change before the pin dialog's preview is drawn.
   sleep 18
