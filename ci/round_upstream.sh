@@ -22,6 +22,20 @@ bounds_of() {
   tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$1\"" | head -1 \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p'
 }
+
+# The runtime permission dialog belongs to the system and appears a second or two after the app's own
+# Allow button is tapped, so it is looked for on its own, repeatedly, before the walk moves on.
+answer_system_dialog() {
+  for attempt in 1 2 3 4; do
+    dump
+    for T in "While using the app" "Only this time" "Allow all the time" "Allow" "OK" "السماح"; do
+      if tap_text "$T"; then echo "answered system dialog: $T"; sleep 2; return 0; fi
+    done
+    sleep 2
+  done
+  return 1
+}
+
 tap_text() {
   local b; b=$(bounds_of "$1"); [ -n "$b" ] || return 1
   set -- $b
@@ -64,6 +78,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   for T in "Let's begin" "Let’s begin" "While using the app" "Only this time" "Allow all the time" Allow Finish Done Continue "Get started" Next Skip "Got it" متابعة التالي السماح تخطي حسناً إنهاء; do
     if tap_text "$T"; then hit=1; break; fi
   done
+  if [ "$hit" = 1 ]; then answer_system_dialog || true; fi
   if [ "$hit" = 0 ]; then
     shoot "upstream-step-$i"
     LINE=$(tap_bottom_button)
