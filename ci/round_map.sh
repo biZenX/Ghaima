@@ -28,6 +28,7 @@ seed_prefs() {
 XML
   adb shell "run-as $PKG mkdir -p shared_prefs" || true
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
+  echo "--- seeded prefs:"; adb shell "run-as $PKG cat shared_prefs/ghaima_prefs.xml" | tr -d '\r' | head -12
 }
 seed_lang() {
   printf "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"language\">%s</string>\n</map>\n" "$1" > /tmp/lang.xml
@@ -73,7 +74,12 @@ for LANG in ar en; do
     i=$((i+1))
   done
   dump
-  grep -Fq "$FIRST" /tmp/ui.xml || { echo "::warning::map card never came on screen in $LANG"; shoot "map-${LANG}-missing"; continue; }
+  if ! grep -Fq "$FIRST" /tmp/ui.xml; then
+    echo "::warning::map card never came on screen in $LANG"
+    adb logcat -d -s GhaimaRadar:* GhaimaTile:* 2>/dev/null | tail -40 || true
+    shoot "map-${LANG}-missing"
+    continue
+  fi
   for L in $LABELS; do
     tap_text "$L" || true
     sleep 12
