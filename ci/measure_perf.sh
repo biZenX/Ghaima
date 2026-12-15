@@ -27,9 +27,16 @@ for RUN in 1 2 3; do
   adb shell am force-stop $PKG || true
   sleep 3
   adb logcat -c || true
+  adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
   echo "--- cold start $RUN"
   adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime|WaitTime|LaunchState'
   sleep 12
   adb logcat -d -s GhaimaPerf:D | grep GhaimaPerf | sed 's/.*GhaimaPerf: //'
+  # Frame drops during the launch window, from the framework's own counters.
+  echo "--- jank $RUN"
+  adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile|Number Missed Vsync|Number Slow UI thread|Number Slow bitmap uploads|Number Slow issue draw commands|Number Slow frame' | head -12
+  echo "--- choreographer $RUN"
+  adb logcat -d -s Choreographer:I | grep -c 'Skipped' || true
+  adb logcat -d -s Choreographer:I | grep 'Skipped' | tail -5
   adb exec-out screencap -p > "shots/perf-$RUN.png"
 done
