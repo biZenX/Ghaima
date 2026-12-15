@@ -306,7 +306,10 @@ float3 water(float2 p, float r, float dx) {
     float body = 1.0 - smoothstep(0.0, r, d);
     float rim = smoothstep(0.55 * r, 0.92 * r, d) * (1.0 - smoothstep(0.92 * r, 1.05 * r, d));
     float spec = 1.0 - smoothstep(0.0, 0.34 * r, length(float2(dx + 0.34 * r, p.y + 0.34 * r)));
-    return float3(body * 0.10, rim * 0.55, spec * 0.75);
+    // The body has to carry some light or the drop reads as a drawn circle: a faint lens fill, a
+    // thin dark rim, a hairline bright edge, and one specular on the upper-left.
+    float edge = smoothstep(0.86 * r, 0.96 * r, d) * (1.0 - smoothstep(0.96 * r, 1.06 * r, d));
+    return float3(body * 0.22 + edge * 0.30, rim * 0.34, spec * 0.85);
 }
 
 half4 main(float2 coord) {
