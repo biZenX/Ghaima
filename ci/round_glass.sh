@@ -22,4 +22,10 @@ adb pull /sdcard/glass-rain.mp4 shots/glass-rain.mp4 || true
 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 adb exec-out screencap -p > shots/glass-gallery-scrolled.png
+# The icon packs sit further down the gallery than one swipe reaches.
+adb shell input swipe 540 1800 540 700 400 || true
+sleep 2
+adb shell input swipe 540 1800 540 700 400 || true
+sleep 3
+adb exec-out screencap -p > shots/glass-gallery-icons.png
 ls -l shots
