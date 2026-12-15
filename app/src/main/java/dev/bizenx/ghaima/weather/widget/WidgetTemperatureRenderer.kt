@@ -141,25 +141,32 @@ object WidgetTemperatureRenderer {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
+        val hasArabic = ArabicRuns.containsMatchIn(text)
         val width = ceil(paint.measureText(text)).toInt() + pad * 2
         val metrics = paint.fontMetrics
-        val height = ceil(metrics.descent - metrics.ascent).toInt() + pad * 2
-        val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        if (ArabicRuns.containsMatchIn(text)) {
+        if (hasArabic) {
+            // The layout is what decides the real size: measuring the string with one paint
+            // undercounts a run drawn in another face, and the tail of the line fell outside the
+            // bitmap that way.
             val layout = StaticLayout.Builder
-                .obtain(styled, 0, styled.length, TextPaint(paint), width)
+                .obtain(styled, 0, styled.length, TextPaint(paint), width.coerceAtLeast(1))
                 .setIncludePad(false)
                 .build()
+            val bitmap = Bitmap.createBitmap(
+                (layout.width + pad * 2).coerceAtLeast(1),
+                (layout.height + pad * 2).coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+            val canvas = Canvas(bitmap)
             canvas.save()
-            // StaticLayout draws from its own top edge, so the baseline shift that drawText needs
-            // would push the whole line below the bitmap and leave it empty.
             canvas.translate(pad.toFloat(), pad.toFloat())
             layout.draw(canvas)
             canvas.restore()
-        } else {
-            canvas.drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
+            return bitmap
         }
+        val height = ceil(metrics.descent - metrics.ascent).toInt() + pad * 2
+        val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
         return bitmap
     }
 
