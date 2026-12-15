@@ -71,8 +71,8 @@ echo "--- sections"
 adb shell am force-stop $PKG || true
 sleep 3
 adb logcat -c || true
-adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime'
-sleep 10
+adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime' || true
+sleep 12
 adb shell input swipe 540 1600 540 900 300 || true
-sleep 3
-adb logcat -d -s GhaimaSections:D | grep GhaimaSections | sed 's/.*GhaimaSections: //' | tail -24
+sleep 12
+adb logcat -d -s GhaimaSections:D | grep GhaimaSections | sed 's/.*GhaimaSections: //' | tail -24 || echo "no section lines" 

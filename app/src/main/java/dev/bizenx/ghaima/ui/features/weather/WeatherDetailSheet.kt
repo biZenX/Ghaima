@@ -309,14 +309,15 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val settings = remember { SettingsRepository(context) }
     val state by WeatherRepository.state.collectAsState()
-    // Debug: every hundred and twenty frames, print what each named part of the page cost.
+    // Debug: every thirty frames, print what each named part of the page cost. Thirty, not more,
+    // because this emulator renders about four frames a second, so a longer window outlives the run.
     LaunchedEffect(Unit) {
         if (dev.bizenx.ghaima.BuildConfig.DEBUG) {
             var frames = 0
             while (true) {
                 withFrameNanos { }
                 frames++
-                if (frames % 120 == 0) dev.bizenx.ghaima.utils.PerfSections.dumpAndReset()
+                if (frames % 30 == 0) dev.bizenx.ghaima.utils.PerfSections.dumpAndReset()
             }
         }
     }
