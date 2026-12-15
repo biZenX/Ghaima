@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable-v28/ghaima_rain_loop_2x2.xml
+     API 28+. AnimatedImageDrawable starts at inflation because autoStart is true, so neither our
+     process nor the launcher calls start(). Below API 28 use the static fallback PNG of the same
+     name in res/drawable/. -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoStart="true"
+    android:autoMirrored="false"
+    android:src="@drawable/ghaima_rain_loop_2x2_webp" />
