@@ -73,6 +73,41 @@ def best_align(a, ra, b, rb, span=160):
     return d, c, dx, dy
 
 
+# The frames are the same size in both languages and the card sits at the same place, so the map
+# band is taken at a fixed place instead of being hunted for by variance. The band excludes the
+# header above the map and the wind row and slider below it.
+CARD_BAND = (0, 250, 1080, 900)
+FULL_BAND = (0, 120, 1080, 2200)
+
+
+def band(a, kind):
+    x1, y1, x2, y2 = CARD_BAND if kind == 'card' else FULL_BAND
+    x2 = min(x2, a.shape[1])
+    y2 = min(y2, a.shape[0])
+    return a[y1:y2, x1:x2]
+
+
+def best_offset(A, B, span=40, step=2):
+    """The scroll position differs a little between captures; find the vertical offset that matches."""
+    best = None
+    h = A.shape[0] - 2 * span
+    for dy in range(-span, span + 1, step):
+        a = A[span + dy:span + dy + h]
+        b = B[span:span + h]
+        if a.shape != b.shape or a.size == 0:
+            continue
+        d = float(np.abs(a - b).mean())
+        if best is None or d < best[0]:
+            best = (d, dy)
+    if best is None:
+        return None
+    d, dy = best
+    a = A[span + dy:span + dy + h]
+    b = B[span:span + h]
+    c = float(np.corrcoef(a.ravel(), b.ravel())[0, 1]) if a.std() > 1 and b.std() > 1 else 0.0
+    return d, c, dy
+
+
 def main():
     d = sys.argv[1]
     files = sorted(glob.glob(os.path.join(d, 'map-card-*.png'))) + sorted(glob.glob(os.path.join(d, 'map-full-*.png')))
@@ -91,22 +126,18 @@ def main():
             bad += 1
             print(f'{n}. {kind} {layer}: only one language captured ({",".join(sorted(pair))})')
             continue
-        a, b = load(pair['ar']), load(pair['en'])
-        ra, rb = map_region(a), map_region(b)
-        if not ra or not rb:
-            bad += 1
-            print(f'{n}. {kind} {layer}: no map region found (ar={ra} en={rb})')
-            continue
-        r = best_align(a, ra, b, rb)
+        A = band(load(pair['ar']), kind)
+        B = band(load(pair['en']), kind)
+        r = best_offset(A, B)
         if r is None:
             bad += 1
-            print(f'{n}. {kind} {layer}: regions could not be aligned')
+            print(f'{n}. {kind} {layer}: bands could not be aligned')
             continue
-        diff, corr, dx, dy = r
+        diff, corr, dy = r
         ok = diff <= TOL_CONTENT and corr >= TOL_CORR
         if not ok:
             bad += 1
-        print(f'{n}. {kind} {layer}: mean diff {diff:.2f}, correlation {corr:.4f}, offset ({dx},{dy}) '
+        print(f'{n}. {kind} {layer}: mean diff {diff:.2f}, correlation {corr:.4f}, offset y={dy} '
               f'{"OK" if ok else "DIFFERS"}')
     print(f'--- {n} cases, {bad} differ')
     sys.exit(1 if bad else 0)

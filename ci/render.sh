@@ -56,10 +56,17 @@ for LANG in ar en; do
     dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > "/tmp/map-$LANG.txt" 2>&1 || true
   grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" "/tmp/map-$LANG.txt" | tail -3
   if grep -q "FAILURES!!!" "/tmp/map-$LANG.txt"; then
-    echo "::warning::map capture reported failures in $LANG"
+    # A capture that failed and still let the job pass is how a round reports "no differences"
+    # without having looked at anything. It is an error here, not a warning.
+    echo "::error::map capture reported failures in $LANG"
     sed -n '/There w/,/FAILURES/p' "/tmp/map-$LANG.txt" | head -20
+    FAILED=1
   fi
 done
+for LANG in ar en; do
+  test -s "/tmp/map-$LANG.txt" || { echo "::error::no instrumentation output for $LANG"; FAILED=1; }
+done
+[ "${FAILED:-0}" = 1 ] && exit 1
 adb logcat -d -s GhaimaGridRect:D GhaimaTile:D > /tmp/logcat-map.txt 2>/dev/null || true
 mkdir -p render-out
 cp /tmp/logcat-map.txt render-out/logcat-map.txt || true
