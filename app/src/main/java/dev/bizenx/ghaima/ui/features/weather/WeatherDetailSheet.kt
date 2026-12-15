@@ -126,6 +126,7 @@ import android.view.Window
 import android.content.ContextWrapper
 import android.app.Activity
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -154,6 +155,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
+import dev.bizenx.ghaima.utils.perfSection
 import dev.bizenx.ghaima.utils.DeviceUtils
 import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.utils.HapticUtil
@@ -307,6 +309,17 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val settings = remember { SettingsRepository(context) }
     val state by WeatherRepository.state.collectAsState()
+    // Debug: every hundred and twenty frames, print what each named part of the page cost.
+    LaunchedEffect(Unit) {
+        if (dev.bizenx.ghaima.BuildConfig.DEBUG) {
+            var frames = 0
+            while (true) {
+                withFrameNanos { }
+                frames++
+                if (frames % 120 == 0) dev.bizenx.ghaima.utils.PerfSections.dumpAndReset()
+            }
+        }
+    }
     LaunchedEffect(state.snapshot) {
         if (state.snapshot != null) dev.bizenx.ghaima.utils.Perf.mark("weather-visible")
     }
@@ -651,6 +664,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         Modifier
                                             .fillMaxSize()
                                             .verticalScroll(scrollState)
+                                            .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
@@ -728,7 +742,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, sectionModifier)
                                                     MainSection.HISTORY -> HistorySection(live, units, palette, sectionModifier)
                                                     MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, sectionModifier)
-                                                    MainSection.RADAR -> RadarSection(live, units, palette, sectionModifier)
+                                                    MainSection.RADAR -> RadarSection(live, units, palette, sectionModifier.perfSection("radar"))
                                                     MainSection.AIR_QUALITY -> AqiSection(live, palette, sectionModifier)
                                                     MainSection.MARINE -> MarineSection(live, units, palette, sectionModifier)
                                                     MainSection.RIVER -> RiverSection(live, palette, sectionModifier)

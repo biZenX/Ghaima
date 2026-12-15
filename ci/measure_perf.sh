@@ -64,3 +64,15 @@ measure_three no-glass-no-sky
 
 adb shell settings put global atmo_no_glass 0 || true
 adb shell settings put global atmo_no_sky_body 0 || true
+
+# What the frame's own traverse is made of, by name: the section timers the page carries in a debug
+# build. Read the biggest measure/draw lines; they are the parts to attack, not a guess about them.
+echo "--- sections"
+adb shell am force-stop $PKG || true
+sleep 3
+adb logcat -c || true
+adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime'
+sleep 10
+adb shell input swipe 540 1600 540 900 300 || true
+sleep 3
+adb logcat -d -s GhaimaSections:D | grep GhaimaSections | sed 's/.*GhaimaSections: //' | tail -24
