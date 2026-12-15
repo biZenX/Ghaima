@@ -48,6 +48,17 @@ class WeatherActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Debug-only: the capture asks the launcher to pin the widget through the API meant for it,
         // because the widget picker's drag cannot be driven from a shell.
+        // Debug-only: the widget probe from the study needs the same pin path, its own provider.
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("pin_probe", false) == true) {
+            val probeManager = android.appwidget.AppWidgetManager.getInstance(this)
+            if (probeManager.isRequestPinAppWidgetSupported) {
+                probeManager.requestPinAppWidget(
+                    android.content.ComponentName(this, dev.bizenx.ghaima.widget.probe.ProbeWidgetProvider::class.java),
+                    null,
+                    null,
+                )
+            }
+        }
         if (BuildConfig.DEBUG && intent?.getBooleanExtra("pin_widget", false) == true) {
             val manager = android.appwidget.AppWidgetManager.getInstance(this)
             if (manager.isRequestPinAppWidgetSupported) {

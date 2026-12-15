@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Animated WebP decoded by AnimatedImageDrawable inside the launcher process.
+     autoStart=true means no code ever has to call start(). -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoStart="true"
+    android:autoMirrored="false"
+    android:src="@drawable/ghaima_probe_loop" />
