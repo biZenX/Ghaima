@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Photographs the three card looks and one icon pack, so the review is a picture and not a compile log.
+set -o pipefail
+PKG=dev.bizenx.ghaima
+APP_APK=$(find app/build/outputs/apk -name '*debug.apk' ! -name '*androidTest*' | head -1)
+echo "app=${APP_APK:-none}"
+[ -n "$APP_APK" ] || exit 1
+mkdir -p shots
+adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
+adb shell settings put global animator_duration_scale 1 || true
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
+adb shell am force-stop $PKG || true
+adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez glass_gallery true > /dev/null 2>&1 || true
+sleep 12
+adb exec-out screencap -p > shots/glass-gallery.png
+adb shell input swipe 540 1800 540 700 400 || true
+sleep 3
+adb exec-out screencap -p > shots/glass-gallery-scrolled.png
+ls -l shots
