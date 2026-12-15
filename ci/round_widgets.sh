@@ -61,10 +61,14 @@ tap_app_in_picker() {
   return 1
 }
 # The previews are the largest square-ish nodes in the picker.
+# A widget preview is a card, not the window: the full-screen containers have to be excluded or the
+# long press lands on the picker's background and nothing is ever dragged onto the home screen.
 biggest_preview() {
   tr '>' '\n' < /tmp/ui.xml \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
-    | awk '{ w=$3-$1; h=$4-$2; if (w>300 && h>200 && w*h>best) { best=w*h; line=$0 } } END { print line }'
+    | awk '{ w=$3-$1; h=$4-$2
+             if (w >= 1070 || h >= 2350) next
+             if (w>300 && h>200 && w*h>best) { best=w*h; line=$0 } } END { print line }'
 }
 
 for LANG in ar en; do
@@ -111,6 +115,8 @@ for LANG in ar en; do
     sleep 2
     adb shell input swipe $X $Y 540 1000 1600 || true
     sleep 6
+    # The drag either placed something or it did not; the home frame decides, not the script.
+    shoot "after-drag-$LANG-$attempt"
     adb shell input keyevent KEYCODE_HOME || true
     sleep 4
     shoot "home-widget-$LANG-$attempt"

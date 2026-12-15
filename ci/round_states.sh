@@ -38,6 +38,9 @@ launch() {
 }
 
 for LANG in ar en; do
+  # Cleared first: with a warm cache the second language drew a full weather screen instead of the
+  # error state, which is a frame of the wrong thing.
+  adb shell pm clear $PKG > /dev/null 2>&1 || true
   seed_prefs; seed_lang "$LANG"
 
   # Loading: photographed a moment after the launch, before any forecast can have arrived.
@@ -46,6 +49,9 @@ for LANG in ar en; do
   sleep 3
   launch
   sleep 2
+  shoot "state-splash-$LANG"
+  # Past the splash and before any forecast can have arrived: the content's own loading state.
+  sleep 5
   shoot "state-loading-$LANG"
   # Error: the same launch, long enough for the fetch to fail and for the screen to say so.
   sleep 25
