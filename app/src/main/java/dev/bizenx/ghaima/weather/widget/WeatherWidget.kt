@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.widget
 
+import dev.bizenx.ghaima.ui.features.weather.displayCondition
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -103,7 +104,7 @@ private fun WeatherWidgetRoot() {
     val current = weather ?: return
     val snapshot = current.snapshot
     val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
-    val subtitle = snapshot?.conditionText ?: context.getString(R.string.widget_weather_empty)
+    val subtitle = snapshot?.let { displayCondition(context, it.condition, it.conditionText) } ?: context.getString(R.string.widget_weather_empty)
     val icon = snapshot?.let { current.style.icon(it.condition, it.isDay) } ?: current.style.icon(WeatherIconSlot.CLOUDY)
     val items = remember(current, forecast) {
         when (forecast) {

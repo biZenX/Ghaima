@@ -270,3 +270,13 @@ internal fun conditionLabelRes(condition: WeatherCondition): Int = when (conditi
 }
 
 internal fun conditionLabel(context: Context, condition: WeatherCondition): String = context.getString(conditionLabelRes(condition))
+
+/**
+ * The words the app shows for the sky. The providers hand back their own English ("Overcast",
+ * "Mainly clear"), which is the wrong language in an Arabic build and is the upstream app's name in
+ * one case; the app's own translated label wins, and the provider's text is kept only where the
+ * provider knows something the app has no label for.
+ */
+internal fun displayCondition(context: Context, condition: WeatherCondition, providerText: String?): String =
+    if (condition == WeatherCondition.UNKNOWN && !providerText.isNullOrBlank()) providerText
+    else conditionLabel(context, condition)

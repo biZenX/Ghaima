@@ -479,7 +479,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                 color = palette.onBase,
                 style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
             )
-            Text(snapshot.conditionText, color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
+            Text(displayCondition(context, snapshot.condition, snapshot.conditionText), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
                 "H ${temp(snapshot.todayHighC(moment.timeMillis))}  ·  L ${temp(snapshot.todayLowC(moment.timeMillis))}",
                 color = palette.onBaseMuted,

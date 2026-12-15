@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.notify
 
+import dev.bizenx.ghaima.ui.features.weather.displayCondition
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -124,7 +125,7 @@ object WeatherNotifications {
         val rainFrom = snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= RAIN_CHANCE && isToday(it.timeMillis, now) }
         val parts = buildList {
             add("${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)}")
-            add(snapshot.conditionText)
+            add(displayCondition(context, snapshot.condition, snapshot.conditionText))
             rainFrom?.let { add(context.getString(R.string.notify_rain_from, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.timeMillis)))) }
         }
         val picture = runCatching { DayPreviewRenderer.render(context, snapshot, now) }.getOrNull()

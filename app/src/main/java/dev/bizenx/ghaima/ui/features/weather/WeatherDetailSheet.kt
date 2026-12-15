@@ -275,7 +275,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         baseSnapshot.copy(
             tempC = tempHalfDegrees / 2.0,
             condition = point.condition,
-            conditionText = point.conditionText ?: conditionLabel(context, point.condition),
+            conditionText = displayCondition(context, point.condition, point.conditionText),
             isDay = point.isDay,
             chanceOfRain = point.chanceOfRain ?: baseSnapshot.chanceOfRain,
         )

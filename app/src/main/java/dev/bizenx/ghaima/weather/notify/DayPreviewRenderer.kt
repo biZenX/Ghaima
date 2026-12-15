@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.notify
 
+import dev.bizenx.ghaima.ui.features.weather.displayCondition
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -68,7 +69,7 @@ object DayPreviewRenderer {
         text.typeface = regular
         text.textSize = 34f
         text.color = ColorUtils.setAlphaComponent(Color.WHITE, 200)
-        val range = "${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)} · ${snapshot.conditionText}"
+        val range = "${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)} · ${displayCondition(context, snapshot.condition, snapshot.conditionText)}"
         canvas.drawText(range, 56f, 132f, text)
 
         val left = 80f
