@@ -13,6 +13,19 @@ echo "app=${APP_APK:-none}"
 [ -n "$APP_APK" ] || exit 1
 mkdir -p shots
 
+# The emulator died mid-run twice ("device offline", then every adb call blocked on "waiting for
+# device" until the job timed out). Nothing here may wait on a device that is gone: every phase checks
+# it first and the run ends with a clear line instead of hanging.
+device_alive() {
+  timeout 15 adb get-state > /dev/null 2>&1
+}
+require_device() { # $1 = phase
+  if ! device_alive; then
+    echo "EMULATOR GONE before $1: the run measured nothing"
+    exit 1
+  fi
+}
+
 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
@@ -43,6 +56,7 @@ frames() { # $1 = label
   fi
 }
 
+require_device "warm-up launch"
 # One warm-up launch so the first measured frames are the page and not the splash.
 adb shell am force-stop $PKG || true
 sleep 2
@@ -51,6 +65,7 @@ sleep 14
 adb exec-out screencap -p > shots/frames-ready.png
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames rendered|Janky frames' | head -3
 
+require_device "scroll"
 echo "--- scroll, 6 swipes"
 adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
 for i in 1 2 3 4 5 6; do
@@ -60,6 +75,7 @@ done
 frames scroll
 adb exec-out screencap -p > shots/frames-scrolled.png
 
+require_device "navigation"
 echo "--- open the detail sheet, then close"
 adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
 adb shell input tap 540 1000 || true
@@ -69,18 +85,20 @@ sleep 4
 frames navigation
 adb exec-out screencap -p > shots/frames-navigation.png
 
+require_device "idle"
 echo "--- idle"
 adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
 sleep 6
 frames idle
 
 # The launch marks, taken separately and labelled as their own measurement.
+require_device "launch"
 echo "--- launch (separate instrument: am start -W)"
 for RUN in 1 2 3; do
   adb shell am force-stop $PKG || true
   sleep 3
   adb logcat -c || true
-  adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime|WaitTime' || true
+  timeout 40 adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTime|WaitTime' || true
   sleep 10
   adb logcat -d -s GhaimaPerf:D | grep GhaimaPerf | sed 's/.*GhaimaPerf: //' || true
 done
