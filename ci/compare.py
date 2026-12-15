@@ -75,39 +75,38 @@ def best_align(a, ra, b, rb, span=160):
 
 def main():
     d = sys.argv[1]
-    files = sorted(glob.glob(os.path.join(d, 'map-*-card-*.png')))
-    layers = {}
+    files = sorted(glob.glob(os.path.join(d, 'map-card-*.png'))) + sorted(glob.glob(os.path.join(d, 'map-full-*.png')))
+    cases = {}
     for f in files:
-        base = os.path.basename(f)
-        parts = base.split('-')
-        lang, layer = parts[1], parts[3].rsplit('.', 1)[0]
-        layers.setdefault(layer, {})[lang] = f
+        parts = os.path.basename(f)[:-4].split('-')  # map-<kind>-<lang>-<layer>
+        if len(parts) < 4:
+            continue
+        kind, lang, layer = parts[1], parts[2], '-'.join(parts[3:])
+        cases.setdefault((kind, layer), {})[lang] = f
     n = 0
     bad = 0
-    for layer, pair in sorted(layers.items()):
+    for (kind, layer), pair in sorted(cases.items()):
+        n += 1
         if 'ar' not in pair or 'en' not in pair:
-            n += 1
             bad += 1
-            print(f'{n}. {layer}: only one language captured ({",".join(pair)})')
+            print(f'{n}. {kind} {layer}: only one language captured ({",".join(sorted(pair))})')
             continue
         a, b = load(pair['ar']), load(pair['en'])
         ra, rb = map_region(a), map_region(b)
         if not ra or not rb:
-            n += 1
             bad += 1
-            print(f'{n}. {layer}: no map region found (ar={ra} en={rb})')
+            print(f'{n}. {kind} {layer}: no map region found (ar={ra} en={rb})')
             continue
         r = best_align(a, ra, b, rb)
-        n += 1
         if r is None:
             bad += 1
-            print(f'{n}. {layer}: regions could not be aligned')
+            print(f'{n}. {kind} {layer}: regions could not be aligned')
             continue
         diff, corr, dx, dy = r
         ok = diff <= TOL_CONTENT and corr >= TOL_CORR
         if not ok:
             bad += 1
-        print(f'{n}. {layer}: mean diff {diff:.2f}, correlation {corr:.4f}, offset ({dx},{dy}) '
+        print(f'{n}. {kind} {layer}: mean diff {diff:.2f}, correlation {corr:.4f}, offset ({dx},{dy}) '
               f'{"OK" if ok else "DIFFERS"}')
     print(f'--- {n} cases, {bad} differ')
     sys.exit(1 if bad else 0)
