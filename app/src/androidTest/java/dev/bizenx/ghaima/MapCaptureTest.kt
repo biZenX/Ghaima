@@ -5,49 +5,68 @@
 
 package dev.bizenx.ghaima
 
+import android.content.Intent
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.bizenx.ghaima.ui.activities.WeatherActivity
-import org.junit.Rule
+import dev.bizenx.ghaima.ui.features.weather.MapCaptureHooks
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Photographs the radar card where it actually lives. The card sits inside the weather screen's
- * scroll container, so a capture that swipes from a fixed point lands on the header's own gestures
- * and photographs the wrong screen. Here the card is scrolled into view by its tag and the pixels
- * are taken from that node, which fails loudly if the card is not on the screen at all.
+ * Photographs the radar card in every layer, in the card and in the full-screen map, without a
+ * single swipe. The card lives inside the weather screen's scroll container, so a capture that
+ * swipes at fixed coordinates ends up on the header's gestures and photographs the wrong screen;
+ * instead the app is asked to reveal the card, put it on a named layer and expand it, and the frame
+ * is taken from the window. Nothing here waits on Compose idleness, because the map runs a
+ * continuous rotation loop and the composition never goes quiet.
  */
 @RunWith(AndroidJUnit4::class)
 class MapCaptureTest {
-    @get:Rule
-    val rule = createAndroidComposeRule<WeatherActivity>()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val layers = listOf("WIND", "RAIN", "TEMPERATURE", "CLOUDS", "SATELLITE")
 
-    private fun shoot(tag: String, name: String) {
-        val node = rule.onNodeWithTag(tag)
-        node.performScrollTo()
-        rule.waitForIdle()
-        val bitmap = node.captureToImage().asAndroidBitmap()
-        val dir = File(
-            InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
-            "capture",
-        ).apply { mkdirs() }
+    private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    private fun save(bitmap: Bitmap, name: String) {
+        val dir = File(instrumentation.targetContext.filesDir, "capture").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private fun shoot(name: String) {
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        assertNotNull("no frame for $name", bitmap)
+        save(bitmap, name)
+    }
+
     @Test
-    fun theMapCardIsOnScreenAndCanBePhotographed() {
-        rule.waitUntil(180_000) {
-            rule.onAllNodesWithTag("radar_map").fetchSemanticsNodes().isNotEmpty()
+    fun theMapIsPhotographedInEveryLayerInBothSizes() {
+        val intent = Intent(instrumentation.targetContext, WeatherActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val activity = instrumentation.startActivitySync(intent)
+        assertNotNull("the weather screen never started", activity)
+        try {
+            Thread.sleep(15_000)
+            onMain { MapCaptureHooks.reveal = true; MapCaptureHooks.revision++ }
+            Thread.sleep(4_000)
+            for (layer in layers) {
+                onMain { MapCaptureHooks.layerName = layer; MapCaptureHooks.revision++ }
+                Thread.sleep(9_000)
+                shoot("map-card-$layer")
+            }
+            onMain { MapCaptureHooks.fullscreen = true; MapCaptureHooks.revision++ }
+            Thread.sleep(6_000)
+            for (layer in layers) {
+                onMain { MapCaptureHooks.layerName = layer; MapCaptureHooks.revision++ }
+                Thread.sleep(9_000)
+                shoot("map-full-$layer")
+            }
+        } finally {
+            onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null }
+            activity.finish()
         }
-        shoot("radar_map", "map-card")
     }
 }

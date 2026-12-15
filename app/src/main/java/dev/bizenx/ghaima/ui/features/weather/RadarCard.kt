@@ -10,6 +10,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -238,9 +240,21 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
         onDispose { if (fullscreen) host?.content = null }
     }
 
+    val captureRevision = MapCaptureHooks.revision
+    val revealRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(captureRevision) {
+        if (MapCaptureHooks.reveal) revealRequester.bringIntoView()
+    }
+    LaunchedEffect(captureRevision, map) {
+        val wanted = MapCaptureHooks.layerName?.let { name -> MapLayer.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+        val loaded = shownMap.value
+        if (wanted != null && loaded != null && wanted in availableLayers(loaded, grid)) ui.layer = wanted
+        if (MapCaptureHooks.fullscreen && !fullscreen && loaded != null) open()
+    }
+
     AnimatedVisibility(
         visible = map != null,
-        modifier = modifier,
+        modifier = modifier.then(if (BuildConfig.DEBUG) Modifier.bringIntoViewRequester(revealRequester) else Modifier),
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
@@ -291,6 +305,19 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
             }
         }
     }
+}
+
+/**
+ * Debug-only controls for the comparison capture. The map card sits inside the weather screen's own
+ * scroll container, so a capture that swipes at fixed coordinates lands on the header's gestures
+ * instead of the card. These let the capture ask the card to reveal itself, take a named layer and
+ * expand, so every frame is taken from a known state rather than from wherever a swipe ended up.
+ */
+internal object MapCaptureHooks {
+    var revision by mutableIntStateOf(0)
+    var reveal: Boolean = false
+    var layerName: String? = null
+    var fullscreen: Boolean = false
 }
 
 internal class MapFullscreenHost {

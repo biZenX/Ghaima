@@ -1,10 +1,10 @@
 name: round
 
+# The swipe-based walk this workflow runs cannot reach the card: it lives inside the weather
+# screen's own scroll container, so fixed-point swipes photograph the header. Kept for manual use
+# only; the per-layer frames come from MapCaptureTest through the render workflow.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   map-round:

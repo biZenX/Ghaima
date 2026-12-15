@@ -47,7 +47,10 @@ adb shell run-as dev.bizenx.ghaima ls -l files
 for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png widget_text_arabic.png widget_text_english.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
   adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"
 done
-adb exec-out run-as dev.bizenx.ghaima cat files/capture/map-card.png > render-out/map-card.png || true
+for f in $(adb shell run-as dev.bizenx.ghaima ls files/capture 2>/dev/null | tr -d '\r'); do
+  adb exec-out run-as dev.bizenx.ghaima cat "files/capture/$f" > "render-out/$f" || true
+done
+ls -l render-out/map-*.png 2>/dev/null || echo "::warning::no map frames were written"
 ls -l render-out
 test -s render-out/hero_degree_on.png
 test -s render-out/hero_degree_off.png
