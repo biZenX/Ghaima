@@ -50,6 +50,20 @@ object WeatherRepository {
         val lastFetchLocation: WeatherLocation? = null,
     )
 
+    /**
+     * Debug only: a capture run needs a page to photograph, and the CI emulator has no location fix
+     * and no unthrottled provider, so the real page came out as the cannot-find-location screen.
+     * This seeds a fixed snapshot and stops the refresh from replacing it.
+     */
+    @Volatile private var captureSeeded = false
+
+    fun seedForCapture(snapshot: WeatherSnapshot) {
+        captureSeeded = true
+        cache = WeatherCache(snapshot = snapshot)
+        loaded = true
+        _state.value = WeatherState(snapshot = snapshot)
+    }
+
     fun config(context: Context): WeatherConfig = SettingsWeatherConfig(SettingsRepository(context.applicationContext))
 
     suspend fun ensureLoaded(context: Context) {
@@ -91,6 +105,7 @@ object WeatherRepository {
 
     // Returns true when fresh data was stored.
     suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
+        if (captureSeeded) return true
         val app = context.applicationContext
         ensureLoaded(app)
         return mutex.withLock {

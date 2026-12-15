@@ -46,10 +46,45 @@ class WeatherActivity : ComponentActivity() {
             // frame. Any of these extras means a run wants the weather page itself.
             if (intent?.getBooleanExtra("skip_onboarding", false) == true ||
                 intent?.getStringExtra("glass_style") != null ||
-                intent?.getStringExtra("icon_style") != null
+                intent?.getStringExtra("icon_style") != null ||
+                intent?.getBooleanExtra("demo_snapshot", false) == true
             ) {
                 dev.bizenx.ghaima.data.repository.SettingsRepository(this)
                     .setOnboardingCompleted(true)
+            }
+            if (intent?.getBooleanExtra("demo_snapshot", false) == true) {
+                val now = System.currentTimeMillis()
+                val hour = 60 * 60_000L
+                val tz = java.util.TimeZone.getDefault().id
+                dev.bizenx.ghaima.weather.WeatherRepository.seedForCapture(
+                    dev.bizenx.ghaima.weather.model.WeatherSnapshot(
+                        locationName = "القاهرة",
+                        region = "مصر",
+                        tempC = 19.0,
+                        feelsLikeC = 18.0,
+                        condition = dev.bizenx.ghaima.weather.model.WeatherCondition.CLEAR,
+                        conditionText = "صافٍ",
+                        isDay = true,
+                        humidity = 48,
+                        windKph = 12.0,
+                        chanceOfRain = 5,
+                        highC = 23.0,
+                        lowC = 14.0,
+                        hourly = (0 until 12).map { i ->
+                            dev.bizenx.ghaima.weather.model.HourlyForecast(
+                                timeMillis = now + i * hour,
+                                tempC = 19.0 + i * 0.5,
+                                condition = dev.bizenx.ghaima.weather.model.WeatherCondition.CLEAR,
+                                isDay = i < 4,
+                                chanceOfRain = 5,
+                            )
+                        },
+                        alerts = emptyList(),
+                        updatedAt = now,
+                        providerId = "capture",
+                        timeZoneId = tz,
+                    ),
+                )
             }
             intent?.getStringExtra("glass_style")?.let { id ->
                 runBlocking {
