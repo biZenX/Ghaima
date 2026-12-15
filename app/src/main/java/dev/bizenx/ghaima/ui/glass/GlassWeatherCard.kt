@@ -295,28 +295,60 @@ private fun RainRefractionLayer(modifier: Modifier = Modifier) {
 private const val RAIN_SHADER = """
 uniform float2 uSize;
 uniform float uTime;
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 half4 main(float2 coord) {
     float2 uv = coord / uSize;
+    float aspect = uSize.x / uSize.y;
     float3 col = float3(0.0);
     float alpha = 0.0;
-    for (int i = 0; i < 9; i++) {
+    // The loop is 1.44 s; a speed of one means one card height per loop, two means two. Whole
+    // numbers keep the wrap seamless while still letting big drops outrun small ones.
+    float loop = 1.44;
+    // Fine rain first, so drops sit on top of it: thin lines moving at two to four heights per loop,
+    // which is what makes a single frame imply rain everywhere and not only where a drop is.
+    for (int i = 0; i < 26; i++) {
         float fi = float(i);
-        float x = fract(sin(fi * 12.9898) * 43758.5453);
-        float speed = 0.10 + 0.12 * fract(sin(fi * 78.233) * 12543.123);
-        float y = fract(fract(sin(fi * 39.425) * 24634.6345) + uTime * speed);
-        float2 d = uv - float2(x, y);
-        d.x *= uSize.x / uSize.y;
-        float r = length(d);
-        // smoothstep needs its two edges in increasing order; reversed edges are undefined in AGSL
-        // and returned nothing here, which is why the drops were invisible even after the alpha fix.
-        float drop = 1.0 - smoothstep(0.0, 0.042, r);
-        float rim = (1.0 - smoothstep(0.030, 0.046, r)) * 0.8;
-        float tail = (1.0 - smoothstep(0.0, 0.030, abs(d.x))) * (1.0 - smoothstep(0.0, 0.20, max(d.y, 0.0))) * 0.35;
-        float shade = clamp(drop * 0.30 + rim + tail, 0.0, 1.0);
-        col += float3(0.85, 0.92, 1.0) * shade;
-        alpha = max(alpha, clamp(drop * 0.70 + rim + tail, 0.0, 0.9));
+        float x = hash(fi * 3.17);
+        float sp = 2.0 + 2.0 * hash(fi * 7.31);
+        float y = fract(hash(fi * 5.13) + uTime / loop * sp);
+        float dxx = abs(uv.x - x) * aspect;
+        float line = 1.0 - smoothstep(0.0, 0.0024, dxx);
+        float above = fract(y - uv.y);
+        float seg = 1.0 - smoothstep(0.0, 0.30, above);
+        float a = line * seg * 0.10;
+        col += float3(0.86, 0.93, 1.0) * a;
+        alpha = max(alpha, a);
     }
-    return half4(half3(col) * half(alpha), half(alpha));
+    for (int i = 0; i < 10; i++) {
+        float fi = float(i);
+        float x = hash(fi * 12.9898 + 4.1);
+        float big = step(0.65, hash(fi * 4.77));
+        float r = 0.014 + 0.012 * big;
+        float speed = (1.0 + big) / loop;
+        float yh = fract(hash(fi * 39.425) + uTime * speed);
+        float dx = (uv.x - x) * aspect;
+        // A drop is its track: a narrow wet line above the head, thinning along its length, with a
+        // dark edge either side. The track is longer than the drop, and that length is the motion cue.
+        float trackLen = 0.12 + 0.12 * big;
+        float above = fract(yh - uv.y);
+        float width = r * 0.55 * (1.0 - above / trackLen);
+        float track = (1.0 - smoothstep(0.0, max(width, 0.0006), abs(dx)))
+                    * (1.0 - smoothstep(0.0, trackLen, above));
+        float edge = (1.0 - smoothstep(0.0, max(width * 2.2, 0.0012), abs(dx)))
+                   * (1.0 - smoothstep(0.0, trackLen, above)) * 0.18;
+        // Ghosts above the head at one and two radii, so a fast drop is motion and not a new place.
+        float g1 = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - (yh - r * 1.2))));
+        float g2 = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - (yh - r * 2.2))));
+        float head = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - yh)));
+        float a = head * 0.85 + g1 * 0.40 + g2 * 0.20 + track * 0.42 + edge;
+        col += float3(0.88, 0.94, 1.0) * clamp(a, 0.0, 1.0);
+        alpha = max(alpha, clamp(a, 0.0, 0.92));
+        // The dark side of the track, so the water reads as a groove rather than a smear.
+        float dark = (1.0 - smoothstep(0.0, max(width * 1.6, 0.001), abs(abs(dx) - width)))
+                   * (1.0 - smoothstep(0.0, trackLen, above)) * 0.16;
+        col -= float3(0.10) * dark;
+    }
+    return half4(half3(max(col, float3(0.0))) * half(alpha), half(alpha));
 }
 """
 
