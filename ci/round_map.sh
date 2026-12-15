@@ -67,7 +67,7 @@ for LANG in ar en; do
   adb logcat -c || true
   i=0
   while [ "$i" -lt 25 ]; do
-    adb shell input swipe 540 1700 540 800 300 || true
+    adb shell input swipe 18 1700 18 800 300 || true
     sleep 2
     if adb logcat -d -s GhaimaTile:* 2>/dev/null | grep -q 'url='; then echo "map card composed at step $i"; break; fi
     i=$((i+1))
@@ -80,7 +80,7 @@ for LANG in ar en; do
     shoot "map-${LANG}-card-0"
     TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
     if [ "$TOP" != "900" ]; then echo "map in view, top=$TOP"; break; fi
-    adb shell input swipe 540 700 540 1500 300 || true
+    adb shell input swipe 18 700 18 1500 300 || true
     sleep 3
     K=$((K+1))
   done
