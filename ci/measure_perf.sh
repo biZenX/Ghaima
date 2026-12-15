@@ -36,6 +36,8 @@ for RUN in 1 2 3; do
   # Frame drops during the launch window, from the framework's own counters.
   echo "--- jank $RUN"
   adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile|Number Missed Vsync|Number Slow UI thread|Number Slow bitmap uploads|Number Slow issue draw commands|Number Slow frame' | head -12
+  echo "--- framestats $RUN"
+  adb shell dumpsys gfxinfo $PKG framestats | python3 ci/framestats.py || true
   echo "--- choreographer $RUN"
   adb logcat -d -s Choreographer:I | grep -c 'Skipped' || true
   adb logcat -d -s Choreographer:I | grep 'Skipped' | tail -5
