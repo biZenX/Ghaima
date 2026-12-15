@@ -112,8 +112,18 @@ for LANG in ar en; do
     X=$(( ($1+$3)/2 )); Y=$(( ($2+$4)/2 ))
     echo "preview at $X,$Y bounds $LINE"
     # One continuous gesture, not a long press followed by a separate swipe: the launcher only drags
-    # while the finger stays down from the press through the move to the release.
+    # while the finger stays down from the press through the move to the release. draganddrop does the
+    # hold but the launcher ignored it, so the touch stream is written out event by event as well.
     adb shell input draganddrop $X $Y 540 1000 2200 || true
+    sleep 4
+    shoot "after-draganddrop-$LANG-$attempt"
+    adb shell input motionevent DOWN $X $Y || true
+    sleep 1
+    for STEP in 1 2 3 4 5; do
+      adb shell input motionevent MOVE $X $(( Y + (1000 - Y) * STEP / 5 )) || true
+      sleep 1
+    done
+    adb shell input motionevent UP 540 1000 || true
     sleep 6
     # Our widget has a configuration activity, so the drop can land on it before the widget is placed.
     dump
