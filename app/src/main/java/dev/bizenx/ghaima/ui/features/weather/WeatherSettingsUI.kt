@@ -136,6 +136,7 @@ fun WeatherSettingsUI(
     var showPreciseInfo by remember { mutableStateOf(false) }
     var showSections by remember { mutableStateOf(false) }
     var showGlass by remember { mutableStateOf(false) }
+    var showGallery by remember { mutableStateOf(false) }
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -594,6 +595,16 @@ fun WeatherSettingsUI(
                     showToggle = false,
                     onClick = { showGlass = true },
                 )
+                if (dev.bizenx.ghaima.BuildConfig.DEBUG) {
+                    // Debug builds only: the gallery is the specimen sheet, and on a phone it is the
+                    // only way to see all three card looks side by side without changing settings.
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_blur_on_24,
+                        title = stringResource(R.string.glass_settings_preview),
+                        showToggle = false,
+                        onClick = { showGallery = true },
+                    )
+                }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_visibility_24,
                     title = stringResource(R.string.what_to_show_title),
@@ -818,6 +829,11 @@ fun WeatherSettingsUI(
     }
     if (showSections) {
         SectionsSheet(settings, onDismiss = { showSections = false })
+    }
+    if (showGallery) {
+        Dialog(onDismissRequest = { showGallery = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            dev.bizenx.ghaima.ui.glass.GlassGalleryScreen()
+        }
     }
     if (showGlass) {
         // Full screen, because the screen carries its own sky for the live preview to sample.
