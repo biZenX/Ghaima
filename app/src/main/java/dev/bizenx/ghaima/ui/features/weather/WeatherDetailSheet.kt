@@ -318,7 +318,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             while (true) {
                 withFrameNanos { }
                 frames++
-                if (frames % 30 == 0) dev.bizenx.ghaima.utils.PerfSections.dumpAndReset()
+                if (frames % 15 == 0) dev.bizenx.ghaima.utils.PerfSections.dumpAndReset()
             }
         }
     }

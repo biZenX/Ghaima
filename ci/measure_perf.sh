@@ -83,4 +83,6 @@ adb shell am start -W -n $PKG/.ui.activities.WeatherActivity | grep -E 'TotalTim
 sleep 12
 adb shell input swipe 540 1600 540 900 300 || true
 sleep 12
-adb logcat -d -s GhaimaSections:D | grep GhaimaSections | sed 's/.*GhaimaSections: //' | tail -24 || echo "no section lines" 
+# Every dump, not the last two: the heavy frames are the first ones after the page gets its data,
+# and the later dumps are quiet ones that would hide them.
+adb logcat -d -s GhaimaSections:D | grep GhaimaSections | sed 's/.*GhaimaSections: //' | head -80 || echo "no section lines"

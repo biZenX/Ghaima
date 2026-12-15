@@ -25,6 +25,8 @@ object PerfSections {
         val measure = AtomicLong()
         val draw = AtomicLong()
         val frames = AtomicLong()
+        val maxMeasure = AtomicLong()
+        val maxDraw = AtomicLong()
     }
 
     private val totals = ConcurrentHashMap<String, Totals>()
@@ -34,16 +36,25 @@ object PerfSections {
         t.measure.addAndGet(measureNanos)
         t.draw.addAndGet(drawNanos)
         t.frames.incrementAndGet()
+        t.maxMeasure.accumulateAndGet(measureNanos) { a, b -> if (b > a) b else a }
+        t.maxDraw.accumulateAndGet(drawNanos) { a, b -> if (b > a) b else a }
     }
 
     fun dumpAndReset() {
         if (totals.isEmpty()) return
-        val lines = totals.entries.sortedByDescending { (it.value.measure.get() + it.value.draw.get()) / 1_000_000.0 }
+        // Sorted by the worst single frame each part cost, because the launch is a handful of heavy
+        // frames and an average over the quiet ones hides exactly what is being hunted.
+        val lines = totals.entries.sortedByDescending { (it.value.maxMeasure.get() + it.value.maxDraw.get()) }
         for ((name, t) in lines) {
             val n = t.frames.get().coerceAtLeast(1)
             Log.d(
                 "GhaimaSections",
-                "$name frames=$n measure=%.2fms draw=%.2fms".format(t.measure.get() / 1e6 / n, t.draw.get() / 1e6 / n),
+                "$name frames=$n measure=%.2fms max=%.2fms draw=%.2fms max=%.2fms".format(
+                    t.measure.get() / 1e6 / n,
+                    t.maxMeasure.get() / 1e6,
+                    t.draw.get() / 1e6 / n,
+                    t.maxDraw.get() / 1e6,
+                ),
             )
         }
         totals.clear()
