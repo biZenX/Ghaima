@@ -62,14 +62,18 @@ for LANG in ar en; do
   # to the bottom of the page, then up until the layer chips are on screen
   i=0; while [ "$i" -lt 14 ]; do adb shell input swipe 540 1700 540 700 300 || true; sleep 1; i=$((i+1)); done
   FIRST=$(echo "$LABELS" | cut -d' ' -f1)
+  # Walk up one screen at a time and dump after each swipe: the layer chips are only in the
+  # hierarchy once the map card itself is on screen, and the card sits near the bottom of a long page.
   i=0
-  while [ "$i" -lt 12 ]; do
+  while [ "$i" -lt 22 ]; do
     dump
-    if grep -Fq "$FIRST" /tmp/ui.xml 2>/dev/null; then break; fi
+    if grep -Fq "$FIRST" /tmp/ui.xml 2>/dev/null; then echo "chips on screen at step $i"; break; fi
     adb shell input swipe 540 700 540 1600 300 || true
     sleep 2
     i=$((i+1))
   done
+  dump
+  grep -Fq "$FIRST" /tmp/ui.xml || { echo "::warning::map card never came on screen in $LANG"; shoot "map-${LANG}-missing"; continue; }
   for L in $LABELS; do
     tap_text "$L" || true
     sleep 12
