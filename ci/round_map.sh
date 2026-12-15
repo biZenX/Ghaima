@@ -73,7 +73,17 @@ for LANG in ar en; do
     i=$((i+1))
   done
   sleep 4
-  shoot "map-${LANG}-card-0"
+  # The card is composed a step before it is in view, so walk back up until the frame itself holds a
+  # photo-like region: the map. Tapping chips while the card is off-screen changed nothing.
+  K=0
+  while [ "$K" -lt 4 ]; do
+    shoot "map-${LANG}-card-0"
+    TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-card-0.png" 2>/dev/null || echo 900)
+    if [ "$TOP" != "900" ]; then echo "map in view, top=$TOP"; break; fi
+    adb shell input swipe 540 700 540 1500 300 || true
+    sleep 3
+    K=$((K+1))
+  done
   # The layer chips sit one row above the map, evenly across the card. The order differs with the
   # language, so the frames are numbered left to right and the layer each one shows is read from the
   # frame itself (the selected chip and the legend).
