@@ -55,6 +55,12 @@ for LANG in ar en; do
   adb shell am instrument -w -r -e class "$CLS" \
     dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > "/tmp/map-$LANG.txt" 2>&1 || true
   grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" "/tmp/map-$LANG.txt" | tail -3
+  # The widget is drawn through a real AppWidgetHost: the launcher's own gesture handling could not be
+  # driven, but the RemoteViews path is what decides whether Arabic reaches the widget in Plex.
+  adb shell am instrument -w -r -e class dev.bizenx.ghaima.WidgetHostRenderTest \
+    dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > "/tmp/widget-$LANG.txt" 2>&1 || true
+  grep -E "Tests run|FAILURES|GhaimaWidgetHost" "/tmp/widget-$LANG.txt" | tail -6
+  adb exec-out run-as dev.bizenx.ghaima cat files/capture/widget_host.png > "render-out/widget-host-$LANG.png" 2>/dev/null || true
   if grep -q "FAILURES!!!" "/tmp/map-$LANG.txt"; then
     # A capture that failed and still let the job pass is how a round reports "no differences"
     # without having looked at anything. It is an error here, not a warning.
