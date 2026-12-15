@@ -11,7 +11,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.util.Log
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,7 +43,7 @@ class WidgetHostRenderTest {
         host.startListening()
         val widgetId = host.allocateAppWidgetId()
         val bound = manager.bindAppWidgetIdIfAllowed(widgetId, provider)
-        Log.d("GhaimaWidgetHost", "bound=$bound widgetId=$widgetId")
+        println("GhaimaWidgetHost bound=$bound widgetId=$widgetId")
         assertTrue("the widget could not be bound to a host", bound)
 
         // Glance answers the system's update request, which arrives a moment after the bind.
@@ -54,7 +53,7 @@ class WidgetHostRenderTest {
             val info = manager.getAppWidgetInfo(widgetId)
             val candidate = host.createView(activity, widgetId, info)
             val children = (candidate as? android.view.ViewGroup)?.childCount ?: 0
-            Log.d("GhaimaWidgetHost", "attempt $attempt info=$info children=$children")
+            println("GhaimaWidgetHost attempt=$attempt info=${info != null} children=$children")
             if (children > 0) {
                 view = candidate
                 break
@@ -72,7 +71,7 @@ class WidgetHostRenderTest {
         drawn.draw(Canvas(bitmap))
         val dir = File(context.filesDir, "capture").apply { mkdirs() }
         File(dir, "widget_host.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        Log.d("GhaimaWidgetHost", "wrote ${File(dir, "widget_host.png").absolutePath}")
+        println("GhaimaWidgetHost wrote ${File(dir, "widget_host.png").absolutePath}")
     }
 
     private companion object {

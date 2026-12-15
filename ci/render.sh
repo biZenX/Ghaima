@@ -59,7 +59,10 @@ for LANG in ar en; do
   # driven, but the RemoteViews path is what decides whether Arabic reaches the widget in Plex.
   adb shell am instrument -w -r -e class dev.bizenx.ghaima.WidgetHostRenderTest \
     dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > "/tmp/widget-$LANG.txt" 2>&1 || true
-  grep -E "Tests run|FAILURES|GhaimaWidgetHost" "/tmp/widget-$LANG.txt" | tail -6
+  grep -E "Tests run|FAILURES|GhaimaWidgetHost" "/tmp/widget-$LANG.txt" | tail -10
+  if grep -q "FAILURES!!!" "/tmp/widget-$LANG.txt"; then
+    sed -n '/There w/,/FAILURES/p' "/tmp/widget-$LANG.txt" | head -12
+  fi
   adb exec-out run-as dev.bizenx.ghaima cat files/capture/widget_host.png > "render-out/widget-host-$LANG.png" 2>/dev/null || true
   if grep -q "FAILURES!!!" "/tmp/map-$LANG.txt"; then
     # A capture that failed and still let the job pass is how a round reports "no differences"
