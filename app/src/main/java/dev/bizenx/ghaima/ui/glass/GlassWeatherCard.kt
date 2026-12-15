@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -80,6 +81,24 @@ fun GlassWeatherCard(
         GlassCardStyle.DOT_MATRIX_OLED -> DotMatrixCard(data, modifier)
         GlassCardStyle.LIQUID_GLASS, GlassCardStyle.RAIN_GLASS -> {
             val rain = style == GlassCardStyle.RAIN_GLASS
+            // The drops are drawn by the card's own draw pass, not by a child Canvas: a
+            // fillMaxSize child inside a wrap-content box in a scrolling column gets an unbounded
+            // height and therefore no size at all, which is why the layer composed and never drew.
+            // drawBehind paints after the glass fill and before the text, which is where water sits.
+            val rainShader = if (rain && state.shaderAllowed && !state.reduceMotion) {
+                remember { RuntimeShader(RAIN_SHADER) }
+            } else {
+                null
+            }
+            var rainTime by remember { mutableFloatStateOf(0f) }
+            LaunchedEffect(rainShader != null) {
+                if (rainShader == null) return@LaunchedEffect
+                val start = withFrameNanos { it }
+                while (true) {
+                    val frame = withFrameNanos { it }
+                    rainTime = (frame - start) / 1_000_000_000f
+                }
+            }
             Box(
                 modifier
                     .fillMaxWidth()
@@ -88,11 +107,17 @@ fun GlassWeatherCard(
                         variant = GlassVariant.Regular,
                         state = state,
                         shape = RoundedCornerShape(28.dp),
-                    ),
+                    )
+                    .drawBehind {
+                        if (rainShader != null && size.width > 0f && size.height > 0f) {
+                            rainShader.setFloatUniform("uTime", rainTime)
+                            rainShader.setFloatUniform("uSize", size.width, size.height)
+                            val paint = android.graphics.Paint()
+                            paint.setShader(rainShader)
+                            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+                        }
+                    },
             ) {
-                if (rain && state.shaderAllowed && !state.reduceMotion) {
-                    RainRefractionLayer(Modifier.fillMaxSize())
-                }
                 LiquidGlassCardBody(data, state)
             }
         }
