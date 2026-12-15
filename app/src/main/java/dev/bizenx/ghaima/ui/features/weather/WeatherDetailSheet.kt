@@ -442,16 +442,18 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
-                WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
+                TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
                 // The same sky, blurred, kept only under the cards: what a card shows through its
                 // tint is the sky as it actually is at that spot, diffused by the glass.
-                GlassBackdrop(
-                    snapshot = snapshot,
-                    now = presentation.clock,
-                    palette = palette,
-                    collapse = { collapse.floatValue },
-                    surfaces = rainSurfaces,
-                )
+                TimedSection("glass") {
+                    GlassBackdrop(
+                        snapshot = snapshot,
+                        now = presentation.clock,
+                        palette = palette,
+                        collapse = { collapse.floatValue },
+                        surfaces = rainSurfaces,
+                    )
+                }
                 // The isolation band is the header's measured height plus a feather at every scroll
                 // position. It used to blend towards the header height with the collapse fraction, so
                 // during the transition the band was shorter than the header and cards showed through.
@@ -471,6 +473,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 val isolationRamp = headerIsolationRamp(collapse.floatValue)
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
+                    TimedSection("effects") {
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier
@@ -501,6 +504,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         },
                         scrollTick = { scrollTick.intValue },
                     )
+                    }
                 }
                 val scrollState = rememberScrollState()
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
@@ -853,6 +857,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     progress,
                                     ambient.floatValue,
                                     Modifier
+                                        .perfSection("header")
                                         .padding(horizontal = SIDE_PADDING)
                                         .ambientCenter(
                                             ambient.floatValue,
