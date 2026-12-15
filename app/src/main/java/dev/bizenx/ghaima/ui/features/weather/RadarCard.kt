@@ -19,7 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import dev.bizenx.ghaima.BuildConfig
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -948,6 +950,12 @@ private fun MapTileImage(
             "url=${tile.url} grid=(${tile.x},${tile.y},${tile.size}) rect=($left,$top,$right,$bottom) unit=$unitPx",
         )
     }
+    val label = tile.url.substringAfter("/8/", tile.url.substringAfterLast('/'))
+    // absoluteOffset, not offset: the lambda form of offset mirrors its x in an RTL layout, so in
+    // Arabic every tile was drawn in the mirrored slot while the log still reported the correct
+    // rect for the tile it fetched, and the card came out in strips. Upstream's geometry is kept;
+    // only the mirroring is removed.
+    Box(Modifier.absoluteOffset { IntOffset(left, top) }) {
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(tile.url)
@@ -966,7 +974,18 @@ private fun MapTileImage(
         alpha = alpha,
         filterQuality = FilterQuality.High,
         modifier = Modifier
-            .offset { IntOffset(left, top) }
             .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
     )
+    // Debug builds print the tile's own row/col in its corner, so a capture shows which tile
+    // landed where without mapping card coordinates to screen pixels by hand. The release build
+    // never draws it.
+    if (BuildConfig.DEBUG) {
+        Text(
+            label,
+            color = Color.White,
+            fontSize = 9.sp,
+            modifier = Modifier.background(Color.Black.copy(alpha = 0.6f)).padding(2.dp),
+        )
+    }
+    }
 }

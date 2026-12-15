@@ -284,6 +284,37 @@ while [ "$i" -lt 10 ]; do
   i=$((i + 1))
 done
 
+# The map card in English, on the same APK. His two reference screenshots are the same app in two
+# languages: one with strips across the satellite layer, one clean. If the layout direction is what
+# breaks the tile placement, the two frames differ and the cause is RTL rather than the tiles.
+seed_language en
+seed "Cairo"
+launch
+i=0
+while [ "$i" -lt 14 ]; do
+  adb shell input swipe 540 1700 540 700 300 || true
+  sleep 1
+  i=$((i + 1))
+done
+i=0
+while [ "$i" -lt 12 ]; do
+  adb shell input swipe 540 700 540 1600 300 || true
+  sleep 2
+  shoot "radar-scan-en-$i"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+  if grep -Fq "Satellite" /tmp/ui.xml 2>/dev/null; then
+    echo "map card in English at scan step $i"
+    shoot radar-wind-en
+    tap_text "Satellite" || true
+    sleep 12
+    shoot radar-satellite-en
+    break
+  fi
+  i=$((i + 1))
+done
+seed_language ar
+
 # The owner's phone is short: his screenshot is 727x1600, about 360x800 dp, and the hour strip's
 # labels were clipped there. Captured at that size, and again at a larger system font scale, because
 # a scale the card cannot hold clips the label at the top first.
