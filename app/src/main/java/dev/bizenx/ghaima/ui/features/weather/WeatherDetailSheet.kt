@@ -155,6 +155,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
+import dev.bizenx.ghaima.utils.TimedSection
 import dev.bizenx.ghaima.utils.perfSection
 import dev.bizenx.ghaima.utils.DeviceUtils
 import dev.bizenx.ghaima.utils.CompatibilityMode
@@ -671,23 +672,23 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
-                                        AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette)
-                                        NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        HourlySection(snapshot, units.temperature, palette, units = units)
-                                        if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        TimedSection("alerts") { AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette) }
+                                        TimedSection("nowcast") { NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        TimedSection("changes") { ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
+                                        if (MainSection.TREND in visibleSections) TimedSection("trend") { TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                            ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        if (MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                            ?.let { TimedSection("daily") { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) } }
+                                        if (MainSection.DETAILS in visibleSections) TimedSection("details") { DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         if (MainSection.ACTIVITIES in visibleSections) ActivitySection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.AIR_QUALITY in visibleSections) AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        if (MainSection.RADAR in visibleSections) TimedSection("radar") { RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        if (MainSection.AIR_QUALITY in visibleSections) TimedSection("aqi") { AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.PLACES in visibleSections) PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING))
+                                        if (MainSection.PLACES in visibleSections) TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         Footer(
                                             modifier = Modifier.padding(horizontal = SIDE_PADDING).rainSurface("footer"),

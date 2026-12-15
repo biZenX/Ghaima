@@ -7,6 +7,8 @@ package dev.bizenx.ghaima.utils
 
 import android.util.Log
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 import java.util.concurrent.ConcurrentHashMap
@@ -67,3 +69,16 @@ fun Modifier.perfSection(name: String): Modifier =
             drawContent()
             PerfSections.add(name, 0L, System.nanoTime() - started)
         }
+
+/**
+ * Wraps one card so its own measure and draw are timed. The box measures its child, so the child's
+ * cost lands in this section's number; outside a debug build the wrapper is not there at all.
+ */
+@Composable
+fun TimedSection(name: String, content: @Composable () -> Unit) {
+    if (!dev.bizenx.ghaima.BuildConfig.DEBUG) {
+        content()
+        return
+    }
+    Box(Modifier.perfSection(name)) { content() }
+}
