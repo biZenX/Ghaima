@@ -45,7 +45,7 @@ fi
 # number is printed where it can be read without digging.
 adb shell am instrument -w -r -e class dev.bizenx.ghaima.GridImageCostTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/gridcost.txt 2>&1 || true
-grep -E "GhaimaGridCost|Tests run|FAILURES" /tmp/gridcost.txt | tail -4 || true
+grep -E "GhaimaGridCost|ghaima_grid_cost|Tests run|FAILURES" /tmp/gridcost.txt | tail -6 || true
 grep -q "GhaimaGridCost" /tmp/gridcost.txt || tail -15 /tmp/gridcost.txt || true
 if grep -q "FAILURES!!!" /tmp/instrument.txt; then
   echo "::error::instrumentation reported failures"
