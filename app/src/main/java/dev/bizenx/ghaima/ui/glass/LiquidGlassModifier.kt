@@ -46,6 +46,9 @@ fun Modifier.liquidGlass(
     state: GlassAccessibilityState = LocalGlassState.current,
     shape: Shape = RoundedCornerShape(28.dp),
     blurRadius: Dp = 24.dp,
+    // The specular hairline is part of the material, but the owner saw it in place on the real
+    // card and rejected it: the card keeps its blur and its tint and loses the white edge.
+    hairline: Boolean = true,
 ): Modifier {
     if (!state.transparencyAllowed) {
         return this
@@ -57,7 +60,7 @@ fun Modifier.liquidGlass(
     // The slider drives how milky the glass is, not how strong the blur is: the blur is the material
     // and the tint is the user's taste, so the two are separate.
     val fill = Color.White.copy(alpha = 0.04f + 0.14f * state.tint)
-    val hairline = Color.White.copy(alpha = 0.28f + 0.34f * state.tint)
+    val edge = Color.White.copy(alpha = 0.28f + 0.34f * state.tint)
     // The Haze 2 style is a small DSL of functions, not properties.
     val style = HazeBlurStyle {
         blurEnabled(true)
@@ -69,5 +72,5 @@ fun Modifier.liquidGlass(
         .clip(shape)
         .hazeBlur(HazeInput.Sources(hazeState), style = style)
         .then(if (variant == GlassVariant.Clear) Modifier.background(Color.Black.copy(alpha = CLEAR_SCRIM_ALPHA)) else Modifier)
-        .border(1.dp, hairline, shape)
+        .then(if (hairline) Modifier.border(1.dp, edge, shape) else Modifier)
 }

@@ -51,7 +51,14 @@ fun Modifier.glassCardSurface(
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
     }
 
-    val glass = liquidGlass(hazeState = hazeState, variant = GlassVariant.Regular, state = state, shape = shape)
+    // No specular hairline on the real card: he saw it in place and rejected it. Blur and tint stay.
+    val glass = liquidGlass(
+        hazeState = hazeState,
+        variant = GlassVariant.Regular,
+        state = state,
+        shape = shape,
+        hairline = false,
+    )
     if (style != GlassCardStyle.RAIN_GLASS || !state.shaderAllowed || state.reduceMotion) {
         return this.then(glass)
     }
