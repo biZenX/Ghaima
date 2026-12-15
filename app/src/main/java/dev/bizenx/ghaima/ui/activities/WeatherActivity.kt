@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import dev.bizenx.ghaima.BuildConfig
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.onboarding.OnboardingScreen
 import dev.bizenx.ghaima.ui.features.weather.WeatherScreen
@@ -42,6 +43,18 @@ class WeatherActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Debug-only: the capture asks the launcher to pin the widget through the API meant for it,
+        // because the widget picker's drag cannot be driven from a shell.
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("pin_widget", false) == true) {
+            val manager = android.appwidget.AppWidgetManager.getInstance(this)
+            if (manager.isRequestPinAppWidgetSupported) {
+                manager.requestPinAppWidget(
+                    android.content.ComponentName(this, dev.bizenx.ghaima.weather.widget.WeatherWidgetReceiver::class.java),
+                    null,
+                    null,
+                )
+            }
+        }
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
         window.attributes = window.attributes.apply {

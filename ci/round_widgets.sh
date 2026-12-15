@@ -77,6 +77,18 @@ for LANG in ar en; do
   adb shell input keyevent KEYCODE_HOME || true
   sleep 5
   placed=0
+  # The launcher's own pin API first: the app asks for the widget, the launcher puts up its own
+  # confirmation, and that button can be tapped. It is the flow the platform provides for this.
+  adb shell am force-stop $PKG || true
+  adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_widget true > /dev/null 2>&1 || true
+  sleep 9
+  dump
+  shoot "pin-dialog-$LANG"
+  for T in Add "Add to Home screen" "Add automatically" إضافة; do tap_text "$T" && break; done
+  sleep 6
+  adb shell input keyevent KEYCODE_HOME || true
+  sleep 4
+  shoot "home-pinned-$LANG"
   for attempt in 1 2; do
     echo "--- $LANG attempt $attempt"
     # Long press an empty part of the home screen to open the launcher's menu.
