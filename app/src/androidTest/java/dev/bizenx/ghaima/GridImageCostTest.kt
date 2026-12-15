@@ -7,7 +7,6 @@ package dev.bizenx.ghaima
 
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.bizenx.ghaima.ui.features.weather.buildTemperatureOverlayForTest
 import dev.bizenx.ghaima.weather.radar.ForecastGrid
 import org.junit.Test
@@ -22,7 +21,6 @@ import org.junit.runner.RunWith
 class GridImageCostTest {
     @Test
     fun theOverlayCostsWhatItCosts() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val nodes = 9
         val hours = 24
         val times = LongArray(hours) { System.currentTimeMillis() + it * 3_600_000L }
@@ -32,9 +30,9 @@ class GridImageCostTest {
             rows = nodes,
             step = 0.375f,
             times = times.toList(),
-            temperature = List(hours) { series },
+            temperatureC = List(hours) { series },
             cloudCover = List(hours) { series },
-            precipitation = List(hours) { series },
+            rainMm = List(hours) { series },
         )
         // Warm up, then time twenty builds of the same layer the map draws most often.
         repeat(3) { buildTemperatureOverlayForTest(grid, 0) }
