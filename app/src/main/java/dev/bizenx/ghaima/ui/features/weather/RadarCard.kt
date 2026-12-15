@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,6 +69,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.utils.HapticUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -85,6 +88,7 @@ import kotlinx.coroutines.launch
 import android.graphics.Bitmap
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import dev.bizenx.ghaima.weather.radar.ForecastGrid
@@ -817,24 +821,38 @@ private fun sampleAt(grid: ForecastGrid, values: FloatArray, x: Float, y: Float)
     return top * (1 - fy) + bottom * fy
 }
 
+/** The overlay bitmap, built without touching the UI thread. */
+private fun buildGridImage(grid: ForecastGrid, layer: MapLayer, index: Int): ImageBitmap? {
+    val values = layerValues(grid, layer, index) ?: return null
+    val w = (grid.cols - 1) * GRID_RES + 1
+    val h = (grid.rows - 1) * GRID_RES + 1
+    val pixels = IntArray(w * h)
+    for (py in 0 until h) for (px in 0 until w) {
+        val v = sampleAt(grid, values, px.toFloat() / GRID_RES * grid.step, py.toFloat() / GRID_RES * grid.step)
+        pixels[py * w + px] = when (layer) {
+            MapLayer.TEMPERATURE -> rampColor(TemperatureRamp, v, 0.5f)
+            MapLayer.CLOUDS -> argb((v / 100f).coerceIn(0f, 1f).let { it * it } * 0.75f, 0xFFFFFF)
+            MapLayer.RAIN -> if (v < 0.05f) 0 else rampColor(RainRamp, v, (0.35f + v * 0.12f).coerceAtMost(0.8f))
+            MapLayer.WIND, MapLayer.SATELLITE -> 0
+        }
+    }
+    return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
 @Composable
 private fun GridOverlay(grid: ForecastGrid, layer: MapLayer, index: Int, unitPx: Float, originX: Float, originY: Float, gridTiles: Int) {
-    val image = remember(grid, layer, index) {
-        val values = layerValues(grid, layer, index) ?: return@remember null
-        val w = (grid.cols - 1) * GRID_RES + 1
-        val h = (grid.rows - 1) * GRID_RES + 1
-        val pixels = IntArray(w * h)
-        for (py in 0 until h) for (px in 0 until w) {
-            val v = sampleAt(grid, values, px.toFloat() / GRID_RES * grid.step, py.toFloat() / GRID_RES * grid.step)
-            pixels[py * w + px] = when (layer) {
-                MapLayer.TEMPERATURE -> rampColor(TemperatureRamp, v, 0.5f)
-                MapLayer.CLOUDS -> argb((v / 100f).coerceIn(0f, 1f).let { it * it } * 0.75f, 0xFFFFFF)
-                MapLayer.RAIN -> if (v < 0.05f) 0 else rampColor(RainRamp, v, (0.35f + v * 0.12f).coerceAtMost(0.8f))
-                MapLayer.WIND, MapLayer.SATELLITE -> 0
-            }
+    // Built off the main thread. It was built during composition, which is the UI thread, for every
+    // animation step: the launch measurements showed a sustained UI-thread stall and this is one of
+    // the two pieces of real work in it.
+    val image by produceState<ImageBitmap?>(initialValue = null, grid, layer, index) {
+        value = withContext(Dispatchers.Default) {
+            val started = android.os.SystemClock.uptimeMillis()
+            val built = buildGridImage(grid, layer, index)
+            dev.bizenx.ghaima.utils.Perf.duration("grid-image", android.os.SystemClock.uptimeMillis() - started)
+            built
         }
-        Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
-    } ?: return
+    }
+    val shown = image ?: return
     Canvas(Modifier.fillMaxSize()) {
         val size = (gridTiles * unitPx).roundToInt()
         // The overlay is drawn as one bitmap in a rectangle of its own, and a rectangle that does not
@@ -848,7 +866,7 @@ private fun GridOverlay(grid: ForecastGrid, layer: MapLayer, index: Int, unitPx:
             )
         }
         drawImage(
-            image,
+            shown,
             dstOffset = IntOffset(originX.roundToInt(), originY.roundToInt()),
             dstSize = IntSize(size, size),
             filterQuality = FilterQuality.Low,
