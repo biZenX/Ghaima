@@ -9,6 +9,11 @@ mkdir -p shots
 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 adb shell settings put global animator_duration_scale 1 || true
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
+# A fresh emulator has no fix, and without one the page is the "cannot find location" screen
+# instead of the card. Cairo, then give the provider a moment to settle.
+adb shell settings put secure location_mode 3 || true
+adb emu geo fix 31.2357 30.0444 > /dev/null 2>&1 || true
 adb shell am force-stop $PKG || true
 adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez glass_gallery true > /dev/null 2>&1 || true
 sleep 12
@@ -35,7 +40,7 @@ ls -l shots
 for style in liquid_glass rain_glass dot_matrix_oled; do
   adb shell am force-stop $PKG || true
   adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style "$style" --es icon_style glass_vector --ez skip_onboarding true > /dev/null 2>&1 || true
-  sleep 14
+  sleep 18
   adb exec-out screencap -p > "shots/real-$style.png"
 done
 adb logcat -d -s AndroidRuntime:E | tail -20 > shots/real-logcat.txt || true
