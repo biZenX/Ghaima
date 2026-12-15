@@ -100,38 +100,72 @@ private fun DrawScope.bolt(color: Color, cx: Float, cy: Float, w: Float) {
 }
 
 private fun DrawScope.drawGlassVector(slot: WeatherIconSlot) {
-    val glass = Color.White.copy(alpha = 0.28f)
-    val edge = Color.White.copy(alpha = 0.85f)
-    val sunColor = Color(0xFFFFD166)
     val w = size.minDimension
     val cx = size.width / 2f
     val cy = size.height / 2f
-    when (slot) {
-        WeatherIconSlot.CLEAR_DAY, WeatherIconSlot.PARTLY_CLOUDY_DAY -> sun(sunColor, cx + w * 0.16f, cy - w * 0.16f, w * 0.18f)
-        WeatherIconSlot.CLEAR_NIGHT, WeatherIconSlot.PARTLY_CLOUDY_NIGHT ->
-            drawCircle(Color(0xFFB8C4FF), w * 0.22f, Offset(cx + w * 0.14f, cy - w * 0.14f))
-        else -> Unit
-    }
-    if (slot in setOf(
-            WeatherIconSlot.CLOUDY, WeatherIconSlot.FOG, WeatherIconSlot.DRIZZLE, WeatherIconSlot.RAIN,
-            WeatherIconSlot.HEAVY_RAIN, WeatherIconSlot.SLEET, WeatherIconSlot.SNOW, WeatherIconSlot.HAIL,
-            WeatherIconSlot.THUNDERSTORM, WeatherIconSlot.PARTLY_CLOUDY_DAY, WeatherIconSlot.PARTLY_CLOUDY_NIGHT,
-        )
-    ) {
-        cloud(glass, cx - w * 0.04f, cy + w * 0.08f, w * 0.86f)
-        // The specular edge that makes it read as glass rather than a flat shape.
-        cloud(edge.copy(alpha = 0.35f), cx - w * 0.04f, cy + w * 0.08f, w * 0.86f, alpha = 0.0f)
+    val sunColor = Color(0xFFFFD166)
+    val bodyTop = Color(0xFFCFE3F5)
+    val bodyBase = Color(0xFF6E93B8)
+
+    // The reference clouds are blue with a gradient that goes lighter at the top and deeper at the
+    // base, and they sit on a soft shadow: that is what gives them volume and lifts them off the
+    // background. Flat white reads as a paper cutout however translucent it is.
+    fun cloudShape(alpha: Float, brushFor: (Float, Float, Float) -> Brush) {
+        val r = w * 0.20f
+        drawCircle(brushFor(cx - w * 0.24f, cy + r * 0.3f, r), r, Offset(cx - w * 0.24f, cy + r * 0.3f), alpha = alpha)
+        drawCircle(brushFor(cx - w * 0.02f, cy - r * 0.25f, r * 1.25f), r * 1.25f, Offset(cx - w * 0.02f, cy - r * 0.25f), alpha = alpha)
+        drawCircle(brushFor(cx + w * 0.22f, cy + r * 0.22f, r * 0.95f), r * 0.95f, Offset(cx + w * 0.22f, cy + r * 0.22f), alpha = alpha)
         drawRoundRect(
-            color = edge.copy(alpha = 0.45f),
-            topLeft = Offset(cx - w * 0.36f, cy + w * 0.02f),
-            size = Size(w * 0.68f, w * 0.34f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.18f),
-            style = Stroke(width = w * 0.018f),
+            brush = brushFor(cx, cy + r * 0.55f, w * 0.34f),
+            topLeft = Offset(cx - w * 0.34f, cy + r * 0.05f),
+            size = Size(w * 0.68f, r * 1.5f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.5f),
+            alpha = alpha,
+        )
+    }
+
+    if (slot == WeatherIconSlot.CLEAR_DAY || slot == WeatherIconSlot.PARTLY_CLOUDY_DAY) {
+        sun(sunColor, cx + w * 0.18f, cy - w * 0.2f, w * 0.17f)
+    }
+    if (slot == WeatherIconSlot.CLEAR_NIGHT || slot == WeatherIconSlot.PARTLY_CLOUDY_NIGHT) {
+        drawCircle(Color(0xFFB8C4FF), w * 0.22f, Offset(cx + w * 0.14f, cy - w * 0.18f))
+    }
+
+    val cloudy = slot in setOf(
+        WeatherIconSlot.CLOUDY, WeatherIconSlot.FOG, WeatherIconSlot.DRIZZLE, WeatherIconSlot.RAIN,
+        WeatherIconSlot.HEAVY_RAIN, WeatherIconSlot.SLEET, WeatherIconSlot.SNOW, WeatherIconSlot.HAIL,
+        WeatherIconSlot.THUNDERSTORM, WeatherIconSlot.PARTLY_CLOUDY_DAY, WeatherIconSlot.PARTLY_CLOUDY_NIGHT,
+    )
+    if (cloudy) {
+        // Soft shadow first, so the body has something to sit on.
+        cloudShape(0.30f) { x, y, r ->
+            Brush.radialGradient(
+                colors = listOf(Color.Black.copy(alpha = 0.22f), Color.Transparent),
+                center = Offset(x, y + r * 0.9f),
+                radius = r * 1.9f,
+            )
+        }
+        cloudShape(1f) { _, _, _ ->
+            Brush.verticalGradient(
+                colors = listOf(bodyTop, bodyBase),
+                startY = cy - w * 0.3f,
+                endY = cy + w * 0.34f,
+            )
+        }
+        // The specular arc on the upper-left, which is what makes it read as glass rather than clay.
+        drawArc(
+            color = Color.White.copy(alpha = 0.75f),
+            startAngle = 190f,
+            sweepAngle = 95f,
+            useCenter = false,
+            topLeft = Offset(cx - w * 0.30f, cy - w * 0.18f),
+            size = Size(w * 0.42f, w * 0.42f),
+            style = Stroke(width = w * 0.026f),
         )
     }
     when (slot) {
         WeatherIconSlot.DRIZZLE, WeatherIconSlot.RAIN, WeatherIconSlot.HEAVY_RAIN, WeatherIconSlot.SLEET ->
-            drops(Color(0xFF7CC4FF), cx, cy + w * 0.34f, w * 0.6f, if (slot == WeatherIconSlot.HEAVY_RAIN) 5 else 3)
+            drops(Color(0xFF7CC4FF), cx, cy + w * 0.36f, w * 0.6f, if (slot == WeatherIconSlot.HEAVY_RAIN) 5 else 3)
         WeatherIconSlot.SNOW ->
             repeat(3) { i -> drawCircle(Color.White, w * 0.045f, Offset(cx - w * 0.16f + w * 0.16f * i, cy + w * 0.4f)) }
         WeatherIconSlot.THUNDERSTORM -> bolt(Color(0xFFFFE066), cx, cy + w * 0.26f, w)
@@ -222,26 +256,40 @@ private fun DrawScope.drawFrostedGlow(slot: WeatherIconSlot) {
         WeatherIconSlot.THUNDERSTORM -> Color(0xFFFFE066)
         else -> Color(0xFFFFD166)
     }
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = 0.95f), glow.copy(alpha = 0f)),
-            center = Offset(cx + w * 0.12f, cy - w * 0.14f),
-            radius = w * 0.42f,
+    // One silhouette, not three circles: lobes of different sizes over a flat base, so it reads as a
+    // cloud. The frost is the fill inside that silhouette and the coloured light tints the fill where
+    // it overlaps, rather than sitting behind it as a halo.
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(cx - w * 0.42f, cy + w * 0.26f)
+        lineTo(cx - w * 0.40f, cy + w * 0.02f)
+        cubicTo(cx - w * 0.40f, cy - w * 0.14f, cx - w * 0.26f, cy - w * 0.22f, cx - w * 0.14f, cy - w * 0.16f)
+        cubicTo(cx - w * 0.08f, cy - w * 0.34f, cx + w * 0.12f, cy - w * 0.38f, cx + w * 0.18f, cy - w * 0.18f)
+        cubicTo(cx + w * 0.34f, cy - w * 0.16f, cx + w * 0.42f, cy - w * 0.02f, cx + w * 0.40f, cy + w * 0.12f)
+        lineTo(cx + w * 0.38f, cy + w * 0.26f)
+        close()
+    }
+    drawPath(
+        path = path,
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.55f)),
+            startY = cy - w * 0.3f,
+            endY = cy + w * 0.28f,
         ),
-        radius = w * 0.42f,
-        center = Offset(cx + w * 0.12f, cy - w * 0.14f),
     )
-    val lobes = listOf(Triple(0.36f, 0.62f, 0.22f), Triple(0.52f, 0.50f, 0.26f), Triple(0.70f, 0.64f, 0.20f))
-    lobes.forEach { (lx, ly, lr) ->
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.55f)),
-                center = Offset(size.width * lx, size.height * ly),
-                radius = w * lr,
-            ),
-            radius = w * lr,
-            center = Offset(size.width * lx, size.height * ly),
-        )
+    // The light bleeding through the body.
+    drawPath(
+        path = path,
+        brush = Brush.radialGradient(
+            colors = listOf(glow.copy(alpha = 0.75f), Color.Transparent),
+            center = Offset(cx + w * 0.10f, cy - w * 0.06f),
+            radius = w * 0.45f,
+        ),
+    )
+    // A thin frost rim, so the edge stays crisp against the sky.
+    drawPath(path = path, color = Color.White.copy(alpha = 0.55f), style = Stroke(width = w * 0.014f))
+    if (slot == WeatherIconSlot.THUNDERSTORM) bolt(Color(0xFFFFE066), cx, cy + w * 0.26f, w)
+    if (slot == WeatherIconSlot.RAIN || slot == WeatherIconSlot.HEAVY_RAIN || slot == WeatherIconSlot.DRIZZLE) {
+        drops(Color(0xFF7CC4FF), cx, cy + w * 0.34f, w * 0.5f, 3)
     }
 }
 
