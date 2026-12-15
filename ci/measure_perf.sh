@@ -24,7 +24,7 @@ adb shell "run-as $PKG mkdir -p shared_prefs" || true
 adb shell "run-as $PKG sh -c 'cat > shared_prefs/ghaima_prefs.xml'" < /tmp/prefs.xml || true
 mkdir -p shots
 measure_three() { # $1 = label used in the frame names
-for RUN in 1 2 3; do
+for RUN in 1 2; do
   adb shell am force-stop $PKG || true
   sleep 3
   adb logcat -c || true
@@ -45,12 +45,22 @@ for RUN in 1 2 3; do
 done
 }
 
-# Experiment A: the card glass on, then off. Same script, same three cold starts, same counters; the
-# numbers decide whether the blur is what the main thread is spending its time on.
+# Four phases, two cold starts each, and the column that matters is the UI thread's own traverse time
+# from framestats. Frame time mixes UI work, the wait for a buffer and the renderer, so a change in one
+# can hide inside the other; this column does not.
 adb shell settings put global atmo_no_glass 0 || true
 adb shell settings put global atmo_no_sky_body 0 || true
 measure_three baseline
-# Experiment B: the sky body skipped. Same script, same three cold starts.
+
+adb shell settings put global atmo_no_glass 1 || true
+measure_three no-glass
+
+adb shell settings put global atmo_no_glass 0 || true
 adb shell settings put global atmo_no_sky_body 1 || true
-measure_three no-sky-body
+measure_three no-sky
+
+adb shell settings put global atmo_no_glass 1 || true
+measure_three no-glass-no-sky
+
+adb shell settings put global atmo_no_glass 0 || true
 adb shell settings put global atmo_no_sky_body 0 || true
