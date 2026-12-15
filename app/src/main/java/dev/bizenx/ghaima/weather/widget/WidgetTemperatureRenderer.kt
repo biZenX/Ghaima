@@ -6,6 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import dev.bizenx.ghaima.R
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -117,17 +122,74 @@ object WidgetTemperatureRenderer {
         weightAxis: Int = 500,
         shadow: Boolean = true,
     ): Bitmap {
-        val paint = paint(typeface(context, widthAxis, weightAxis), color, textSizePx).apply { letterSpacing = 0f }
+        val latin = typeface(context, widthAxis, weightAxis)
+        val paint = paint(latin, color, textSizePx).apply { letterSpacing = 0f }
         val measured = paint.measureText(text)
         if (measured > maxWidthPx && maxWidthPx > 0) paint.textSize = textSizePx * maxWidthPx / measured
         val radius = if (shadow) paint.textSize * 0.06f else 0f
         if (shadow) paint.setShadowLayer(radius, 0f, radius * 0.5f, 0x66000000)
         val pad = ceil(radius * 2).toInt() + 1
-        val metrics = paint.fontMetrics
+        // Arabic words take IBM Plex Sans Arabic, the same split the app's own text makes. A widget
+        // draws through RemoteViews and Glance, which take no font family, so without this the
+        // Arabic fell to the device's own face while the digits kept the upstream one.
+        val styled = SpannableString(text)
+        for (match in ArabicRuns.findAll(text)) {
+            styled.setSpan(
+                TypefaceSpan(plexTypeface(context)),
+                match.range.first,
+                match.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
         val width = ceil(paint.measureText(text)).toInt() + pad * 2
+        val metrics = paint.fontMetrics
         val height = ceil(metrics.descent - metrics.ascent).toInt() + pad * 2
         val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
+        val canvas = Canvas(bitmap)
+        if (ArabicRuns.containsMatchIn(text)) {
+            val layout = StaticLayout.Builder
+                .obtain(styled, 0, styled.length, TextPaint(paint), width)
+                .setIncludePad(false)
+                .build()
+            canvas.save()
+            canvas.translate(pad.toFloat(), pad - metrics.ascent)
+            layout.draw(canvas)
+            canvas.restore()
+        } else {
+            canvas.drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
+        }
         return bitmap
+    }
+
+    /** IBM Plex Sans Arabic, built from the copy in the APK the same way the temperature face is. */
+    private fun plexTypeface(context: Context): Typeface =
+        faces.getOrPut("plex") {
+            val file = File(context.cacheDir, "widget_plex_sans_arabic.ttf")
+            try {
+                synchronized(this) {
+                    if (!file.exists() || file.length() == 0L) {
+                        context.resources.openRawResource(R.font.ibm_plex_sans_arabic_medium).use { input ->
+                            file.outputStream().use { input.copyTo(it) }
+                        }
+                    }
+                }
+                Typeface.Builder(file).build() ?: Typeface.DEFAULT
+            } catch (_: Exception) {
+                Typeface.DEFAULT
+            }
+        }
+
+    /** Arabic letters and the Arabic presentation forms, the same ranges the app's text splits on. */
+    private val ArabicRuns =
+        Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+")
+
+    private class TypefaceSpan(private val face: Typeface) : MetricAffectingSpan() {
+        override fun updateDrawState(tp: TextPaint) {
+            tp.typeface = face
+        }
+
+        override fun updateMeasureState(tp: TextPaint) {
+            tp.typeface = face
+        }
     }
 }

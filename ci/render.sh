@@ -19,7 +19,7 @@ adb shell pm list packages | grep bizenx
 # am instrument with -r exits 0 even when tests fail, so the output is what decides: a red run
 # that reports success is worse than no run at all.
 adb shell am instrument -w -r \
-  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
+  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
 grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4
 if grep -q "FAILURES!!!" /tmp/instrument.txt; then
@@ -30,7 +30,7 @@ fi
 
 mkdir -p render-out
 adb shell run-as dev.bizenx.ghaima ls -l files
-for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
+for f in hero_reading_semantics.png hero_degree_on.png hero_degree_off.png iconDark.png iconLight.png arabic_plex.png arabic_fallback.png app_text_arabic.png app_text_single_family.png app_text_device_face.png widget_text_arabic.png widget_text_english.png latin_google_sans.png latin_fallback.png hour_label_ar.png; do
   adb exec-out run-as dev.bizenx.ghaima cat "files/$f" > "render-out/$f"
 done
 ls -l render-out
