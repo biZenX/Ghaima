@@ -428,4 +428,13 @@
         <item>west</item>
         <item>north-west</item>
     </string-array>
+    <string name="glass_settings_title">Glass</string>
+    <string name="glass_settings_preview">Live preview</string>
+    <string name="glass_settings_tint">Glass tint</string>
+    <string name="glass_settings_reduce_transparency">Reduce transparency</string>
+    <string name="glass_settings_card_style">Card style</string>
+    <string name="glass_card_liquid">Liquid glass</string>
+    <string name="glass_card_rain">Rain glass</string>
+    <string name="glass_card_oled">Dot matrix</string>
+    <string name="glass_settings_override_note">Blur is off while reduce transparency or increased contrast is on.</string>
 </resources>

@@ -441,6 +441,15 @@
         <item>الغرب</item>
         <item>الشمال الغربي</item>
     </string-array>
+    <string name="glass_settings_title">الزجاج</string>
+    <string name="glass_settings_preview">معاينة على الطبيعة</string>
+    <string name="glass_settings_tint">درجة الزجاج</string>
+    <string name="glass_settings_reduce_transparency">تقليل الشفافية</string>
+    <string name="glass_settings_card_style">شكل الكارت</string>
+    <string name="glass_card_liquid">زجاج سائل</string>
+    <string name="glass_card_rain">زجاج بمطر</string>
+    <string name="glass_card_oled">نقط أسود</string>
+    <string name="glass_settings_override_note">البلور مقفول طول ما تقليل الشفافية أو زيادة التباين شغالين.</string>
 </resources>
 
 
