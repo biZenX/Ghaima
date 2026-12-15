@@ -40,6 +40,28 @@ class WeatherActivity : ComponentActivity() {
         val startedAt = SystemClock.uptimeMillis()
         // Hold the splash until the cached weather is ready so the UI doesn't pop from empty to full, with a cap so it can't hang.
         val settings = SettingsRepository(this)
+        // Debug-only: let a capture run choose the card and icon packs without tapping Settings.
+        if (BuildConfig.DEBUG) {
+            // A capture run lands on a fresh install, so onboarding would be the only thing in the
+            // frame. Any of these extras means a run wants the weather page itself.
+            if (intent?.getBooleanExtra("skip_onboarding", false) == true ||
+                intent?.getStringExtra("glass_style") != null ||
+                intent?.getStringExtra("icon_style") != null
+            ) {
+                dev.bizenx.ghaima.data.repository.SettingsRepository(this)
+                    .setOnboardingCompleted(true)
+            }
+            intent?.getStringExtra("glass_style")?.let { id ->
+                runBlocking {
+                    dev.bizenx.ghaima.ui.glass.GlassSettingsRepository(this@WeatherActivity)
+                        .setCardStyle(dev.bizenx.ghaima.ui.glass.GlassCardStyle.fromId(id))
+                }
+            }
+            intent?.getStringExtra("icon_style")?.let { id ->
+                dev.bizenx.ghaima.data.repository.SettingsRepository(this@WeatherActivity)
+                    .setWeatherIconStyle(dev.bizenx.ghaima.weather.WeatherIconStyle.fromId(id).id)
+            }
+        }
         val onboarding = !settings.isOnboardingCompleted()
         splash.setKeepOnScreenCondition { !onboarding && !WeatherRepository.isLoaded && SystemClock.uptimeMillis() - startedAt < SPLASH_MAX_MS }
         enableEdgeToEdge(
@@ -85,28 +107,6 @@ class WeatherActivity : ComponentActivity() {
         window.isStatusBarContrastEnforced = false
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-        // Debug-only: let a capture run choose the card and icon packs without tapping Settings.
-        if (BuildConfig.DEBUG) {
-            // A capture run lands on a fresh install, so onboarding would be the only thing in the
-            // frame. Any of these extras means a run wants the weather page itself.
-            if (intent?.getBooleanExtra("skip_onboarding", false) == true ||
-                intent?.getStringExtra("glass_style") != null ||
-                intent?.getStringExtra("icon_style") != null
-            ) {
-                dev.bizenx.ghaima.data.repository.SettingsRepository(this)
-                    .setOnboardingCompleted(true)
-            }
-            intent?.getStringExtra("glass_style")?.let { id ->
-                runBlocking {
-                    dev.bizenx.ghaima.ui.glass.GlassSettingsRepository(this@WeatherActivity)
-                        .setCardStyle(dev.bizenx.ghaima.ui.glass.GlassCardStyle.fromId(id))
-                }
-            }
-            intent?.getStringExtra("icon_style")?.let { id ->
-                dev.bizenx.ghaima.data.repository.SettingsRepository(this@WeatherActivity)
-                    .setWeatherIconStyle(dev.bizenx.ghaima.weather.WeatherIconStyle.fromId(id).id)
-            }
         }
         if (BuildConfig.DEBUG && intent?.getBooleanExtra("glass_gallery", false) == true) {
             setContent {
