@@ -253,43 +253,52 @@ private fun DrawScope.drawFrostedGlow(slot: WeatherIconSlot) {
     val glow = when (slot) {
         WeatherIconSlot.CLEAR_NIGHT, WeatherIconSlot.PARTLY_CLOUDY_NIGHT -> Color(0xFF6EC1FF)
         WeatherIconSlot.RAIN, WeatherIconSlot.HEAVY_RAIN, WeatherIconSlot.DRIZZLE -> Color(0xFF7CC4FF)
-        WeatherIconSlot.THUNDERSTORM -> Color(0xFFFFE066)
-        else -> Color(0xFFFFD166)
+        WeatherIconSlot.THUNDERSTORM -> Color(0xFFFFE066).copy(alpha = 0.5f)
+        else -> Color(0xFFFFD166).copy(alpha = 0.6f)
     }
-    // One silhouette, not three circles: lobes of different sizes over a flat base, so it reads as a
-    // cloud. The frost is the fill inside that silhouette and the coloured light tints the fill where
-    // it overlaps, rather than sitting behind it as a halo.
+    // The halo sits outside the silhouette and fades, so the cloud's outline is what you see first.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(glow.copy(alpha = glow.alpha * 0.55f), Color.Transparent),
+            center = Offset(cx + w * 0.06f, cy - w * 0.02f),
+            radius = w * 0.62f,
+        ),
+        radius = w * 0.62f,
+        center = Offset(cx + w * 0.06f, cy - w * 0.02f),
+    )
+    // One silhouette: the middle lobe is the highest, the outer ones clearly lower, and the base is
+    // narrower than the widest lobe so it is a cloud and not a dome.
     val path = androidx.compose.ui.graphics.Path().apply {
-        moveTo(cx - w * 0.42f, cy + w * 0.26f)
-        lineTo(cx - w * 0.40f, cy + w * 0.02f)
-        cubicTo(cx - w * 0.40f, cy - w * 0.14f, cx - w * 0.26f, cy - w * 0.22f, cx - w * 0.14f, cy - w * 0.16f)
-        cubicTo(cx - w * 0.08f, cy - w * 0.34f, cx + w * 0.12f, cy - w * 0.38f, cx + w * 0.18f, cy - w * 0.18f)
-        cubicTo(cx + w * 0.34f, cy - w * 0.16f, cx + w * 0.42f, cy - w * 0.02f, cx + w * 0.40f, cy + w * 0.12f)
-        lineTo(cx + w * 0.38f, cy + w * 0.26f)
+        moveTo(cx - w * 0.28f, cy + w * 0.28f)
+        lineTo(cx - w * 0.30f, cy + w * 0.06f)
+        cubicTo(cx - w * 0.34f, cy - w * 0.08f, cx - w * 0.22f, cy - w * 0.16f, cx - w * 0.12f, cy - w * 0.12f)
+        cubicTo(cx - w * 0.10f, cy - w * 0.34f, cx + w * 0.10f, cy - w * 0.36f, cx + w * 0.14f, cy - w * 0.12f)
+        cubicTo(cx + w * 0.26f, cy - w * 0.10f, cx + w * 0.34f, cy + w * 0.02f, cx + w * 0.30f, cy + w * 0.12f)
+        lineTo(cx + w * 0.26f, cy + w * 0.28f)
         close()
     }
     drawPath(
         path = path,
         brush = Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.55f)),
+            colors = listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.62f)),
             startY = cy - w * 0.3f,
             endY = cy + w * 0.28f,
         ),
     )
-    // The light bleeding through the body.
+    // The light bleeding through the body, kept low so it does not become a wash.
     drawPath(
         path = path,
         brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = 0.75f), Color.Transparent),
-            center = Offset(cx + w * 0.10f, cy - w * 0.06f),
-            radius = w * 0.45f,
+            colors = listOf(glow.copy(alpha = 0.35f), Color.Transparent),
+            center = Offset(cx + w * 0.08f, cy - w * 0.04f),
+            radius = w * 0.34f,
         ),
     )
-    // A thin frost rim, so the edge stays crisp against the sky.
-    drawPath(path = path, color = Color.White.copy(alpha = 0.55f), style = Stroke(width = w * 0.014f))
-    if (slot == WeatherIconSlot.THUNDERSTORM) bolt(Color(0xFFFFE066), cx, cy + w * 0.26f, w)
+    // A lighter rim all the way round: the outline is what reads as a cloud.
+    drawPath(path = path, color = Color.White.copy(alpha = 0.85f), style = Stroke(width = w * 0.022f))
+    if (slot == WeatherIconSlot.THUNDERSTORM) bolt(Color(0xFFFFE066), cx, cy + w * 0.24f, w)
     if (slot == WeatherIconSlot.RAIN || slot == WeatherIconSlot.HEAVY_RAIN || slot == WeatherIconSlot.DRIZZLE) {
-        drops(Color(0xFF7CC4FF), cx, cy + w * 0.34f, w * 0.5f, 3)
+        drops(Color(0xFF7CC4FF), cx, cy + w * 0.32f, w * 0.5f, 3)
     }
 }
 
