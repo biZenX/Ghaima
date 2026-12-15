@@ -2,7 +2,7 @@
 # Captures the same map card from upstream Overcast on the same emulator, so our frames can be put
 # beside the app the user compares us with. Upstream's release build has no capture hooks, so its card
 # is reached the way a person reaches it: scroll until the layer chips are on screen, then tap a chip.
-set -uo pipefail
+set -o pipefail
 UP=com.sameerasw.overcast
 mkdir -p shots
 curl -sL -o /tmp/upstream.apk "https://github.com/sameerasw/Overcast/releases/download/v2.1/app-github-release.apk"
@@ -47,11 +47,12 @@ for i in 1 2 3 4 5 6 7 8; do
     if tap_text "$T"; then hit=1; break; fi
   done
   if [ "$hit" = 0 ]; then
+    shoot "upstream-step-$i"
     LINE=$(tap_bottom_button)
     if [ -n "$LINE" ]; then
-      set -- $LINE
-      echo "tap bottom button at $1 ($3)"
-      adb shell input tap 540 "$1" || true
+      Y=$(echo "$LINE" | cut -d' ' -f1)
+      echo "tap bottom button at y=$Y ($(echo "$LINE" | cut -d' ' -f3-))"
+      adb shell input tap 540 "$Y" || true
       sleep 3
     else
       echo "nothing to tap at step $i"
@@ -75,8 +76,7 @@ if [ "$FOUND" = 0 ]; then
   exit 0
 fi
 for L in Satellite Rain Clouds Temperature Wind الأقمار الأمطار السحب الحرارة الرياح; do
-  if tap_text "$L"; then
-    sleep 9
-    shoot "upstream-card-${L}"
-  fi
+  tap_text "$L" || true
+  sleep 9
+  shoot "upstream-card-${L}"
 done
