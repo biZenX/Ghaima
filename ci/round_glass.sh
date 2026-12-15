@@ -14,6 +14,11 @@ adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez glass_gallery tru
 sleep 12
 adb logcat -d -s AndroidRuntime:E GhaimaGlassRain:V | tail -20 > shots/glass-logcat.txt || true
 adb exec-out screencap -p > shots/glass-gallery.png
+# A still cannot show rain, so the card is recorded too: eight seconds of the page with RAIN_GLASS
+# on screen, pulled beside the frames.
+adb shell rm -f /sdcard/glass-rain.mp4 || true
+adb shell screenrecord --time-limit 8 --bit-rate 8000000 /sdcard/glass-rain.mp4 || true
+adb pull /sdcard/glass-rain.mp4 shots/glass-rain.mp4 || true
 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 adb exec-out screencap -p > shots/glass-gallery-scrolled.png
