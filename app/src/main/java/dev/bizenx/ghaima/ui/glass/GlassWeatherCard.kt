@@ -292,7 +292,7 @@ private fun RainRefractionLayer(modifier: Modifier = Modifier) {
     }
 }
 
-private const val RAIN_SHADER = """
+internal const val RAIN_SHADER = """
 uniform float2 uSize;
 uniform float uTime;
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }

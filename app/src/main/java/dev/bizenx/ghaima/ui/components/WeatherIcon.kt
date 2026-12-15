@@ -10,6 +10,7 @@ import androidx.compose.ui.res.painterResource
 import dev.bizenx.ghaima.weather.WeatherDetailSlot
 import dev.bizenx.ghaima.weather.WeatherIconSlot
 import dev.bizenx.ghaima.weather.WeatherIconStyle
+import dev.bizenx.ghaima.ui.glass.WeatherIconView
 import dev.bizenx.ghaima.weather.detailIcon
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 
@@ -31,6 +32,12 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     style: WeatherIconStyle = LocalWeatherIconStyle.current,
 ) {
+    // A procedural pack has no drawables at all, so asking for one would throw. It draws itself from
+    // the slot instead, through the same call site the gallery uses.
+    if (style.procedural) {
+        WeatherIconView(style = style, slot = slot, modifier = modifier, tint = tint)
+        return
+    }
     val painter = painterResource(style.icon(slot))
     if (style.tintable) {
         Icon(painter, contentDescription = null, tint = tint, modifier = modifier)

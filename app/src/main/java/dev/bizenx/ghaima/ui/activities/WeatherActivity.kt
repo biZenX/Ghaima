@@ -3,6 +3,7 @@ package dev.bizenx.ghaima.ui.activities
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import kotlinx.coroutines.runBlocking
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -84,6 +85,19 @@ class WeatherActivity : ComponentActivity() {
         window.isStatusBarContrastEnforced = false
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        // Debug-only: let a capture run choose the card and icon packs without tapping Settings.
+        if (BuildConfig.DEBUG) {
+            intent?.getStringExtra("glass_style")?.let { id ->
+                runBlocking {
+                    dev.bizenx.ghaima.ui.glass.GlassSettingsRepository(this@WeatherActivity)
+                        .setCardStyle(dev.bizenx.ghaima.ui.glass.GlassCardStyle.fromId(id))
+                }
+            }
+            intent?.getStringExtra("icon_style")?.let { id ->
+                dev.bizenx.ghaima.data.repository.SettingsRepository(this@WeatherActivity)
+                    .setWeatherIconStyle(dev.bizenx.ghaima.weather.WeatherIconStyle.fromId(id).id)
+            }
         }
         if (BuildConfig.DEBUG && intent?.getBooleanExtra("glass_gallery", false) == true) {
             setContent {

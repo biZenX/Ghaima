@@ -66,6 +66,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Dialog
+import dev.bizenx.ghaima.ui.glass.LiquidGlassSettingsScreen
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.AppLanguage
@@ -130,6 +135,7 @@ fun WeatherSettingsUI(
     var showLocations by remember { mutableStateOf(false) }
     var showPreciseInfo by remember { mutableStateOf(false) }
     var showSections by remember { mutableStateOf(false) }
+    var showGlass by remember { mutableStateOf(false) }
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
     var weatherHaptics by remember { mutableStateOf(settings.isWeatherHapticsEnabled()) }
@@ -583,6 +589,12 @@ fun WeatherSettingsUI(
                     )
                 }
                 IconToggleItem(
+                    iconRes = R.drawable.rounded_blur_on_24,
+                    title = stringResource(R.string.glass_settings_title),
+                    showToggle = false,
+                    onClick = { showGlass = true },
+                )
+                IconToggleItem(
                     iconRes = R.drawable.rounded_visibility_24,
                     title = stringResource(R.string.what_to_show_title),
                     showToggle = false,
@@ -806,6 +818,20 @@ fun WeatherSettingsUI(
     }
     if (showSections) {
         SectionsSheet(settings, onDismiss = { showSections = false })
+    }
+    if (showGlass) {
+        // Full screen, because the screen carries its own sky for the live preview to sample.
+        Dialog(onDismissRequest = { showGlass = false }) {
+            Box(Modifier.fillMaxSize()) {
+                LiquidGlassSettingsScreen()
+                IconButton(
+                    onClick = { showGlass = false },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                ) {
+                    Icon(painterResource(R.drawable.rounded_close_24), contentDescription = null, tint = Color.White)
+                }
+            }
+        }
     }
 }
 

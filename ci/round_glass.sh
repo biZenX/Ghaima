@@ -29,3 +29,14 @@ adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 adb exec-out screencap -p > shots/glass-gallery-icons.png
 ls -l shots
+
+# The real page, once per card style, with the glass_vector pack at the size the card really is.
+# The gallery is a row of specimens; this is the thing the user will actually see.
+for style in liquid_glass rain_glass dot_matrix_oled; do
+  adb shell am force-stop $PKG || true
+  adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style "$style" --es icon_style glass_vector > /dev/null 2>&1 || true
+  sleep 14
+  adb exec-out screencap -p > "shots/real-$style.png"
+done
+adb logcat -d -s AndroidRuntime:E | tail -20 > shots/real-logcat.txt || true
+ls -l shots

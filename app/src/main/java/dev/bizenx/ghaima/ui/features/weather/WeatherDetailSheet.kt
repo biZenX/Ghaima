@@ -171,6 +171,10 @@ import dev.bizenx.ghaima.weather.effects.WeatherEffects
 import dev.bizenx.ghaima.weather.effects.WeatherSimulation
 import dev.bizenx.ghaima.weather.model.DailyForecast
 import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
+import dev.bizenx.ghaima.ui.glass.LocalGlassState
+import dev.bizenx.ghaima.ui.glass.glassCardSurface
+import dev.bizenx.ghaima.ui.glass.rememberGlassState
+import dev.chrisbanes.haze.rememberHazeState
 import dev.bizenx.ghaima.ui.components.WeatherDetailIcon
 import dev.bizenx.ghaima.ui.components.WeatherIcon
 import dev.bizenx.ghaima.weather.TemperatureUnit
@@ -386,6 +390,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     }
 
     val rainSurfaces = remember { androidx.compose.runtime.mutableStateMapOf<String, RainSurfaceSource>() }
+    // The card look the user picked, and the backdrop state its glass samples. The style rides on
+    // the real card as a surface, so upstream's collapsing hero and its motion are untouched.
+    val glassState = rememberGlassState(context)
+    val glassHaze = rememberHazeState()
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
     MaterialTheme(
@@ -403,7 +411,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     ) {
         val mapHost = remember { MapFullscreenHost() }
         var showShare by remember { mutableStateOf(false) }
-        CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost) {
+        CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost, LocalGlassState provides glassState) {
         if (showLocations) {
             LocationPickerSheet(
                 scope = scope,
@@ -859,6 +867,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Modifier
                                         .perfSection("header")
                                         .padding(horizontal = SIDE_PADDING)
+                                        .glassCardSurface(glassState.cardStyle, glassHaze, glassState)
+                                        .padding(vertical = 18.dp)
                                         .ambientCenter(
                                             ambient.floatValue,
                                             (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0),
