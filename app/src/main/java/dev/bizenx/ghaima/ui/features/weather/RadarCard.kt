@@ -839,6 +839,13 @@ private fun buildGridImage(grid: ForecastGrid, layer: MapLayer, index: Int): Ima
     return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
+/**
+ * The same build the map does, reachable from the cost test. It keeps MapLayer private: the test only
+ * needs to know what one overlay costs, not which layer it drew.
+ */
+internal fun buildTemperatureOverlayForTest(grid: ForecastGrid, index: Int): ImageBitmap? =
+    buildGridImage(grid, MapLayer.TEMPERATURE, index)
+
 @Composable
 private fun GridOverlay(grid: ForecastGrid, layer: MapLayer, index: Int, unitPx: Float, originX: Float, originY: Float, gridTiles: Int) {
     // Built off the main thread. It was built during composition, which is the UI thread, for every

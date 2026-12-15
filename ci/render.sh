@@ -33,9 +33,9 @@ adb shell "run-as dev.bizenx.ghaima sh -c 'cat > shared_prefs/ghaima_prefs.xml'"
 # am instrument with -r exits 0 even when tests fail, so the output is what decides: a red run
 # that reports success is worse than no run at all.
 adb shell am instrument -w -r \
-  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest \
+  -e class dev.bizenx.ghaima.HeaderIsolationRenderTest,dev.bizenx.ghaima.IconPackRenderTest,dev.bizenx.ghaima.ArabicFontRenderTest,dev.bizenx.ghaima.WidgetTextRenderTest,dev.bizenx.ghaima.HourStripLabelRenderTest,dev.bizenx.ghaima.GridImageCostTest \
   dev.bizenx.ghaima.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
-grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE" /tmp/instrument.txt | tail -4
+grep -E "Tests run|FAILURES|INSTRUMENTATION_CODE|GhaimaGridCost" /tmp/instrument.txt | tail -6
 if grep -q "FAILURES!!!" /tmp/instrument.txt; then
   echo "::error::instrumentation reported failures"
   sed -n '/There w/,/FAILURES/p' /tmp/instrument.txt
