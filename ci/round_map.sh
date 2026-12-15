@@ -77,7 +77,7 @@ for LANG in ar en; do
   # card this tall. So walk up in small steps and keep the first frame that actually holds the map.
   K=0
   FOUND=0
-  while [ "$K" -lt 10 ]; do
+  while [ "$K" -lt 22 ]; do
     shoot "map-${LANG}-probe-${K}"
     TOP=$(python3 ci/find_map_top.py "shots/map-${LANG}-probe-${K}.png" 2>/dev/null || echo 900)
     if [ "$TOP" != "900" ]; then
@@ -86,7 +86,7 @@ for LANG in ar en; do
       echo "map in view at step $K, top=$TOP"
       break
     fi
-    adb shell input swipe 18 900 18 1150 300 || true
+    adb shell input swipe 18 900 18 1300 250 || true
     sleep 2
     K=$((K+1))
   done
