@@ -12,6 +12,7 @@ adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell am force-stop $PKG || true
 adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez glass_gallery true > /dev/null 2>&1 || true
 sleep 12
+adb logcat -d -s AndroidRuntime:E GhaimaGlassRain:V | tail -20 > shots/glass-logcat.txt || true
 adb exec-out screencap -p > shots/glass-gallery.png
 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3

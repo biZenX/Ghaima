@@ -324,17 +324,29 @@ private fun LadderBand(label: String, source: String) {
             time = (frame - start) / 1_000_000_000f
         }
     }
-    val shader = remember(source) { RuntimeShader(source) }
+    // A shader that fails to compile throws from its constructor, which would take the whole screen
+    // down and leave the frame looking like a launch problem instead of a shader problem. The failure
+    // is caught and printed in the band, so the picture carries its own diagnosis.
+    val compiled = remember(source) { runCatching { RuntimeShader(source) } }
     Column {
         Text(label, fontSize = 11.sp, color = Color.White)
-        Canvas(Modifier.fillMaxWidth().height(34.dp)) {
-            runCatching {
-                shader.setFloatUniform("uTime", time)
-                shader.setFloatUniform("uSize", size.width, size.height)
+        val shader = compiled.getOrNull()
+        if (shader == null) {
+            Text(
+                "shader failed: ${compiled.exceptionOrNull()?.message ?: "unknown"}",
+                fontSize = 11.sp,
+                color = Color(0xFFFF6B6B),
+            )
+        } else {
+            Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+                runCatching {
+                    shader.setFloatUniform("uTime", time)
+                    shader.setFloatUniform("uSize", size.width, size.height)
+                }
+                val paint = android.graphics.Paint()
+                paint.setShader(shader)
+                drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
             }
-            val paint = android.graphics.Paint()
-            paint.setShader(shader)
-            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
     }
 }
