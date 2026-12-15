@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
@@ -1001,11 +1000,7 @@ private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () ->
     }
     // Meteorological direction is where the wind comes from; particles travel the other way.
     val speed = (windKph.toFloat() / 30f).coerceIn(0.25f, 2.5f)
-    // The particles are the one thing on this page that changes every frame. Drawn straight into the
-    // page's display list they force the whole page to be recorded again each frame, which the launch
-    // measurements showed as a ~90 ms traverse. A layer of their own keeps the re-record inside the
-    // particle box.
-    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    Canvas(modifier) {
         val heading = Math.toRadians(directionDeg + 180.0 + rotation())
         val dx = sin(heading).toFloat()
         val dy = -cos(heading).toFloat()
