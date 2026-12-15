@@ -450,6 +450,9 @@
     <string name="glass_card_rain">زجاج بمطر</string>
     <string name="glass_card_oled">نقط أسود</string>
     <string name="glass_settings_override_note">البلور مقفول طول ما تقليل الشفافية أو زيادة التباين شغالين.</string>
+    <string name="glass_metric_wind">الرياح</string>
+    <string name="glass_metric_rain">المطر</string>
+    <string name="glass_metric_humidity">الرطوبة</string>
 </resources>
 
 

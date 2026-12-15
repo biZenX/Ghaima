@@ -39,10 +39,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.bizenx.ghaima.R
 import dev.chrisbanes.haze.HazeState
 
 /** What the card shows, independent of where the numbers come from. */
@@ -124,9 +126,9 @@ private fun LiquidGlassCardBody(data: GlassCardData, state: GlassAccessibilitySt
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Metric("wind", data.wind, secondary)
-            Metric("rain", data.rainChance, secondary)
-            Metric("humidity", data.humidity, secondary)
+            Metric(stringResource(R.string.glass_metric_wind), data.wind, secondary)
+            Metric(stringResource(R.string.glass_metric_rain), data.rainChance, secondary)
+            Metric(stringResource(R.string.glass_metric_humidity), data.humidity, secondary)
         }
     }
 }
@@ -213,13 +215,21 @@ private fun HalftoneCloud(modifier: Modifier, color: Color) {
 
 /** Soft union of three lobes: the silhouette the dots are sampled from. */
 private fun cloudMask(x: Float, y: Float): Float {
-    fun lobe(cx: Float, cy: Float, r: Float): Float {
-        val dx = (x - cx) / r
-        val dy = (y - cy) / r
+    fun lobe(cx: Float, cy: Float, rx: Float, ry: Float): Float {
+        val dx = (x - cx) / rx
+        val dy = (y - cy) / ry
         val d = dx * dx + dy * dy
         return (1f - d).coerceIn(0f, 1f)
     }
-    return maxOf(lobe(0.36f, 0.62f, 0.30f), lobe(0.56f, 0.46f, 0.34f), lobe(0.74f, 0.64f, 0.26f))
+    // Three overlapping lobes with a flat base, which is the silhouette in the reference: a big
+    // middle lobe, a smaller left one and a right shoulder, all sitting on the same baseline.
+    val left = lobe(0.34f, 0.60f, 0.20f, 0.26f)
+    val middle = lobe(0.50f, 0.46f, 0.24f, 0.30f)
+    val right = lobe(0.66f, 0.58f, 0.19f, 0.25f)
+    val base = lobe(0.50f, 0.68f, 0.34f, 0.16f)
+    val union = maxOf(left, middle, right, base)
+    // Density falls off towards the edge of the union, so the dots thin out instead of stopping.
+    return (union * union).coerceIn(0f, 1f)
 }
 
 /**
@@ -274,5 +284,30 @@ half4 main(float2 coord) {
         alpha = max(alpha, clamp(drop * 0.55 + rim + tail, 0.0, 0.85));
     }
     return half4(half3(col), half(alpha));
+}
+"""
+
+/**
+ * The cheap proof the rain layer's plumbing works: the same Canvas, the same paint and the same
+ * RuntimeShader path, but the shader returns solid magenta. If this card is not magenta, the layer is
+ * never drawn and the shader body is irrelevant; if it is, the body is the only thing to fix.
+ */
+@Composable
+fun RainShaderProbe(modifier: Modifier = Modifier) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Box(modifier.background(Color.Magenta))
+        return
+    }
+    val probe = remember { RuntimeShader(MAGENTA_SHADER) }
+    Canvas(modifier) {
+        val paint = android.graphics.Paint()
+        paint.setShader(probe)
+        drawIntoCanvas { canvas -> canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    }
+}
+
+private const val MAGENTA_SHADER = """
+half4 main(float2 coord) {
+    return half4(1.0, 0.0, 1.0, 1.0);
 }
 """

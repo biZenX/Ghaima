@@ -437,4 +437,7 @@
     <string name="glass_card_rain">Rain glass</string>
     <string name="glass_card_oled">Dot matrix</string>
     <string name="glass_settings_override_note">Blur is off while reduce transparency or increased contrast is on.</string>
+    <string name="glass_metric_wind">Wind</string>
+    <string name="glass_metric_rain">Rain</string>
+    <string name="glass_metric_humidity">Humidity</string>
 </resources>

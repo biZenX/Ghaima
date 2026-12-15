@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -42,12 +43,12 @@ fun GlassGalleryScreen() {
     val hazeState = rememberHazeState()
     val data = GlassCardData(
         city = "القاهرة",
-        date = "الاثنين ١٥ ديسمبر",
+        date = "الاثنين 15 ديسمبر",
         temperature = "19°",
         condition = "صافٍ",
-        wind = "١٢ كم/س",
-        rainChance = "٥٪",
-        humidity = "٤٨٪",
+        wind = "12 كم/س",
+        rainChance = "5%",
+        humidity = "48%",
         hourly = listOf("13:00" to "21°", "14:00" to "22°", "15:00" to "22°"),
         icon = R.drawable.rounded_sunny_24,
     )
@@ -64,13 +65,19 @@ fun GlassGalleryScreen() {
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
+                    // Clear the status bar: the frames are the product, so a collided header is a defect.
+                    .padding(top = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text("LIQUID_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.LIQUID_GLASS)
                 Text("RAIN_GLASS", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.RAIN_GLASS)
+                Text("RAIN_GLASS shader probe (magenta = plumbing works)", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                Box(Modifier.fillMaxWidth().size(height = 60.dp, width = 0.dp)) {
+                    RainShaderProbe(Modifier.fillMaxSize())
+                }
                 Text("DOT_MATRIX_OLED", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.DOT_MATRIX_OLED)
                 Text("FROSTED_GLOW icon", style = MaterialTheme.typography.labelLarge, color = Color.White)
