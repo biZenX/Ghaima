@@ -175,6 +175,7 @@ import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
 import dev.bizenx.ghaima.ui.glass.LocalGlassState
 import dev.bizenx.ghaima.ui.glass.glassCardSurface
 import dev.bizenx.ghaima.ui.glass.rememberGlassState
+import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.bizenx.ghaima.ui.components.WeatherDetailIcon
 import dev.bizenx.ghaima.ui.components.WeatherIcon
@@ -681,15 +682,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            // The hero is a translucent card, so content that scrolls
-                                            // past it was visible through it: the hourly strip read as
-                                            // tiles drawn over the card's own text. The content is
-                                            // clipped at the header's bottom edge instead, so it passes
-                                            // behind the card rather than through it. Read in the draw
-                                            // phase only, so scrolling does not recompose.
-                                            .drawWithContent {
-                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
-                                            }
+                                            // The card is glass, so what passes behind it must be blurred by
+                                            // it, not merely covered. This content is the card's Haze
+                                            // source: the card's tint samples it and the strip that scrolls
+                                            // past reads as blurred tiles under glass instead of sharp
+                                            // ones showing through.
+                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
@@ -733,6 +731,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
+                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
