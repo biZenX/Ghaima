@@ -56,6 +56,9 @@
     <string name="weather_error_network">Couldn\'t reach the weather service</string>
     <string name="weather_error_no_location">Couldn\'t get a location</string>
     <string name="weather_error_unknown">Couldn\'t load weather</string>
+    <string name="weather_empty_hint_network">Check the connection and refresh, or choose another place.</string>
+    <string name="weather_empty_hint_location">Allow location in settings, or pick a place by hand.</string>
+    <string name="weather_empty_hint_other">Refresh to try again, or choose a place.</string>
     <string name="weather_feels_like">Feels like %1$s</string>
     <string name="weather_get_api_key">Get a free key</string>
     <string name="weather_grant_location">Allow location</string>

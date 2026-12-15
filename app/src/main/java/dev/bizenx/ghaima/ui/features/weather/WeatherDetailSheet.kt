@@ -558,7 +558,29 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                 Icon(painterResource(R.drawable.rounded_refresh_24), stringResource(R.string.weather_refresh), tint = palette.onBase, modifier = Modifier.size(40.dp))
                             }
                         }
-                        Spacer(Modifier.height(32.dp))
+                        Spacer(Modifier.height(20.dp))
+                        // The screen said nothing before this: a refresh arrow and a place button with no
+                        // sentence between them, so a dead network and a missing place looked identical.
+                        Text(
+                            errorLabel(context, state.error),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.onBase,
+                            modifier = Modifier.padding(horizontal = 32.dp),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            stringResource(
+                                when (state.error) {
+                                    WeatherError.Network -> R.string.weather_empty_hint_network
+                                    WeatherError.NoLocation, WeatherError.LocationPermission -> R.string.weather_empty_hint_location
+                                    else -> R.string.weather_empty_hint_other
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.onBase.copy(alpha = 0.72f),
+                            modifier = Modifier.padding(horizontal = 32.dp),
+                        )
+                        Spacer(Modifier.height(24.dp))
                         FilledTonalButton(
                             onClick = {
                                 HapticUtil.performVirtualKeyHaptic(view)

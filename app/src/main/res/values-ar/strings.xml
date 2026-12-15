@@ -122,6 +122,9 @@
     <string name="weather_error_network">تعذر الوصول إلى خدمة الطقس</string>
     <string name="weather_error_no_location">تعذر تحديد الموقع</string>
     <string name="weather_error_unknown">تعذر تحميل الطقس</string>
+    <string name="weather_empty_hint_network">تحقّق من الاتصال ثم اضغط التحديث، أو اختر مكاناً آخر.</string>
+    <string name="weather_empty_hint_location">اسمح بالوصول إلى موقعك من الإعدادات، أو اختر مكاناً يدوياً.</string>
+    <string name="weather_empty_hint_other">اضغط التحديث للمحاولة مرة أخرى، أو اختر مكاناً.</string>
     <string name="weather_get_api_key">احصل على مفتاح مجاني</string>
     <string name="weather_grant_location">السماح بالموقع</string>
     <string name="weather_interval_hours">%1$d س</string>
