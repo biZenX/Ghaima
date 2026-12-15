@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.bizenx.ghaima.R
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -78,10 +79,24 @@ fun GlassGalleryScreen() {
                 RainShaderLadder(Modifier.fillMaxWidth())
                 Text("DOT_MATRIX_OLED", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 GlassWeatherCard(data, hazeState, state = glass, style = GlassCardStyle.DOT_MATRIX_OLED)
-                Text("FROSTED_GLOW icon", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    FrostedGlowIcon(Modifier.size(72.dp), sun = true)
-                    FrostedGlowIcon(Modifier.size(72.dp), sun = false)
+                Text("Icon packs: clear day, partly cloudy, rain, thunder", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                listOf(
+                    dev.bizenx.ghaima.weather.WeatherIconStyle.GLASS_VECTOR,
+                    dev.bizenx.ghaima.weather.WeatherIconStyle.FROSTED_GLOW,
+                    dev.bizenx.ghaima.weather.WeatherIconStyle.CLAY_3D,
+                    dev.bizenx.ghaima.weather.WeatherIconStyle.HALFTONE_DOTS,
+                ).forEach { pack ->
+                    Text(pack.id, fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        listOf(
+                            dev.bizenx.ghaima.weather.WeatherIconSlot.CLEAR_DAY,
+                            dev.bizenx.ghaima.weather.WeatherIconSlot.PARTLY_CLOUDY_DAY,
+                            dev.bizenx.ghaima.weather.WeatherIconSlot.RAIN,
+                            dev.bizenx.ghaima.weather.WeatherIconSlot.THUNDERSTORM,
+                        ).forEach { slot ->
+                            WeatherIconView(pack, slot, Modifier.size(64.dp))
+                        }
+                    }
                 }
             }
         }

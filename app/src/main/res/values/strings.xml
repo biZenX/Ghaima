@@ -440,4 +440,8 @@
     <string name="glass_metric_wind">Wind</string>
     <string name="glass_metric_rain">Rain</string>
     <string name="glass_metric_humidity">Humidity</string>
+    <string name="weather_icon_style_glass_vector">Glass vector</string>
+    <string name="weather_icon_style_frosted_glow">Frosted glow</string>
+    <string name="weather_icon_style_clay_3d">Clay 3D</string>
+    <string name="weather_icon_style_halftone_dots">Halftone dots</string>
 </resources>

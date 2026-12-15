@@ -453,6 +453,10 @@
     <string name="glass_metric_wind">الرياح</string>
     <string name="glass_metric_rain">المطر</string>
     <string name="glass_metric_humidity">الرطوبة</string>
+    <string name="weather_icon_style_glass_vector">زجاج متجه</string>
+    <string name="weather_icon_style_frosted_glow">توهج مثلج</string>
+    <string name="weather_icon_style_clay_3d">طين ثلاثي</string>
+    <string name="weather_icon_style_halftone_dots">نقط</string>
 </resources>
 
 

@@ -45,6 +45,8 @@ enum class WeatherIconStyle(
     @StringRes val labelRes: Int,
     val tintable: Boolean,
     private val icons: Map<WeatherIconSlot, Int>,
+    // The Canvas packs draw themselves from the slot, so they carry no drawable per condition.
+    val procedural: Boolean = false,
 ) {
     ROUNDED(
         "rounded",
@@ -246,6 +248,10 @@ enum class WeatherIconStyle(
             WeatherIconSlot.THUNDERSTORM to R.drawable.clay_thunderstorm,
         ),
     ),
+    GLASS_VECTOR("glass_vector", R.string.weather_icon_style_glass_vector, false, emptyMap(), procedural = true),
+    FROSTED_GLOW("frosted_glow", R.string.weather_icon_style_frosted_glow, false, emptyMap(), procedural = true),
+    CLAY_3D("clay_3d", R.string.weather_icon_style_clay_3d, false, emptyMap(), procedural = true),
+    HALFTONE_DOTS("halftone_dots", R.string.weather_icon_style_halftone_dots, false, emptyMap(), procedural = true),
     ;
 
     @DrawableRes
@@ -278,6 +284,12 @@ enum class WeatherDetailSlot {
 
 @DrawableRes
 fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (this) {
+        // The procedural packs draw weather icons from the slot, but the small detail glyphs are
+        // still drawables, so they reuse the rounded set rather than inventing a second one.
+        WeatherIconStyle.GLASS_VECTOR,
+        WeatherIconStyle.FROSTED_GLOW,
+        WeatherIconStyle.CLAY_3D,
+        WeatherIconStyle.HALFTONE_DOTS,
         WeatherIconStyle.ROUNDED -> when (slot) {
             WeatherDetailSlot.HUMIDITY -> R.drawable.rounded_water_drop_24
             WeatherDetailSlot.WIND -> R.drawable.rounded_air_24
