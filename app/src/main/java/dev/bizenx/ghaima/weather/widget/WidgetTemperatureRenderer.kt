@@ -152,7 +152,9 @@ object WidgetTemperatureRenderer {
                 .setIncludePad(false)
                 .build()
             canvas.save()
-            canvas.translate(pad.toFloat(), pad - metrics.ascent)
+            // StaticLayout draws from its own top edge, so the baseline shift that drawText needs
+            // would push the whole line below the bitmap and leave it empty.
+            canvas.translate(pad.toFloat(), pad.toFloat())
             layout.draw(canvas)
             canvas.restore()
         } else {
