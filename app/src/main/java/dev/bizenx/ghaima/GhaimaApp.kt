@@ -42,6 +42,9 @@ class GhaimaApp : Application() {
         PlaceNames.attach(this)
         // The language is read before the first frame, so an Arabic-first install never shows English.
         AppLanguage.load(this)
+        // And the system is told the same thing, so the launcher draws the widget's own label and
+        // description in the app's language instead of the phone's.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { AppLanguage.syncSystemLocale(this@GhaimaApp) }
         HapticUtil.initialize(this)
         CompatibilityMode.initialize(this)
         // Warm the cached snapshot and set up background work off the main thread so the first frames aren't competing with it.

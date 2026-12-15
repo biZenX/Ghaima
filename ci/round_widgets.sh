@@ -84,7 +84,11 @@ for LANG in ar en; do
   sleep 9
   dump
   shoot "pin-dialog-$LANG"
-  for T in Add "Add to Home screen" "Add automatically" إضافة; do tap_text "$T" && break; done
+  # The pin dialog's own wording, in caps as the platform writes it, and its Arabic equivalent; the
+  # shorter forms are there because the launcher's wording moves between versions.
+  for T in "ADD TO HOME SCREEN" "Add to Home screen" "Add" "إضافة إلى الشاشة الرئيسية" "إضافة"; do
+    tap_text "$T" && break
+  done
   sleep 6
   adb shell input keyevent KEYCODE_HOME || true
   sleep 4

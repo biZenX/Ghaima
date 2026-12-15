@@ -5,7 +5,10 @@
 
 package dev.bizenx.ghaima.data.repository
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
+import android.os.LocaleList
 import android.text.TextUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
@@ -31,11 +34,30 @@ object AppLanguage {
         Locale.setDefault(locale(state.value))
     }
 
+    /** Reconciles the system's record of the app's language with the stored choice. */
+    fun syncSystemLocale(context: Context) = applyToSystem(context, state.value)
+
     fun set(context: Context, tag: String) {
         if (tag == state.value) return
         prefs(context).edit().putString(KEY, tag).apply()
         state.value = tag
         Locale.setDefault(locale(tag))
+        applyToSystem(context, tag)
+    }
+
+    /**
+     * The app's own language is also registered as the app's language with the system, so the parts
+     * of the app the system draws for us follow it: the widget's label and description in the
+     * launcher's picker and in the pin dialog are read by the launcher process from our package, and
+     * without this they come out in the phone's language while the app speaks the chosen one. Below
+     * Android 13 there is no per-app locale, so those two strings stay in the phone's language.
+     */
+    fun applyToSystem(context: Context, tag: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return
+        val current = manager.applicationLocales
+        if (current.size() == 1 && current[0].language == tag) return
+        manager.applicationLocales = LocaleList.forLanguageTags(tag)
     }
 
     // Western digits in every language, including Arabic: the owner wants one numeral system across

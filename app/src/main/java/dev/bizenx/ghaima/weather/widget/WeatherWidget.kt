@@ -1,6 +1,8 @@
 package dev.bizenx.ghaima.weather.widget
 
+import dev.bizenx.ghaima.ui.features.weather.conditionLabel
 import dev.bizenx.ghaima.ui.features.weather.displayCondition
+import dev.bizenx.ghaima.weather.model.WeatherCondition
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -70,7 +72,7 @@ class WeatherWidget : GlanceAppWidget() {
             GlanceTheme {
                 WeatherWidgetContent(
                     temperature = "21°",
-                    subtitle = "Partly cloudy",
+                    subtitle = conditionLabel(context, WeatherCondition.PARTLY_CLOUDY),
                     icon = icon,
                     tintable = style.tintable,
                     mode = WidgetBackground.NONE,
