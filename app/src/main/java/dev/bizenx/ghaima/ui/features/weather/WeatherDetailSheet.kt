@@ -1957,17 +1957,29 @@ internal fun dayName(millis: Long): String =
 
 private fun formatTime(context: Context, millis: Long): String {
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
+    return isolatedTime(SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits())
 }
 
+/**
+ * A time is one left-to-right run: the reading, then the marker after it.
+ *
+ * In an Arabic paragraph the digit run and the marker are two bidi runs, and the paragraph puts the
+ * Arabic marker first, so "11 م" was drawn as "م11". Wrapping the whole thing in a left-to-right
+ * isolate keeps the number first and the marker after it, in Arabic and in English alike.
+ */
+private fun isolatedTime(text: String): String = "\u2066" + text + "\u2069"
+
 internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
-        .apply { if (zone != null) timeZone = zone }
-        .format(Date(millis))
-        .lowercase(Locale.getDefault())
-        .latinDigits()
-        .also { android.util.Log.d("AtmoHours", "label=[$it] codes=" + it.map { c -> c.code }) }
+    // The space is deliberate: "11م" as one run has no boundary for the isolate to keep, and the
+    // marker reads as part of the number.
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h a"
+    return isolatedTime(
+        SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
+            .apply { if (zone != null) timeZone = zone }
+            .format(Date(millis))
+            .lowercase(Locale.getDefault())
+            .latinDigits(),
+    )
 }
 
 @Composable

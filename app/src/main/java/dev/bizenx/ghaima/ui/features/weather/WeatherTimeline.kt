@@ -23,6 +23,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
 import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -170,30 +174,40 @@ internal fun RollingClock(
     // A digit is about 0.62 em wide in the clock's face, and giving every digit that slot keeps the
     // row's width constant while a digit rolls.
     val slotWidth = with(LocalDensity.current) { (style.fontSize.value * 0.62f).sp.toDp() }
-    Row(modifier) {
-        text.forEachIndexed { index, char ->
-            key(text.length - index) {
-                AnimatedContent(
-                    targetState = char,
-                    transitionSpec = {
-                        val slide = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 500f)
-                        val sign = if (rising) 1 else -1
-                        (slideInVertically(slide) { sign * it } + fadeIn())
-                            .togetherWith(slideOutVertically(slide) { -sign * it } + fadeOut())
-                            .using(SizeTransform(clip = true))
-                    },
-                    label = "timelineDigit",
-                    modifier = Modifier.width(slotWidth),
-                ) { digit ->
-                    Text(
-                        digit.toString(),
-                        color = color,
-                        style = style,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.width(slotWidth),
-                        textAlign = TextAlign.Center,
-                    )
+    // The clock is laid out one character per slot, so the layout direction decides the order the
+    // characters appear in. In an Arabic page the Row ran right to left and 8:37 came out as 73:8.
+    // A time is read left to right in every language, so this row is pinned to LTR; the isolate keeps
+    // the same true for anything that copies the string out of here.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier) {
+            text.forEachIndexed { index, char ->
+                // Only a digit gets a fixed slot. A colon was given one too, at 0.62 em, which is why
+                // the gap either side of it was three times the gap inside a number.
+                val digit = char.isDigit()
+                val cell = if (digit) slotWidth else Dp.Unspecified
+                key(text.length - index) {
+                    AnimatedContent(
+                        targetState = char,
+                        transitionSpec = {
+                            val slide = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 500f)
+                            val sign = if (rising) 1 else -1
+                            (slideInVertically(slide) { sign * it } + fadeIn())
+                                .togetherWith(slideOutVertically(slide) { -sign * it } + fadeOut())
+                                .using(SizeTransform(clip = true))
+                        },
+                        label = "timelineDigit",
+                        modifier = if (digit) Modifier.width(cell) else Modifier,
+                    ) { shown ->
+                        Text(
+                            shown.toString(),
+                            color = color,
+                            style = style,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = if (digit) Modifier.width(cell) else Modifier,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
