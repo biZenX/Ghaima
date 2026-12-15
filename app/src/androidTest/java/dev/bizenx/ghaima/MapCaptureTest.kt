@@ -56,7 +56,7 @@ class MapCaptureTest {
         instrumentation.targetContext.startActivity(intent)
         try {
             Thread.sleep(15_000)
-            onMain { MapCaptureHooks.reveal = true; MapCaptureHooks.revision++ }
+            onMain { MapCaptureHooks.reveal = true; MapCaptureHooks.frozen = true; MapCaptureHooks.revision++ }
             Thread.sleep(5_000)
             for (layer in layers) {
                 onMain { MapCaptureHooks.layerName = layer; MapCaptureHooks.revision++ }
@@ -71,7 +71,7 @@ class MapCaptureTest {
                 shoot("map-full-$tag-$layer")
             }
         } finally {
-            onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.layerName = null }
+            onMain { MapCaptureHooks.reveal = false; MapCaptureHooks.fullscreen = false; MapCaptureHooks.frozen = false; MapCaptureHooks.layerName = null }
         }
     }
 

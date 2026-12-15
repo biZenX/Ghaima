@@ -318,6 +318,8 @@ internal object MapCaptureHooks {
     var reveal: Boolean = false
     var layerName: String? = null
     var fullscreen: Boolean = false
+    /** Hold the animation on the current radar frame so two captures of one state can be compared. */
+    var frozen: Boolean = false
 }
 
 internal class MapFullscreenHost {
@@ -539,6 +541,13 @@ private fun MapView(
     }
     val frameIndex = ui.frameIndex.coerceIn(0, (frames.size - 1).coerceAtLeast(0))
     val frame = frames.getOrNull(frameIndex)
+    val captureRevisionForFrame = MapCaptureHooks.revision
+    LaunchedEffect(captureRevisionForFrame, frames) {
+        if (MapCaptureHooks.frozen) {
+            ui.playing = false
+            ui.frameIndex = frames.indexOfLast { it.radarIndex >= 0 }.coerceAtLeast(0)
+        }
+    }
     var compassOn by remember { mutableStateOf(false) }
     LaunchedEffect(layer) {
         if (layer.playable) compassOn = false
