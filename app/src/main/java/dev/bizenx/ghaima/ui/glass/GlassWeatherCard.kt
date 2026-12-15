@@ -249,8 +249,14 @@ private fun RainRefractionLayer(modifier: Modifier = Modifier) {
             time = (frame - start) / 1_000_000_000f
         }
     }
+    // Says whether the layer is composed at all and what size it is given, because the same shader
+    // draws correctly in the ladder band and not inside the card, so the difference is here.
+    android.util.Log.d("GhaimaGlassRain", "composed")
     val runtimeShader = remember { RuntimeShader(RAIN_SHADER) }
     Canvas(modifier) {
+        if (size.width > 0f && size.height > 0f) {
+            android.util.Log.d("GhaimaGlassRain", "draw ${size.width.toInt()}x${size.height.toInt()} t=$time")
+        }
         runtimeShader.setFloatUniform("uTime", time)
         runtimeShader.setFloatUniform("uSize", size.width, size.height)
         val paint = android.graphics.Paint()
