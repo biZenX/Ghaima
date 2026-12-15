@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
 import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -173,18 +174,19 @@ internal fun RollingClock(
     // "23:4": the row was measured on the digits already on screen.
     // A digit is about 0.62 em wide in the clock's face, and giving every digit that slot keeps the
     // row's width constant while a digit rolls.
-    val slotWidth = with(LocalDensity.current) { (style.fontSize.value * 0.62f).sp.toDp() }
-    // The clock is laid out one character per slot, so the layout direction decides the order the
-    // characters appear in. In an Arabic page the Row ran right to left and 8:37 came out as 73:8.
-    // A time is read left to right in every language, so this row is pinned to LTR; the isolate keeps
-    // the same true for anything that copies the string out of here.
+    // Upstream lays these characters out at their natural widths, and that is the spacing the
+    // owner is comparing against. What it does not do is hold the row's width, so a roll from 1 to 8
+    // used to clip the last character. The row is measured once for the whole string and given that
+    // width, which keeps the glyphs natural and the box stable.
+    val measurer = rememberTextMeasurer()
+    val rowWidth = with(LocalDensity.current) {
+        measurer.measure(text, style = style, softWrap = false, maxLines = 1).size.width.toDp()
+    }
+    // A time is read left to right in every language. In an Arabic page this Row ran right to left
+    // and 8:37 was drawn as 73:8, so the row is pinned to LTR.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(modifier) {
+        Row(modifier.width(rowWidth)) {
             text.forEachIndexed { index, char ->
-                // Only a digit gets a fixed slot. A colon was given one too, at 0.62 em, which is why
-                // the gap either side of it was three times the gap inside a number.
-                val digit = char.isDigit()
-                val cell = if (digit) slotWidth else Dp.Unspecified
                 key(text.length - index) {
                     AnimatedContent(
                         targetState = char,
@@ -196,17 +198,8 @@ internal fun RollingClock(
                                 .using(SizeTransform(clip = true))
                         },
                         label = "timelineDigit",
-                        modifier = if (digit) Modifier.width(cell) else Modifier,
                     ) { shown ->
-                        Text(
-                            shown.toString(),
-                            color = color,
-                            style = style,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = if (digit) Modifier.width(cell) else Modifier,
-                            textAlign = TextAlign.Center,
-                        )
+                        Text(shown.toString(), color = color, style = style, maxLines = 1, softWrap = false)
                     }
                 }
             }

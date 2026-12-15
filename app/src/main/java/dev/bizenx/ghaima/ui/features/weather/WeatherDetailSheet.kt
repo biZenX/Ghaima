@@ -2061,7 +2061,15 @@ internal fun AmbientClock(
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
-    val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp)
+    // Numbers taken from upstream rather than nudged: its RollingClock sets no letter spacing and no
+    // per-character slot, and its digit style carries a line height of 0.86 of the size. Ours had a
+    // 0.62 em slot per character and the default line height, which is the spacing that did not match.
+    val clockStyle = TextStyle(
+        fontFamily = temperatureFont(70, 200),
+        fontSize = 40.sp,
+        lineHeight = 34.4.sp,
+        letterSpacing = 0.sp,
+    )
     Column(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
