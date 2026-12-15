@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -974,7 +975,9 @@ private fun WindStats(
                 bottom = if (onImage) 16.dp else 14.dp,
             ),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1f))
+        // The direction is words, not a number: "من الجنوب الغربي" needs more room than a reading,
+        // and at an equal share of the row it ran into the wind value.
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1.6f))
         WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), color, Modifier.weight(1f))
         WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", color, Modifier.weight(1f))
     }
@@ -984,7 +987,13 @@ private fun WindStats(
 private fun WindStat(label: String, value: String, color: Color, modifier: Modifier) {
     Column(modifier) {
         Text(label, color = color.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
-        Text(value, color = color, style = MaterialTheme.typography.titleMedium)
+        Text(
+            value,
+            color = color,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1056,7 +1065,6 @@ private fun MapTileImage(
             "url=${tile.url} grid=(${tile.x},${tile.y},${tile.size}) rect=($left,$top,$right,$bottom) unit=$unitPx",
         )
     }
-    val label = tile.url.substringAfter("/8/", tile.url.substringAfterLast('/'))
     Box(Modifier.offset { IntOffset(left, top) }) {
     AsyncImage(
         model = ImageRequest.Builder(context)
@@ -1078,16 +1086,5 @@ private fun MapTileImage(
         modifier = Modifier
             .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
     )
-    // Debug builds print the tile's own row/col in its corner, so a capture shows which tile
-    // landed where without mapping card coordinates to screen pixels by hand. The release build
-    // never draws it.
-    if (BuildConfig.DEBUG) {
-        Text(
-            label,
-            color = Color.White,
-            fontSize = 9.sp,
-            modifier = Modifier.background(Color.Black.copy(alpha = 0.6f)).padding(2.dp),
-        )
-    }
     }
 }

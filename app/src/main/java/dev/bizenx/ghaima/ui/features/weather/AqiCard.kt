@@ -344,6 +344,7 @@ private fun pollenColor(level: PollenLevel): Color = when (level) {
 
 @Composable
 private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit: String = " µg/m³") {
+    val reading = if (value < 10) "%.1f".format(value) else value.toInt().toString()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             name,
@@ -351,15 +352,12 @@ private fun Pollutant(name: String, value: Double, palette: WeatherPalette, unit
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.weight(1f),
         )
+        // The number first, the unit after it, in one left-to-right run. As two children of a
+        // right-to-left row the unit was drawn first and the row read "µg/m³ 82".
         Text(
-            if (value < 10) "%.1f".format(value) else value.toInt().toString(),
+            "\u2066" + reading + unit + "\u2069",
             color = palette.onBase,
             style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            unit,
-            color = palette.onBaseMuted,
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }

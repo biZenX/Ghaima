@@ -423,6 +423,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val collapse = remember { mutableFloatStateOf(0f) }
         val scrollTick = remember { mutableIntStateOf(0) }
         val ambient = remember { mutableFloatStateOf(0f) }
+        // Reads the ambient fraction but only reports the change that matters, so the header does not
+        // recompose on every frame while the view is expanding.
+        val cardBorderShown by remember { derivedStateOf { ambient.floatValue == 0f } }
         val immersive = ambient.floatValue > 0.5f
         val rootHeightPx = remember { mutableIntStateOf(0) }
         val rootWidthPx = remember { mutableIntStateOf(0) }
@@ -867,7 +870,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Modifier
                                         .perfSection("header")
                                         .padding(horizontal = SIDE_PADDING)
-                                        .glassCardSurface(glassState.cardStyle, glassHaze, glassState)
+                                        // The card surface is for the card, not for the ambient view.
+                                        // In the ambient state the hero is full bleed and is translated
+                                        // by the centring, so a border there drew a line across the sky
+                                        // and ran off the edge. It flips once, at zero, rather than
+                                        // recomposing on every frame of the transition.
+                                        .then(if (cardBorderShown) Modifier.glassCardSurface(glassState.cardStyle, glassHaze, glassState) else Modifier)
                                         .padding(vertical = 18.dp)
                                         .ambientCenter(
                                             ambient.floatValue,
