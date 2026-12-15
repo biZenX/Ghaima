@@ -296,59 +296,70 @@ private const val RAIN_SHADER = """
 uniform float2 uSize;
 uniform float uTime;
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+
+// Water on glass is refraction, not emission: its body carries the backdrop slightly displaced, its
+// edge is a thin dark rim, and the only bright part is a small specular highlight. Sampling the real
+// backdrop inside the shader is not worth the frames here, so the body takes the card's own tint at
+// low alpha and the light is spent on the rim and the specular, which is what the eye reads as water.
+float3 water(float2 p, float r, float dx) {
+    float d = length(float2(dx, p.y));
+    float body = 1.0 - smoothstep(0.0, r, d);
+    float rim = smoothstep(0.55 * r, 0.92 * r, d) * (1.0 - smoothstep(0.92 * r, 1.05 * r, d));
+    float spec = 1.0 - smoothstep(0.0, 0.34 * r, length(float2(dx + 0.34 * r, p.y + 0.34 * r)));
+    return float3(body * 0.10, rim * 0.55, spec * 0.75);
+}
+
 half4 main(float2 coord) {
     float2 uv = coord / uSize;
     float aspect = uSize.x / uSize.y;
-    float3 col = float3(0.0);
+    float3 bright = float3(0.0);
+    float3 dark = float3(0.0);
     float alpha = 0.0;
-    // The loop is 1.44 s; a speed of one means one card height per loop, two means two. Whole
-    // numbers keep the wrap seamless while still letting big drops outrun small ones.
     float loop = 1.44;
-    // Fine rain first, so drops sit on top of it: thin lines moving at two to four heights per loop,
-    // which is what makes a single frame imply rain everywhere and not only where a drop is.
-    for (int i = 0; i < 26; i++) {
+    // Fine rain: thin low-alpha lines at two to four card heights per loop, so the surface moves
+    // everywhere and not only where a drop is.
+    for (int i = 0; i < 12; i++) {
         float fi = float(i);
         float x = hash(fi * 3.17);
         float sp = 2.0 + 2.0 * hash(fi * 7.31);
         float y = fract(hash(fi * 5.13) + uTime / loop * sp);
         float dxx = abs(uv.x - x) * aspect;
-        float line = 1.0 - smoothstep(0.0, 0.0024, dxx);
+        float line = 1.0 - smoothstep(0.0, 0.0022, dxx);
         float above = fract(y - uv.y);
-        float seg = 1.0 - smoothstep(0.0, 0.30, above);
-        float a = line * seg * 0.10;
-        col += float3(0.86, 0.93, 1.0) * a;
+        float seg = 1.0 - smoothstep(0.0, 0.26, above);
+        float a = line * seg * 0.07;
+        bright += float3(0.85, 0.92, 1.0) * a;
         alpha = max(alpha, a);
     }
-    for (int i = 0; i < 10; i++) {
+    // Many small drops and a few large ones: the small ones are what make the field read as rain.
+    for (int i = 0; i < 20; i++) {
         float fi = float(i);
+        float big = step(0.80, hash(fi * 4.77));
+        float r = mix(0.006, 0.020, big) * (0.7 + 0.6 * hash(fi * 9.13));
         float x = hash(fi * 12.9898 + 4.1);
-        float big = step(0.65, hash(fi * 4.77));
-        float r = 0.014 + 0.012 * big;
         float speed = (1.0 + big) / loop;
         float yh = fract(hash(fi * 39.425) + uTime * speed);
         float dx = (uv.x - x) * aspect;
-        // A drop is its track: a narrow wet line above the head, thinning along its length, with a
-        // dark edge either side. The track is longer than the drop, and that length is the motion cue.
-        float trackLen = 0.12 + 0.12 * big;
+        float2 p = float2(dx, uv.y - yh);
+        float3 w = water(p, r, dx);
+        bright += float3(0.86, 0.93, 1.0) * (w.x + w.z);
+        dark += float3(0.20, 0.24, 0.30) * w.y;
+        alpha = max(alpha, clamp(w.x * 0.9 + w.y + w.z, 0.0, 0.85));
+        // The track: a wet groove above the head that thins along its length, dark on both sides and
+        // only faintly bright down the middle. It is longer than the drop and that is the motion cue.
+        float trackLen = 0.10 + 0.16 * big;
         float above = fract(yh - uv.y);
-        float width = r * 0.55 * (1.0 - above / trackLen);
-        float track = (1.0 - smoothstep(0.0, max(width, 0.0006), abs(dx)))
-                    * (1.0 - smoothstep(0.0, trackLen, above));
-        float edge = (1.0 - smoothstep(0.0, max(width * 2.2, 0.0012), abs(dx)))
-                   * (1.0 - smoothstep(0.0, trackLen, above)) * 0.18;
-        // Ghosts above the head at one and two radii, so a fast drop is motion and not a new place.
-        float g1 = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - (yh - r * 1.2))));
-        float g2 = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - (yh - r * 2.2))));
-        float head = 1.0 - smoothstep(0.0, r, length(float2(dx, uv.y - yh)));
-        float a = head * 0.85 + g1 * 0.40 + g2 * 0.20 + track * 0.42 + edge;
-        col += float3(0.88, 0.94, 1.0) * clamp(a, 0.0, 1.0);
-        alpha = max(alpha, clamp(a, 0.0, 0.92));
-        // The dark side of the track, so the water reads as a groove rather than a smear.
-        float dark = (1.0 - smoothstep(0.0, max(width * 1.6, 0.001), abs(abs(dx) - width)))
-                   * (1.0 - smoothstep(0.0, trackLen, above)) * 0.16;
-        col -= float3(0.10) * dark;
+        float width = r * 0.42 * (1.0 - above / trackLen);
+        float groove = (1.0 - smoothstep(0.0, max(width, 0.0006), abs(dx)))
+                     * (1.0 - smoothstep(0.0, trackLen, above));
+        float grooveEdge = (1.0 - smoothstep(0.0, max(width * 2.4, 0.0012), abs(dx)))
+                         * (1.0 - smoothstep(0.0, trackLen, above));
+        bright += float3(0.80, 0.88, 1.0) * groove * 0.10;
+        dark += float3(0.16, 0.20, 0.26) * (grooveEdge - groove) * 0.9;
+        alpha = max(alpha, clamp(groove * 0.35, 0.0, 0.6));
     }
-    return half4(half3(max(col, float3(0.0))) * half(alpha), half(alpha));
+    float3 col = max(bright - dark, float3(0.0));
+    return half4(half3(col) * half(alpha), half(alpha));
 }
 """
 
