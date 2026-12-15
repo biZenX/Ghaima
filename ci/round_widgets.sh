@@ -79,7 +79,15 @@ for LANG in ar en; do
   placed=0
   # The launcher's own pin API first: the app asks for the widget, the launcher puts up its own
   # confirmation, and that button can be tapped. It is the flow the platform provides for this.
+  # Warming the app once first, on purpose: it registers its language with the system at start up,
+  # and on a fresh install that registration is a configuration change which restarts the process.
+  # Doing it before the pin keeps that restart away from the pin dialog's preview, which otherwise
+  # dies with the process and shows up as a blank preview.
   adb shell am force-stop $PKG || true
+  adb shell am start -n $PKG/.ui.activities.WeatherActivity > /dev/null 2>&1 || true
+  sleep 10
+  adb shell am force-stop $PKG || true
+  sleep 2
   adb shell am start -n $PKG/.ui.activities.WeatherActivity --ez pin_widget true > /dev/null 2>&1 || true
   # Long enough for the preview to arrive: the app registers its language with the system at start
   # up, which costs a configuration change before the pin dialog's preview is drawn.
