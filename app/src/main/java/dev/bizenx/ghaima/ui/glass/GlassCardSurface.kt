@@ -44,21 +44,14 @@ fun Modifier.glassCardSurface(
 ): Modifier {
     val shape = RoundedCornerShape(28.dp)
     if (style == GlassCardStyle.DOT_MATRIX_OLED) {
-        // Pure black, a hairline, and never a blur: this is the OLED look, not a recoloured glass.
+        // Pure black and never a blur: this is the OLED look, not a recoloured glass.
         return this
             .clip(shape)
             .background(Color.Black, shape)
-            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+
     }
 
-    // No specular hairline on the real card: he saw it in place and rejected it. Blur and tint stay.
-    val glass = liquidGlass(
-        hazeState = hazeState,
-        variant = GlassVariant.Regular,
-        state = state,
-        shape = shape,
-        hairline = false,
-    )
+    val glass = liquidGlass(hazeState = hazeState, variant = GlassVariant.Regular, state = state, shape = shape)
     if (style != GlassCardStyle.RAIN_GLASS || !state.shaderAllowed || state.reduceMotion) {
         return this.then(glass)
     }
