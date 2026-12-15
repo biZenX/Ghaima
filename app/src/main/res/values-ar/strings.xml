@@ -27,11 +27,11 @@
 
     <string name="moon_new">محاق</string>
     <string name="moon_waxing_crescent">هلال متزايد</string>
-    <string name="moon_first_quarter">تربيع أول</string>
+    <string name="moon_first_quarter">التربيع الأول</string>
     <string name="moon_waxing_gibbous">أحدب متزايد</string>
     <string name="moon_full">بدر</string>
     <string name="moon_waning_gibbous">أحدب متناقص</string>
-    <string name="moon_last_quarter">تربيع أخير</string>
+    <string name="moon_last_quarter">التربيع الأخير</string>
     <string name="moon_waning_crescent">هلال متناقص</string>
 
     <string name="weather_feels_like">كأنه %1$s</string>
@@ -182,8 +182,8 @@
     <string name="sky_winter_solstice">الانقلاب الشتوي</string>
     <string name="sky_new_moon">محاق</string>
     <string name="sky_dark_skies">سماء مظلمة</string>
-    <string name="sky_solar_eclipse">%1$s كسوف شمس</string>
-    <string name="sky_lunar_eclipse">%1$s خسوف قمر</string>
+    <string name="sky_solar_eclipse">%1$s كسوف شمسي</string>
+    <string name="sky_lunar_eclipse">%1$s خسوف قمري</string>
     <string name="sky_solar_eclipse_total">كسوف شمسي كلي</string>
     <string name="sky_solar_eclipse_annular">كسوف شمسي حلقي</string>
     <string name="sky_solar_eclipse_partial">كسوف شمسي جزئي</string>
