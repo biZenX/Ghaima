@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# One round of the widget capture: place the app's widgets on the launcher in each language and
-# photograph them. Widgets are Glance over RemoteViews, so nothing in the app's own text path applies
-# to them; the only honest check is a frame of the widget itself.
-set -uo pipefail
+# Puts the app's widgets on the launcher for real and photographs them. Glance draws through
+# RemoteViews, so nothing in the app's own text path is proof for a widget; the only honest check is a
+# frame of the widget sitting on the home screen.
+#
+# The launcher is driven by what its own view hierarchy says, not by remembered coordinates: each step
+# dumps the hierarchy, looks for the node it needs, and reports what it found when it does not.
+set -o pipefail
 PKG=dev.bizenx.ghaima
 APP_APK=$(find app/build/outputs/apk -name '*debug.apk' ! -name '*androidTest*' | head -1)
+echo "app=${APP_APK:-none}"
 [ -n "$APP_APK" ] || exit 1
 mkdir -p shots
+
 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
-adb root > /dev/null 2>&1 || true
 adb shell setprop persist.sys.timezone Africa/Cairo || true
 
 seed() {
@@ -30,59 +34,88 @@ XML
 seed_lang() {
   printf "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"language\">%s</string>\n</map>\n" "$1" > /tmp/lang.xml
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/app_language.xml'" < /tmp/lang.xml || true
-  adb shell am force-stop $PKG
 }
 shoot() { adb exec-out screencap -p > "shots/$1.png"; echo "wrote shots/$1.png"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true; }
-bounds_of() { # text -> "x1 y1 x2 y2"
+bounds_of() {
   tr '>' '\n' < /tmp/ui.xml | grep -F "text=\"$1\"" | head -1 \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p'
+}
+tap_text() {
+  local b; b=$(bounds_of "$1"); [ -n "$b" ] || return 1
+  set -- $b
+  echo "tap \"$5\" at $(( ($1+$3)/2 )),$(( ($2+$4)/2 ))"
+  adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || true
+  sleep 3
+}
+# The widget picker lists the app by its label; the label differs with the app language.
+tap_app_in_picker() {
+  for T in "jawwi" "جوي"; do tap_text "$T" && return 0; done
+  # Not on screen: scroll the picker and look again.
+  for i in 1 2 3; do
+    adb shell input swipe 540 1500 540 800 300 || true
+    sleep 2
+    dump
+    for T in "jawwi" "جوي"; do tap_text "$T" && return 0; done
+  done
+  return 1
+}
+# The previews are the largest square-ish nodes in the picker.
+biggest_preview() {
+  tr '>' '\n' < /tmp/ui.xml \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk '{ w=$3-$1; h=$4-$2; if (w>300 && h>200 && w*h>best) { best=w*h; line=$0 } } END { print line }'
 }
 
 for LANG in ar en; do
   seed; seed_lang "$LANG"
-  adb shell am force-stop $PKG
-  adb shell input keyevent KEYCODE_HOME
-  sleep 4
-  # Long press the home screen, then open the widget list.
-  adb shell input swipe 540 1500 540 1500 1200 || true
-  sleep 3
-  dump
-  B=$(bounds_of "Widgets"); [ -n "$B" ] || B=$(bounds_of "الويدجات")
-  if [ -n "$B" ]; then
-    set -- $B
-    adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || true
-    sleep 4
-    # Find the app in the widget list and open it.
-    APPNAME="jawwi"; [ "$LANG" = ar ] && APPNAME="جوي"
+  adb shell am force-stop $PKG || true
+  adb shell input keyevent KEYCODE_HOME || true
+  sleep 5
+  placed=0
+  for attempt in 1 2; do
+    echo "--- $LANG attempt $attempt"
+    # Long press an empty part of the home screen to open the launcher's menu.
+    adb shell input swipe 540 1500 540 1500 1200 || true
+    sleep 3
     dump
-    A=$(bounds_of "$APPNAME")
-    if [ -n "$A" ]; then
-      set -- $A
-      adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || true
-      sleep 5
-      dump
-      # The first preview in the grid: the topmost node with a large square bound.
-      W=$(tr '>' '\n' < /tmp/ui.xml | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' \
-        | sed -n 's/bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]"/\1 \2 \3 \4/p' \
-        | awk '$3-$1 > 300 && $4-$2 > 200 {print; exit}')
-      if [ -n "$W" ]; then
-        set -- $W
-        X=$(( ($1+$3)/2 )); Y=$(( ($2+$4)/2 ))
-        # Long press the preview and drag it onto the home screen.
-        adb shell input swipe $X $Y $X $Y 1200 || true
-        sleep 2
-        adb shell input swipe $X $Y 540 900 1500 || true
-        sleep 6
-        shoot "widget-${LANG}"
-      fi
+    shoot "widget-menu-$LANG-$attempt"
+    if ! tap_text "Widgets" && ! tap_text "الويدجات"; then
+      echo "no widget entry in the launcher menu"
+      adb shell input keyevent KEYCODE_BACK || true
+      sleep 2
+      continue
     fi
-  fi
-  adb shell input keyevent KEYCODE_BACK || true
-  sleep 2
-  adb shell input keyevent KEYCODE_BACK || true
-  sleep 2
-  adb shell input keyevent KEYCODE_HOME
-  sleep 3
-  shoot "home-widget-${LANG}"
+    sleep 3
+    dump
+    if ! tap_app_in_picker; then
+      echo "app not found in the widget picker"
+      adb shell input keyevent KEYCODE_BACK || true
+      sleep 2
+      continue
+    fi
+    sleep 4
+    dump
+    shoot "widget-picker-$LANG-$attempt"
+    LINE=$(biggest_preview)
+    if [ -z "$LINE" ]; then
+      echo "no widget preview on screen"
+      adb shell input keyevent KEYCODE_BACK || true
+      sleep 2
+      continue
+    fi
+    set -- $LINE
+    X=$(( ($1+$3)/2 )); Y=$(( ($2+$4)/2 ))
+    echo "preview at $X,$Y bounds $LINE"
+    adb shell input swipe $X $Y $X $Y 1400 || true
+    sleep 2
+    adb shell input swipe $X $Y 540 1000 1600 || true
+    sleep 6
+    adb shell input keyevent KEYCODE_HOME || true
+    sleep 4
+    shoot "home-widget-$LANG-$attempt"
+    placed=1
+    break
+  done
+  [ "$placed" = 1 ] || echo "::warning::no widget placed in $LANG"
 done
