@@ -19,8 +19,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import dev.bizenx.ghaima.BuildConfig
-import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -588,6 +591,11 @@ private fun MapView(
         SideEffect { if (!expanded) ui.unitPx = cardUnitPx }
         val originX = constraints.maxWidth / 2f - unitPx * radar.centerX
         val originY = constraints.maxHeight / 2f - unitPx * radar.centerY
+        // The map canvas is a grid of geographic tiles: it has no reading direction, so it draws in
+        // LTR whatever the app language is. Without this a Box in Arabic puts every child at its
+        // right edge and offsets are mirrored, which drew the map sideways and cut it in strips.
+        // Only the canvas is scoped; the wind row below it still follows the page direction.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             Modifier
                 .matchParentSize()
@@ -624,6 +632,7 @@ private fun MapView(
             if (grid != null && frame != null && frame.forecastIndex >= 0) {
                 GridOverlay(grid, layer, frame.forecastIndex, unitPx, originX, originY, radar.gridTiles)
             }
+        }
         }
         Box(
             Modifier
@@ -951,11 +960,7 @@ private fun MapTileImage(
         )
     }
     val label = tile.url.substringAfter("/8/", tile.url.substringAfterLast('/'))
-    // absoluteOffset, not offset: the lambda form of offset mirrors its x in an RTL layout, so in
-    // Arabic every tile was drawn in the mirrored slot while the log still reported the correct
-    // rect for the tile it fetched, and the card came out in strips. Upstream's geometry is kept;
-    // only the mirroring is removed.
-    Box(Modifier.absoluteOffset { IntOffset(left, top) }) {
+    Box(Modifier.offset { IntOffset(left, top) }) {
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(tile.url)
