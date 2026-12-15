@@ -74,7 +74,6 @@ fun GlassGalleryScreen() {
                 Text("Icon packs: clear day, partly cloudy, rain, thunder", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 listOf(
                     dev.bizenx.ghaima.weather.WeatherIconStyle.GLASS_VECTOR,
-                    dev.bizenx.ghaima.weather.WeatherIconStyle.FROSTED_GLOW,
                     dev.bizenx.ghaima.weather.WeatherIconStyle.CLAY_3D,
                     dev.bizenx.ghaima.weather.WeatherIconStyle.HALFTONE_DOTS,
                 ).forEach { pack ->

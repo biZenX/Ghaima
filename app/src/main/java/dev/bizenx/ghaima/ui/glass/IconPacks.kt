@@ -47,7 +47,6 @@ fun WeatherIconView(
                 WeatherIconStyle.GLASS_VECTOR -> drawGlassVector(slot)
                 WeatherIconStyle.CLAY_3D -> drawClay(slot)
                 WeatherIconStyle.HALFTONE_DOTS -> drawHalftone(slot)
-                WeatherIconStyle.FROSTED_GLOW -> drawFrostedGlow(slot)
                 else -> Unit
             }
         }
@@ -244,62 +243,6 @@ private fun DrawScope.drawHalftone(slot: WeatherIconSlot) {
         }
     }
     if (slot == WeatherIconSlot.THUNDERSTORM) bolt(Color(0xFFFFE066), cx, cy + w * 0.24f, w)
-}
-
-private fun DrawScope.drawFrostedGlow(slot: WeatherIconSlot) {
-    val w = size.minDimension
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    val glow = when (slot) {
-        WeatherIconSlot.CLEAR_NIGHT, WeatherIconSlot.PARTLY_CLOUDY_NIGHT -> Color(0xFF6EC1FF)
-        WeatherIconSlot.RAIN, WeatherIconSlot.HEAVY_RAIN, WeatherIconSlot.DRIZZLE -> Color(0xFF7CC4FF)
-        WeatherIconSlot.THUNDERSTORM -> Color(0xFFFFE066).copy(alpha = 0.5f)
-        else -> Color(0xFFFFD166).copy(alpha = 0.6f)
-    }
-    // The halo sits outside the silhouette and fades, so the cloud's outline is what you see first.
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = glow.alpha * 0.55f), Color.Transparent),
-            center = Offset(cx + w * 0.06f, cy - w * 0.02f),
-            radius = w * 0.62f,
-        ),
-        radius = w * 0.62f,
-        center = Offset(cx + w * 0.06f, cy - w * 0.02f),
-    )
-    // One silhouette: the middle lobe is the highest, the outer ones clearly lower, and the base is
-    // narrower than the widest lobe so it is a cloud and not a dome.
-    val path = androidx.compose.ui.graphics.Path().apply {
-        moveTo(cx - w * 0.28f, cy + w * 0.28f)
-        lineTo(cx - w * 0.30f, cy + w * 0.06f)
-        cubicTo(cx - w * 0.34f, cy - w * 0.08f, cx - w * 0.22f, cy - w * 0.16f, cx - w * 0.12f, cy - w * 0.12f)
-        cubicTo(cx - w * 0.10f, cy - w * 0.34f, cx + w * 0.10f, cy - w * 0.36f, cx + w * 0.14f, cy - w * 0.12f)
-        cubicTo(cx + w * 0.26f, cy - w * 0.10f, cx + w * 0.34f, cy + w * 0.02f, cx + w * 0.30f, cy + w * 0.12f)
-        lineTo(cx + w * 0.26f, cy + w * 0.28f)
-        close()
-    }
-    drawPath(
-        path = path,
-        brush = Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.62f)),
-            startY = cy - w * 0.3f,
-            endY = cy + w * 0.28f,
-        ),
-    )
-    // The light bleeding through the body, kept low so it does not become a wash.
-    drawPath(
-        path = path,
-        brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = 0.35f), Color.Transparent),
-            center = Offset(cx + w * 0.08f, cy - w * 0.04f),
-            radius = w * 0.34f,
-        ),
-    )
-    // A lighter rim all the way round: the outline is what reads as a cloud.
-    drawPath(path = path, color = Color.White.copy(alpha = 0.85f), style = Stroke(width = w * 0.022f))
-    if (slot == WeatherIconSlot.THUNDERSTORM) bolt(Color(0xFFFFE066), cx, cy + w * 0.24f, w)
-    if (slot == WeatherIconSlot.RAIN || slot == WeatherIconSlot.HEAVY_RAIN || slot == WeatherIconSlot.DRIZZLE) {
-        drops(Color(0xFF7CC4FF), cx, cy + w * 0.32f, w * 0.5f, 3)
-    }
 }
 
 private fun cos(a: Float) = kotlin.math.cos(a)

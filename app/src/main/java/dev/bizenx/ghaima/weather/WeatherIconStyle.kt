@@ -249,7 +249,6 @@ enum class WeatherIconStyle(
         ),
     ),
     GLASS_VECTOR("glass_vector", R.string.weather_icon_style_glass_vector, false, emptyMap(), procedural = true),
-    FROSTED_GLOW("frosted_glow", R.string.weather_icon_style_frosted_glow, false, emptyMap(), procedural = true),
     CLAY_3D("clay_3d", R.string.weather_icon_style_clay_3d, false, emptyMap(), procedural = true),
     HALFTONE_DOTS("halftone_dots", R.string.weather_icon_style_halftone_dots, false, emptyMap(), procedural = true),
     ;
@@ -263,7 +262,12 @@ enum class WeatherIconStyle(
     companion object {
         val Default = ROUNDED
 
-        fun fromId(id: String?): WeatherIconStyle = entries.firstOrNull { it.id == id } ?: Default
+        fun fromId(id: String?): WeatherIconStyle {
+            // frosted_glow was retired: its silhouette never read as a cloud. Anyone who had it
+            // selected lands on the other glass pack rather than on the plain one.
+            if (id == "frosted_glow") return GLASS_VECTOR
+            return entries.firstOrNull { it.id == id } ?: Default
+        }
     }
 }
 
@@ -287,7 +291,6 @@ fun WeatherIconStyle.detailIcon(slot: WeatherDetailSlot): Int = when (this) {
         // The procedural packs draw weather icons from the slot, but the small detail glyphs are
         // still drawables, so they reuse the rounded set rather than inventing a second one.
         WeatherIconStyle.GLASS_VECTOR,
-        WeatherIconStyle.FROSTED_GLOW,
         WeatherIconStyle.CLAY_3D,
         WeatherIconStyle.HALFTONE_DOTS,
         WeatherIconStyle.ROUNDED -> when (slot) {
