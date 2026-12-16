@@ -66,6 +66,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.Color
@@ -136,6 +139,7 @@ fun WeatherSettingsUI(
     var showPreciseInfo by remember { mutableStateOf(false) }
     var showSections by remember { mutableStateOf(false) }
     var showGlass by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
     var showGallery by remember { mutableStateOf(false) }
     var effects by remember { mutableStateOf(settings.isWeatherEffectsEnabled()) }
     var locationScene by remember { mutableStateOf(settings.isLocationSceneEnabled()) }
@@ -248,220 +252,19 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
-                ConfigPickerItem(
-                    title = stringResource(R.string.weather_provider_title),
-                    selectedValue = provider.displayName,
-                    iconRes = R.drawable.rounded_cloud_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    WeatherProviders.all.forEach { option ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(option.displayName) },
-                            onClick = {
-                                if (option.id != providerId) {
-                                    settings.setWeatherProvider(option.id)
-                                    WeatherScheduler.schedule(context, settings.getWeatherRefreshMinutes())
-                                    providerId = option.id
-                                    savedKey = settings.getWeatherApiKey(option.id).orEmpty()
-                                    keyInput = savedKey
-                                    scope.launch {
-                                        WeatherRepository.clear(context)
-                                        WeatherRepository.refresh(context, force = true)
-                                    }
-                                }
-                            },
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_tune_24,
+                    title = stringResource(R.string.settings_advanced_title),
+                    showToggle = false,
+                    onClick = { showAdvanced = true },
+                    trailingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_arrow_back_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                }
-                if (provider.id == "openmeteo") {
-                    var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
-                    val modelLabel: @Composable (OpenMeteoModels.Model) -> String = { model ->
-                        model.labelRes?.let { stringResource(it) } ?: model.label
-                    }
-                    ConfigPickerItem(
-                        title = stringResource(R.string.weather_model_title),
-                        selectedValue = modelLabel(OpenMeteoModels.all.firstOrNull { it.id == modelId } ?: OpenMeteoModels.all.first()),
-                        iconRes = R.drawable.rounded_model_training_24,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        OpenMeteoModels.all.forEach { option ->
-                            SegmentedDropdownMenuItem(
-                                text = { Text(modelLabel(option)) },
-                                onClick = {
-                                    if (option.id != modelId) {
-                                        settings.setWeatherOpenMeteoModel(option.id)
-                                        modelId = option.id
-                                        scope.launch {
-                                            WeatherRepository.clear(context)
-                                            WeatherRepository.refresh(context, force = true)
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-                if (provider.requiresApiKey) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceBright,
-                        shape = MaterialTheme.shapes.extraSmall,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = keyInput,
-                                onValueChange = { keyInput = it.trim() },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                label = { Text(stringResource(R.string.weather_api_key_title)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.rounded_key_24), contentDescription = null) },
-                                trailingIcon = {
-                                    Row {
-                                        IconButton(onClick = {
-                                            HapticUtil.performVirtualKeyHaptic(view)
-                                            clipboardText(context)?.let { keyInput = it.trim() }
-                                        }) {
-                                            Icon(painterResource(R.drawable.rounded_content_paste_24), contentDescription = stringResource(R.string.shorten_paste_button))
-                                        }
-                                        IconButton(onClick = {
-                                            HapticUtil.performVirtualKeyHaptic(view)
-                                            keyVisible = !keyVisible
-                                        }) {
-                                            Icon(
-                                                painterResource(if (keyVisible) R.drawable.rounded_visibility_off_24 else R.drawable.rounded_visibility_24),
-                                                contentDescription = null,
-                                            )
-                                        }
-                                    }
-                                },
-                                visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Password,
-                                    autoCorrectEnabled = false,
-                                    imeAction = ImeAction.Done,
-                                ),
-                                shape = RoundedCornerShape(16.dp),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                provider.signupUrl?.let { url ->
-                                    TextButton(onClick = {
-                                        HapticUtil.performVirtualKeyHaptic(view)
-                                        openUrl(context, url)
-                                    }) {
-                                        Text(stringResource(R.string.weather_get_api_key))
-                                    }
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Button(
-                                    onClick = {
-                                        HapticUtil.performVirtualKeyHaptic(view)
-                                        settings.setWeatherApiKey(providerId, keyInput)
-                                        savedKey = keyInput
-                                        refreshNow()
-                                    },
-                                    enabled = keyInput != savedKey,
-                                ) {
-                                    Text(stringResource(R.string.action_save))
-                                }
-                            }
-                        }
-                    }
-                }
-                var aqiProviderId by remember { mutableStateOf(AqiProviders.resolve(settings.getAqiProvider())) }
-                val offLabel = stringResource(R.string.widget_forecast_off)
-                ConfigPickerItem(
-                    title = stringResource(R.string.aqi_provider_title),
-                    selectedValue = AqiProviders.all.first { it.first == aqiProviderId }.second ?: offLabel,
-                    iconRes = R.drawable.rounded_air_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    AqiProviders.all.forEach { (id, name) ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
-                            onClick = {
-                                aqiProviderId = id
-                                settings.setAqiProvider(id)
-                            },
-                        )
-                    }
-                }
-                var radarProviderId by remember { mutableStateOf(RadarProviders.resolve(settings.getRadarProvider())) }
-                ConfigPickerItem(
-                    title = stringResource(R.string.radar_provider_title),
-                    selectedValue = RadarProviders.all.first { it.first == radarProviderId }.second ?: offLabel,
-                    iconRes = R.drawable.rounded_radar_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    RadarProviders.all.forEach { (id, name) ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
-                            onClick = {
-                                radarProviderId = id
-                                settings.setRadarProvider(id)
-                                RadarRepository.clearStatus()
-                                if (id != RadarProviders.OFF_ID) {
-                                    scope.launch {
-                                        try {
-                                            RadarRepository.current(context)
-                                        } catch (_: RadarException) {
-                                        }
-                                    }
-                                }
-                            },
-                        )
-                    }
-                }
-                val radarStatus by RadarRepository.status.collectAsState()
-                LaunchedEffect(Unit) {
-                    if (radarProviderId != RadarProviders.OFF_ID && radarStatus == null) {
-                        try {
-                            RadarRepository.current(context)
-                        } catch (_: RadarException) {
-                        }
-                    }
-                }
-                AnimatedVisibility(visible = radarProviderId != RadarProviders.OFF_ID && radarStatus is RadarStatus.Failed) {
-                    val shownStatus = remember { mutableStateOf(radarStatus) }
-                    if (radarStatus is RadarStatus.Failed) shownStatus.value = radarStatus
-                    val failed = shownStatus.value as? RadarStatus.Failed
-                    val container = if (failed != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-                    val content = if (failed != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
-                    Surface(color = container, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                painterResource(if (failed != null) R.drawable.rounded_warning_24 else R.drawable.rounded_check_24),
-                                contentDescription = null,
-                                tint = content,
-                            )
-                            Text(
-                                text = failed?.let { radarErrorText(context, it.error) }.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = content,
-                            )
-                        }
-                    }
-                }
-                ConfigPickerItem(
-                    title = stringResource(R.string.weather_refresh_interval_title),
-                    selectedValue = intervalLabel(context, refreshMinutes),
-                    iconRes = R.drawable.rounded_schedule_24,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    REFRESH_OPTIONS.forEach { minutes ->
-                        SegmentedDropdownMenuItem(
-                            text = { Text(intervalLabel(context, minutes)) },
-                            onClick = {
-                                refreshMinutes = minutes
-                                settings.setWeatherRefreshMinutes(minutes)
-                                WeatherScheduler.schedule(context, minutes)
-                            },
-                        )
-                    }
-                }
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_straighten_24,
                     title = stringResource(R.string.weather_section_units),
@@ -819,6 +622,256 @@ fun WeatherSettingsUI(
                     },
                 )
             }
+    }
+
+    if (showAdvanced) {
+        // The provider, its model and its keys are not a normal user's business: the app picks a
+        // free source that needs no key, and this is where that choice can be changed.
+        Dialog(
+            onDismissRequest = { showAdvanced = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconButton(onClick = { showAdvanced = false }) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_arrow_back_24),
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.settings_advanced_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                        ConfigPickerItem(
+                            title = stringResource(R.string.weather_provider_title),
+                            selectedValue = provider.displayName,
+                            iconRes = R.drawable.rounded_cloud_24,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            WeatherProviders.all.forEach { option ->
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(option.displayName) },
+                                    onClick = {
+                                        if (option.id != providerId) {
+                                            settings.setWeatherProvider(option.id)
+                                            WeatherScheduler.schedule(context, settings.getWeatherRefreshMinutes())
+                                            providerId = option.id
+                                            savedKey = settings.getWeatherApiKey(option.id).orEmpty()
+                                            keyInput = savedKey
+                                            scope.launch {
+                                                WeatherRepository.clear(context)
+                                                WeatherRepository.refresh(context, force = true)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        if (provider.id == "openmeteo") {
+                            var modelId by remember { mutableStateOf(settings.getWeatherOpenMeteoModel()) }
+                            val modelLabel: @Composable (OpenMeteoModels.Model) -> String = { model ->
+                                model.labelRes?.let { stringResource(it) } ?: model.label
+                            }
+                            ConfigPickerItem(
+                                title = stringResource(R.string.weather_model_title),
+                                selectedValue = modelLabel(OpenMeteoModels.all.firstOrNull { it.id == modelId } ?: OpenMeteoModels.all.first()),
+                                iconRes = R.drawable.rounded_model_training_24,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OpenMeteoModels.all.forEach { option ->
+                                    SegmentedDropdownMenuItem(
+                                        text = { Text(modelLabel(option)) },
+                                        onClick = {
+                                            if (option.id != modelId) {
+                                                settings.setWeatherOpenMeteoModel(option.id)
+                                                modelId = option.id
+                                                scope.launch {
+                                                    WeatherRepository.clear(context)
+                                                    WeatherRepository.refresh(context, force = true)
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        if (provider.requiresApiKey) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceBright,
+                                shape = MaterialTheme.shapes.extraSmall,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = keyInput,
+                                        onValueChange = { keyInput = it.trim() },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        label = { Text(stringResource(R.string.weather_api_key_title)) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.rounded_key_24), contentDescription = null) },
+                                        trailingIcon = {
+                                            Row {
+                                                IconButton(onClick = {
+                                                    HapticUtil.performVirtualKeyHaptic(view)
+                                                    clipboardText(context)?.let { keyInput = it.trim() }
+                                                }) {
+                                                    Icon(painterResource(R.drawable.rounded_content_paste_24), contentDescription = stringResource(R.string.shorten_paste_button))
+                                                }
+                                                IconButton(onClick = {
+                                                    HapticUtil.performVirtualKeyHaptic(view)
+                                                    keyVisible = !keyVisible
+                                                }) {
+                                                    Icon(
+                                                        painterResource(if (keyVisible) R.drawable.rounded_visibility_off_24 else R.drawable.rounded_visibility_24),
+                                                        contentDescription = null,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Password,
+                                            autoCorrectEnabled = false,
+                                            imeAction = ImeAction.Done,
+                                        ),
+                                        shape = RoundedCornerShape(16.dp),
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        provider.signupUrl?.let { url ->
+                                            TextButton(onClick = {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                openUrl(context, url)
+                                            }) {
+                                                Text(stringResource(R.string.weather_get_api_key))
+                                            }
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        Button(
+                                            onClick = {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                settings.setWeatherApiKey(providerId, keyInput)
+                                                savedKey = keyInput
+                                                refreshNow()
+                                            },
+                                            enabled = keyInput != savedKey,
+                                        ) {
+                                            Text(stringResource(R.string.action_save))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        var aqiProviderId by remember { mutableStateOf(AqiProviders.resolve(settings.getAqiProvider())) }
+                        val offLabel = stringResource(R.string.widget_forecast_off)
+                        ConfigPickerItem(
+                            title = stringResource(R.string.aqi_provider_title),
+                            selectedValue = AqiProviders.all.first { it.first == aqiProviderId }.second ?: offLabel,
+                            iconRes = R.drawable.rounded_air_24,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            AqiProviders.all.forEach { (id, name) ->
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(name ?: offLabel) },
+                                    onClick = {
+                                        aqiProviderId = id
+                                        settings.setAqiProvider(id)
+                                    },
+                                )
+                            }
+                        }
+                        var radarProviderId by remember { mutableStateOf(RadarProviders.resolve(settings.getRadarProvider())) }
+                        ConfigPickerItem(
+                            title = stringResource(R.string.radar_provider_title),
+                            selectedValue = RadarProviders.all.first { it.first == radarProviderId }.second ?: offLabel,
+                            iconRes = R.drawable.rounded_radar_24,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            RadarProviders.all.forEach { (id, name) ->
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(name ?: offLabel) },
+                                    onClick = {
+                                        radarProviderId = id
+                                        settings.setRadarProvider(id)
+                                        RadarRepository.clearStatus()
+                                        if (id != RadarProviders.OFF_ID) {
+                                            scope.launch {
+                                                try {
+                                                    RadarRepository.current(context)
+                                                } catch (_: RadarException) {
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        val radarStatus by RadarRepository.status.collectAsState()
+                        LaunchedEffect(Unit) {
+                            if (radarProviderId != RadarProviders.OFF_ID && radarStatus == null) {
+                                try {
+                                    RadarRepository.current(context)
+                                } catch (_: RadarException) {
+                                }
+                            }
+                        }
+                        AnimatedVisibility(visible = radarProviderId != RadarProviders.OFF_ID && radarStatus is RadarStatus.Failed) {
+                            val shownStatus = remember { mutableStateOf(radarStatus) }
+                            if (radarStatus is RadarStatus.Failed) shownStatus.value = radarStatus
+                            val failed = shownStatus.value as? RadarStatus.Failed
+                            val container = if (failed != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
+                            val content = if (failed != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                            Surface(color = container, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(
+                                        painterResource(if (failed != null) R.drawable.rounded_warning_24 else R.drawable.rounded_check_24),
+                                        contentDescription = null,
+                                        tint = content,
+                                    )
+                                    Text(
+                                        text = failed?.let { radarErrorText(context, it.error) }.orEmpty(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = content,
+                                    )
+                                }
+                            }
+                        }
+                        ConfigPickerItem(
+                            title = stringResource(R.string.weather_refresh_interval_title),
+                            selectedValue = intervalLabel(context, refreshMinutes),
+                            iconRes = R.drawable.rounded_schedule_24,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            REFRESH_OPTIONS.forEach { minutes ->
+                                SegmentedDropdownMenuItem(
+                                    text = { Text(intervalLabel(context, minutes)) },
+                                    onClick = {
+                                        refreshMinutes = minutes
+                                        settings.setWeatherRefreshMinutes(minutes)
+                                        WeatherScheduler.schedule(context, minutes)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (showCompatibilityInfo) {
