@@ -63,6 +63,11 @@ timeout 30 adb shell settings put global atmo_no_glass 1 || true
 sleep 2
 shot shots/glass-backdrop-off.png
 timeout 30 adb shell settings put global atmo_no_glass 0 || true
+# Isolate the sky body too: if the frame changes when it is off, that drawing is the other suspect.
+timeout 30 adb shell settings put global atmo_no_sky_body 1 || true
+sleep 2
+shot shots/sky-body-off.png
+timeout 30 adb shell settings put global atmo_no_sky_body 0 || true
 ls -l shots
 
 # The collapse is motion, so it is recorded: rest, part collapsed, fully collapsed, back to rest.

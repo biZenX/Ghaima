@@ -447,14 +447,21 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
                 // The same sky, blurred, kept only under the cards: what a card shows through its
                 // tint is the sky as it actually is at that spot, diffused by the glass.
-                TimedSection("glass") {
-                    GlassBackdrop(
-                        snapshot = snapshot,
-                        now = presentation.clock,
-                        palette = palette,
-                        collapse = { collapse.floatValue },
-                        surfaces = rainSurfaces,
-                    )
+                // Off. This layer is ours, upstream has nothing like it, and it was drawing a
+                // softened copy of the sky over the whole page: the A/B in the capture run shows the
+                // page darker at every edge with it on and clean with it off. The cards keep their
+                // own translucent fill, which is what Overcast does. The code stays for the gallery,
+                // where it is a specimen and not a page.
+                if (false) {
+                    TimedSection("glass") {
+                        GlassBackdrop(
+                            snapshot = snapshot,
+                            now = presentation.clock,
+                            palette = palette,
+                            collapse = { collapse.floatValue },
+                            surfaces = rainSurfaces,
+                        )
+                    }
                 }
                 // The isolation band is the header's measured height plus a feather at every scroll
                 // position. It used to blend towards the header height with the collapse fraction, so
