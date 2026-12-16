@@ -53,6 +53,16 @@ sleep 2
 timeout 30 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 shot shots/glass-gallery-icons.png
+
+# A/B of the card backdrop: the same frame with the backdrop layer on and off. If they differ
+# outside the cards, that layer is drawing over the page.
+timeout 30 adb shell settings put global atmo_no_glass 0 || true
+sleep 2
+shot shots/glass-backdrop-on.png
+timeout 30 adb shell settings put global atmo_no_glass 1 || true
+sleep 2
+shot shots/glass-backdrop-off.png
+timeout 30 adb shell settings put global atmo_no_glass 0 || true
 ls -l shots
 
 # The collapse is motion, so it is recorded: rest, part collapsed, fully collapsed, back to rest.

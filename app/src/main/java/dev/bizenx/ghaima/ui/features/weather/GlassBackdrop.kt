@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -129,16 +131,21 @@ internal fun GlassBackdrop(
         // Keep only what falls under a card, using the rounded rects the cards registered.
         Canvas(Modifier.fillMaxSize()) {
             var masked = 0
+            // One path, one DstIn. Drawn rect by rect, the second mask intersected the first and
+            // the layer kept only the overlap; with no rects resolved at all the whole layer stayed
+            // on screen, which is the wash over the entire page.
+            val mask = Path()
             surfaces.forEach { (key, source) ->
                 val surface: RainSurface = source.resolve(key) ?: return@forEach
-                drawRoundRect(
-                    color = Color.Black,
-                    topLeft = Offset(surface.rect.left, surface.rect.top),
-                    size = Size(surface.rect.width, surface.rect.height),
-                    cornerRadius = CornerRadius(surface.cornerRadius, surface.cornerRadius),
-                    blendMode = BlendMode.DstIn,
+                mask.addRoundRect(
+                    RoundRect(surface.rect, CornerRadius(surface.cornerRadius, surface.cornerRadius)),
                 )
                 masked++
+            }
+            if (masked == 0) {
+                drawRect(Color.Black, blendMode = BlendMode.Clear)
+            } else {
+                drawPath(mask, Color.Black, blendMode = BlendMode.DstIn)
             }
             GlassBackdropStats.maskedRects = masked
             GlassBackdropStats.registeredSurfaces = surfaces.size
