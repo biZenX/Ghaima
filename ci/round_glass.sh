@@ -70,6 +70,15 @@ timeout 30 adb shell settings put global atmo_no_glass 0 || true
 # Isolate the sky body too: if the frame changes when it is off, that drawing is the other suspect.
 ab_shot atmo_no_sky_body 1 shots/sky-body-off.png
 timeout 30 adb shell settings put global atmo_no_sky_body 0 || true
+
+# The settings screen, because the owner asked for it to be clean and a frame is how that is judged.
+timeout 30 adb shell am force-stop $PKG || true
+timeout 60 adb shell am start -n $PKG/.ui.activities.SettingsActivity --ez skip_onboarding true > /dev/null 2>&1 || true
+sleep 12
+shot shots/settings.png
+timeout 30 adb shell input swipe 360 900 360 300 400 || true
+sleep 2
+shot shots/settings-scrolled.png
 ls -l shots
 
 # The collapse is motion, so it is recorded: rest, part collapsed, fully collapsed, back to rest.
