@@ -79,6 +79,12 @@ shot shots/settings.png
 timeout 30 adb shell input swipe 360 900 360 300 400 || true
 sleep 2
 shot shots/settings-scrolled.png
+# The notification switches live below the fold; a run that only shoots the top can never show them.
+for n in 1 2 3; do
+  timeout 30 adb shell input swipe 360 1000 360 400 400 || true
+  sleep 2
+done
+shot shots/settings-notifications.png
 ls -l shots
 
 # The collapse is motion, so it is recorded: rest, part collapsed, fully collapsed, back to rest.
