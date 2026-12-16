@@ -21,6 +21,12 @@ shot() {
   fi
   if [ ! -s "$out" ]; then echo "EMPTY FRAME: $out"; return 1; fi
 }
+# The owner's own surface: 1080x2400 at 420 dpi is the phone he holds, and the wrap question cannot be
+# answered on a 360dp-wide emulator. Setting it at runtime is reliable; a -skin of that size left every
+# frame 0 bytes because the emulator never came up at that surface.
+timeout 30 adb shell wm size 1080x2400 || true
+timeout 30 adb shell wm density 420 || true
+sleep 5
 timeout 120 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 timeout 30 adb shell settings put global animator_duration_scale 1 || true
 timeout 30 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
@@ -104,3 +110,11 @@ sleep 4
 wait $REC || true
 timeout 90 adb pull /sdcard/collapse.mp4 shots/collapse.mp4 || true
 ls -l shots/collapse.mp4 || true
+
+# A run that produced empty frames is a failed run, however green it looks.
+empty=$(find shots -name '*.png' -size 0 | tr '\n' ' ')
+if [ -n "$empty" ]; then
+  echo "EMPTY FRAMES: $empty"
+  exit 1
+fi
+echo "frames ok: $(find shots -name '*.png' | wc -l) png, $(du -sh shots | cut -f1) total"
