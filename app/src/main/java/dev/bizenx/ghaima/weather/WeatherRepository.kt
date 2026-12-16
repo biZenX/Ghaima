@@ -67,6 +67,9 @@ object WeatherRepository {
     fun config(context: Context): WeatherConfig = SettingsWeatherConfig(SettingsRepository(context.applicationContext))
 
     suspend fun ensureLoaded(context: Context) {
+        // A capture seeds its own snapshot; loading the cache over it is what put the error screen
+        // in the recording instead of the page.
+        if (captureSeeded) return
         if (loaded) return
         mutex.withLock {
             if (loaded) return
