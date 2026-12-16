@@ -69,7 +69,11 @@ class SettingsActivity : ComponentActivity() {
                 var developerMode by remember { mutableStateOf(settings.isDeveloperModeEnabled()) }
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 val topBarHeight = remember { mutableFloatStateOf(0f) }
-                val topFadePx = topBarHeight.floatValue + with(density) { 24.dp.toPx() }
+                // The band ends exactly at the bar's measured bottom, not past it: with a feather the
+                // gradient only reached full opacity below the title, so a row scrolling under it stayed
+                // legible and read as two texts printed on top of each other. Ending at the bar means
+                // nothing is drawn inside the bar at all, blurred or not.
+                val topFadePx = topBarHeight.floatValue
                 val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 32.dp.toPx() }
 
                 Box(
