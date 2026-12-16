@@ -21,12 +21,9 @@ shot() {
   fi
   if [ ! -s "$out" ]; then echo "EMPTY FRAME: $out"; return 1; fi
 }
-# The owner's own surface: 1080x2400 at 420 dpi is the phone he holds, and the wrap question cannot be
-# answered on a 360dp-wide emulator. Setting it at runtime is reliable; a -skin of that size left every
-# frame 0 bytes because the emulator never came up at that surface.
-timeout 30 adb shell wm size 1080x2400 || true
-timeout 30 adb shell wm density 420 || true
-sleep 5
+# 720x1280 at 2x is 360dp across, narrower than the owner's phone (1080x2400 at 420dpi is 411dp). That
+# makes it the harder test for the sentence: a line that fits here fits on his screen. Resizing the
+# display at runtime to his surface killed the emulator outright, every frame came back empty.
 timeout 120 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 timeout 30 adb shell settings put global animator_duration_scale 1 || true
 timeout 30 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
