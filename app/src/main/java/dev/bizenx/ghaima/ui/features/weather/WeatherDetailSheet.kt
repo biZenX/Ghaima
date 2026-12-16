@@ -1228,21 +1228,21 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     }
                 },
             )
+            // The human line sits outside the fold: the whole point of it is that it is readable at
+            // rest, which is exactly where the high/low line is already folded away.
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = weatherSummary(snapshot),
+                color = palette.onBase,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(HERO_SUMMARY_TAG),
+            )
             // The high/low and feels-like line folds away rather than disappearing from the code. The
             // owner's Overcast rests with this already folded, so the resting screen is condition then
             // hour strip, and the line keeps the same foldAway behaviour during the scroll.
             Column(Modifier.foldAway(maxOf(1f - (progress / 0.5f).coerceIn(0f, 1f), ambient))) {
-                Spacer(Modifier.height(6.dp))
-                // The human line: one sentence about the day, above the numbers rather than instead
-                // of them, so the header still answers "how hot" in the same glance.
-                Text(
-                    text = weatherSummary(snapshot),
-                    color = palette.onBase,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag(HERO_SUMMARY_TAG),
-                )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     listOf(
