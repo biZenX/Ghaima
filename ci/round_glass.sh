@@ -54,19 +54,21 @@ timeout 30 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 shot shots/glass-gallery-icons.png
 
-# A/B of the card backdrop: the same frame with the backdrop layer on and off. If they differ
-# outside the cards, that layer is drawing over the page.
-timeout 30 adb shell settings put global atmo_no_glass 0 || true
-sleep 2
-shot shots/glass-backdrop-on.png
-timeout 30 adb shell settings put global atmo_no_glass 1 || true
-sleep 2
-shot shots/glass-backdrop-off.png
+# A/B of the card backdrop: each frame is its own launch with the switch already set, because the
+# page was coming back as the error screen when the switch was flipped on a live process.
+ab_shot() {
+  local global="$1" value="$2" out="$3"
+  timeout 30 adb shell settings put global "$global" "$value" || true
+  timeout 30 adb shell am force-stop $PKG || true
+  timeout 60 adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style liquid_glass --es icon_style glass_vector --ez skip_onboarding true --ez demo_snapshot true > /dev/null 2>&1 || true
+  sleep 16
+  shot "$out"
+}
+ab_shot atmo_no_glass 0 shots/glass-backdrop-on.png
+ab_shot atmo_no_glass 1 shots/glass-backdrop-off.png
 timeout 30 adb shell settings put global atmo_no_glass 0 || true
 # Isolate the sky body too: if the frame changes when it is off, that drawing is the other suspect.
-timeout 30 adb shell settings put global atmo_no_sky_body 1 || true
-sleep 2
-shot shots/sky-body-off.png
+ab_shot atmo_no_sky_body 1 shots/sky-body-off.png
 timeout 30 adb shell settings put global atmo_no_sky_body 0 || true
 ls -l shots
 
