@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import dev.bizenx.ghaima.ui.theme.Text
+import dev.bizenx.ghaima.ui.theme.arabicInPlex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -131,7 +132,7 @@ fun TrendSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
 
             hours.forEachIndexed { index, hour ->
                 if (index % 6 != 0) return@forEachIndexed
-                val layout = measurer.measure(formatHour(context, hour.timeMillis, snapshot.timeZone()), labelStyle)
+                val layout = measurer.measure(arabicInPlex(formatHour(context, hour.timeMillis, snapshot.timeZone())), labelStyle)
                 // Sit the label inside its band with room to spare: drawn at the bottom edge,
                 // the card's clip sliced the glyphs, and Arabic ink reaches below its box.
                 drawText(
@@ -195,7 +196,7 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
             )
             drawPath(line { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
             listOf(0, history.lastIndex).forEach { index ->
-                val layout = measurer.measure(dayName(history[index].dayMillis), labelStyle)
+                val layout = measurer.measure(arabicInPlex(dayName(history[index].dayMillis)), labelStyle)
                 drawText(layout, topLeft = Offset((index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height))
             }
         }
