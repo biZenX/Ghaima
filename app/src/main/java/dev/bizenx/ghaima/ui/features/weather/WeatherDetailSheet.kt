@@ -687,12 +687,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            // The card blurs the sky behind it, and this content passes
-                                            // behind the card rather than through it: clipped at the
-                                            // header's bottom edge, in the draw phase only.
-                                            .drawWithContent {
-                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
-                                            }
+                                            // The content runs continuously behind the hero card and is
+                                            // blurred by it. No clip: a hard cut at the card's edge read
+                                            // as a rendering fault, which is what it was.
+                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
@@ -736,9 +734,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            .drawWithContent {
-                                                clipRect(top = topPx) { this@drawWithContent.drawContent() }
-                                            }
+                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
@@ -892,6 +888,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         // and ran off the edge. It flips once, at zero, rather than
                                         // recomposing on every frame of the transition.
                                         .then(if (cardBorderShown) Modifier.glassCardSurface(glassState.cardStyle, glassHaze, glassState) else Modifier)
+                                        // Registered like the cards below it, so the sky, the clouds and
+                                        // the rain are masked out of it instead of painting over its
+                                        // top edge. A cloud glyph was sitting half above the card.
+                                        .rainSurface("hero")
                                         .padding(vertical = 18.dp)
                                         .ambientCenter(
                                             ambient.floatValue,
