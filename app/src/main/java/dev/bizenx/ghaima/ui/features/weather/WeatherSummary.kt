@@ -26,7 +26,9 @@ private enum class Band(@StringRes val label: Int) {
     HOT(R.string.summary_band_hot),
     WARM(R.string.summary_band_warm),
     MILD(R.string.summary_band_mild),
-    COOLISH(R.string.summary_band_coolish),
+    // COOLISH shares the plain word with COLD: "مائل للبرودة" pushed the advice onto a second line,
+    // and a sentence that breaks mid-phrase is worse than one that is a shade less precise.
+    COOLISH(R.string.summary_band_cold),
     COLD(R.string.summary_band_cold),
     FREEZING(R.string.summary_band_freezing),
 }

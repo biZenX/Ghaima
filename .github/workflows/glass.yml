@@ -37,7 +37,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -noaudio -no-boot-anim -memory 2048 -skin 720x1280 -timezone Africa/Cairo
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -noaudio -no-boot-anim -memory 3072 -skin 1080x2400 -timezone Africa/Cairo
           script: bash ci/round_glass.sh
       - name: Upload the round's frames
         if: always()
