@@ -57,11 +57,17 @@ object WeatherRepository {
      */
     @Volatile private var captureSeeded = false
 
-    fun seedForCapture(snapshot: WeatherSnapshot) {
+    fun seedForCapture(context: Context, snapshot: WeatherSnapshot) {
         captureSeeded = true
         cache = WeatherCache(snapshot = snapshot)
         loaded = true
         _state.value = WeatherState(snapshot = snapshot)
+        // Written to the cache file as well: a capture run launches the page several times, and a
+        // process that starts fresh would otherwise find no weather and photograph the error screen
+        // instead of the page the run is about.
+        runCatching {
+            File(context.applicationContext.cacheDir, CACHE_FILE).writeText(gson.toJson(cache))
+        }
     }
 
     fun config(context: Context): WeatherConfig = SettingsWeatherConfig(SettingsRepository(context.applicationContext))

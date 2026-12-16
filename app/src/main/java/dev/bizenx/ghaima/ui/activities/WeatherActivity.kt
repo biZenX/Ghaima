@@ -57,6 +57,7 @@ class WeatherActivity : ComponentActivity() {
                 val hour = 60 * 60_000L
                 val tz = java.util.TimeZone.getDefault().id
                 dev.bizenx.ghaima.weather.WeatherRepository.seedForCapture(
+                    this,
                     dev.bizenx.ghaima.weather.model.WeatherSnapshot(
                         locationName = "القاهرة",
                         region = "مصر",
