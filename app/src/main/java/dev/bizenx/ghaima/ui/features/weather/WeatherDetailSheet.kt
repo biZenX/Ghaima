@@ -1,7 +1,6 @@
 package dev.bizenx.ghaima.ui.features.weather
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import android.content.Intent
 import android.net.Uri
 import java.util.Calendar
@@ -28,7 +27,6 @@ import dev.bizenx.ghaima.ui.modifiers.headerIsolation
 import dev.bizenx.ghaima.ui.modifiers.progressiveBlur
 import dev.bizenx.ghaima.ui.modifiers.BlurDirection
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.util.lerp
@@ -138,6 +136,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -172,11 +171,6 @@ import dev.bizenx.ghaima.weather.effects.WeatherEffects
 import dev.bizenx.ghaima.weather.effects.WeatherSimulation
 import dev.bizenx.ghaima.weather.model.DailyForecast
 import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
-import dev.bizenx.ghaima.ui.glass.LocalGlassState
-import dev.bizenx.ghaima.ui.glass.glassCardSurface
-import dev.bizenx.ghaima.ui.glass.rememberGlassState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import dev.bizenx.ghaima.ui.components.WeatherDetailIcon
 import dev.bizenx.ghaima.ui.components.WeatherIcon
 import dev.bizenx.ghaima.weather.TemperatureUnit
@@ -392,10 +386,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     }
 
     val rainSurfaces = remember { androidx.compose.runtime.mutableStateMapOf<String, RainSurfaceSource>() }
-    // The card look the user picked, and the backdrop state its glass samples. The style rides on
-    // the real card as a surface, so upstream's collapsing hero and its motion are untouched.
-    val glassState = rememberGlassState(context)
-    val glassHaze = rememberHazeState()
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
     MaterialTheme(
@@ -413,7 +403,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     ) {
         val mapHost = remember { MapFullscreenHost() }
         var showShare by remember { mutableStateOf(false) }
-        CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost, LocalGlassState provides glassState) {
+        CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost) {
         if (showLocations) {
             LocationPickerSheet(
                 scope = scope,
@@ -427,7 +417,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val ambient = remember { mutableFloatStateOf(0f) }
         // Reads the ambient fraction but only reports the change that matters, so the header does not
         // recompose on every frame while the view is expanding.
-        val cardBorderShown by remember { derivedStateOf { ambient.floatValue == 0f } }
         val immersive = ambient.floatValue > 0.5f
         val rootHeightPx = remember { mutableIntStateOf(0) }
         val rootWidthPx = remember { mutableIntStateOf(0) }
@@ -455,12 +444,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
-                // The card's glass samples the sky, which is what it actually sits on. Marking the
-                // scrolling content as the source instead broke the header's collapse: with a source
-                // inside the scrollable the header stopped resizing as the page moved.
-                Box(Modifier.matchParentSize().hazeSource(glassHaze)) {
-                    TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
-                }
+                TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
                 // The same sky, blurred, kept only under the cards: what a card shows through its
                 // tint is the sky as it actually is at that spot, diffused by the glass.
                 TimedSection("glass") {
@@ -687,10 +671,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            // The content runs continuously behind the hero card and is
-                                            // blurred by it. No clip: a hard cut at the card's edge read
-                                            // as a rendering fault, which is what it was.
-                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
@@ -734,7 +714,6 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     Column(
                                         Modifier
                                             .fillMaxSize()
-                                            .hazeSource(glassHaze)
                                             .verticalScroll(scrollState)
                                             .navigationBarsPadding()
                                             .padding(bottom = if (advice != null) 96.dp else 40.dp),
@@ -887,12 +866,10 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         // by the centring, so a border there drew a line across the sky
                                         // and ran off the edge. It flips once, at zero, rather than
                                         // recomposing on every frame of the transition.
-                                        .then(if (cardBorderShown) Modifier.glassCardSurface(glassState.cardStyle, glassHaze, glassState) else Modifier)
-                                        // Registered like the cards below it, so the sky, the clouds and
-                                        // the rain are masked out of it instead of painting over its
-                                        // top edge. A cloud glyph was sitting half above the card.
-                                        .rainSurface("hero")
-                                        .padding(vertical = 18.dp)
+                                        // No surface on the hero: upstream's header has none, and the
+                                        // isolation comes from the progressive blur and the alpha
+                                        // gradient on the scrolling content, which is the mechanism the
+                                        // owner pointed at in Overcast. A card here was ours alone.
                                         .ambientCenter(
                                             ambient.floatValue,
                                             (rootHeightPx.intValue - ambientInset * 2).coerceAtLeast(0),
