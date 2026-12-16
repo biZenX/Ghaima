@@ -444,4 +444,22 @@
     <string name="weather_icon_style_clay_3d">Clay 3D</string>
     <string name="weather_icon_style_halftone_dots">Halftone dots</string>
     <string name="settings_advanced_title">Advanced settings</string>
+    <!-- The one plain sentence under the hero reading. -->
+    <string name="summary_band_fire">scorching</string>
+    <string name="summary_band_hot">hot</string>
+    <string name="summary_band_warm">warm</string>
+    <string name="summary_band_mild">mild</string>
+    <string name="summary_band_coolish">on the cool side</string>
+    <string name="summary_band_cold">cold</string>
+    <string name="summary_band_freezing">freezing</string>
+    <string name="summary_day_night">%1$s by day and %2$s at night</string>
+    <string name="summary_single">%1$s right now</string>
+    <string name="summary_rain_light">light rain</string>
+    <string name="summary_rain_heavy">rain</string>
+    <string name="summary_rain_line">%1$s around %2$s</string>
+    <string name="summary_join">%1$s — %2$s</string>
+    <string name="summary_advice_umbrella">take an umbrella</string>
+    <string name="summary_advice_heat">drink plenty of water and stay out of the sun</string>
+    <string name="summary_advice_jacket">take a light jacket</string>
+    <string name="summary_advice_wind">it is windy out</string>
 </resources>

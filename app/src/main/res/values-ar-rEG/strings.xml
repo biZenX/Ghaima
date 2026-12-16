@@ -453,6 +453,24 @@
     <string name="weather_icon_style_clay_3d">طين ثلاثي</string>
     <string name="weather_icon_style_halftone_dots">نقط</string>
     <string name="settings_advanced_title">إعدادات متقدمة</string>
+    <!-- The one plain sentence under the hero reading. Dialect on purpose: this line talks to him. -->
+    <string name="summary_band_fire">حر</string>
+    <string name="summary_band_hot">حار</string>
+    <string name="summary_band_warm">دافئ</string>
+    <string name="summary_band_mild">لطيف</string>
+    <string name="summary_band_coolish">مائل للبرودة</string>
+    <string name="summary_band_cold">بارد</string>
+    <string name="summary_band_freezing">بارد جداً</string>
+    <string name="summary_day_night">جو %1$s نهاراً و%2$s ليلاً</string>
+    <string name="summary_single">جو %1$s</string>
+    <string name="summary_rain_light">أمطار خفيفة</string>
+    <string name="summary_rain_heavy">أمطار</string>
+    <string name="summary_rain_line">احتمال %1$s الساعة %2$s</string>
+    <string name="summary_join">%1$s — %2$s</string>
+    <string name="summary_advice_umbrella">خد معاك شمسية</string>
+    <string name="summary_advice_heat">اشرب مية كتير وابعد عن الشمس</string>
+    <string name="summary_advice_jacket">خد معاك جاكيت خفيف</string>
+    <string name="summary_advice_wind">الهوا شديد النهاردة</string>
 </resources>
 
 

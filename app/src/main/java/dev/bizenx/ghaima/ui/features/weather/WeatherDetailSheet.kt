@@ -1233,6 +1233,17 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
             // hour strip, and the line keeps the same foldAway behaviour during the scroll.
             Column(Modifier.foldAway(maxOf(1f - (progress / 0.5f).coerceIn(0f, 1f), ambient))) {
                 Spacer(Modifier.height(6.dp))
+                // The human line: one sentence about the day, above the numbers rather than instead
+                // of them, so the header still answers "how hot" in the same glance.
+                Text(
+                    text = weatherSummary(snapshot),
+                    color = palette.onBase,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(HERO_SUMMARY_TAG),
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     listOf(
                         stringResource(R.string.weather_high_low, WeatherFormat.temperature(snapshot.todayHighC(), unit, decimals), WeatherFormat.temperature(snapshot.todayLowC(), unit, decimals)),
@@ -1250,6 +1261,9 @@ private const val DIGITS_MAX_WIDTH_FRACTION = 0.95f
 
 /** The hero reading's own node, so a test can assert on the text and on its pixels alone. */
 internal const val HERO_READING_TAG = "heroReading"
+
+/** The plain sentence under the reading, its own node for the same reason. */
+internal const val HERO_SUMMARY_TAG = "heroSummary"
 
 private fun fitDigitSize(
     measurer: TextMeasurer,
