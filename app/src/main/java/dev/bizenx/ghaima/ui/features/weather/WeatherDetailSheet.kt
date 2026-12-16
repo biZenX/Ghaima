@@ -1234,7 +1234,9 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
             Text(
                 text = weatherSummary(snapshot),
                 color = palette.onBase,
-                style = MaterialTheme.typography.bodyLarge,
+                // bodyMedium, not bodyLarge: at 360 dp the sentence broke mid-advice, and the advice
+                // is the half that has to stay whole.
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag(HERO_SUMMARY_TAG),

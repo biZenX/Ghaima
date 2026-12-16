@@ -467,10 +467,10 @@
     <string name="summary_rain_heavy">أمطار</string>
     <string name="summary_rain_line">احتمال %1$s الساعة %2$s</string>
     <string name="summary_join">%1$s — %2$s</string>
-    <string name="summary_advice_umbrella">خد معاك شمسية</string>
-    <string name="summary_advice_heat">اشرب مية كتير وابعد عن الشمس</string>
-    <string name="summary_advice_jacket">خد معاك جاكيت خفيف</string>
-    <string name="summary_advice_wind">الهوا شديد النهاردة</string>
+    <string name="summary_advice_umbrella">خد شمسية</string>
+    <string name="summary_advice_heat">اشرب مية وابعد عن الشمس</string>
+    <string name="summary_advice_jacket">خد جاكيت خفيف</string>
+    <string name="summary_advice_wind">الهوا شديد</string>
     <!-- Rain, heat and dust: the three interruptions. Each names its place. -->
     <string name="notify_channel_hazard">التنبيهات الجوية</string>
     <string name="hazard_title_with_place">%1$s · %2$s</string>
