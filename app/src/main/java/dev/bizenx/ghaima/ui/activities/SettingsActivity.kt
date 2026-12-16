@@ -89,14 +89,15 @@ class SettingsActivity : ComponentActivity() {
                             .drawWithContent {
                                 drawContent()
                                 if (topFadePx > 0f) {
-                                    // Clear until just below the title, then a short ramp: a straight
-                                    // ramp left the row half-legible under the title whenever the blur
-                                    // was unavailable, which is how it looked like two texts.
+                                    // Clear for the whole bar and ramping in only at its very edge. The
+                                    // title sits about three quarters of the way down the bar, so any
+                                    // earlier ramp still left a row legible behind it whenever the blur
+                                    // was unavailable, which is how it read as two texts.
                                     drawRect(
                                         brush = Brush.verticalGradient(
                                             colorStops = arrayOf(
                                                 0f to Color.Transparent,
-                                                0.62f to Color.Transparent,
+                                                0.9f to Color.Transparent,
                                                 1f to Color.Black,
                                             ),
                                             startY = 0f,
