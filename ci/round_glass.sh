@@ -54,3 +54,21 @@ timeout 30 adb shell input swipe 540 1800 540 700 400 || true
 sleep 3
 shot shots/glass-gallery-icons.png
 ls -l shots
+
+# The collapse is motion, so it is recorded: rest, part collapsed, fully collapsed, back to rest.
+timeout 30 adb shell am force-stop $PKG || true
+timeout 60 adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style liquid_glass --es icon_style glass_vector --ez skip_onboarding true --ez demo_snapshot true > /dev/null 2>&1 || true
+sleep 16
+timeout 30 adb shell rm -f /sdcard/collapse.mp4 || true
+( timeout 60 adb shell screenrecord --time-limit 22 --bit-rate 8000000 /sdcard/collapse.mp4 ) &
+REC=$!
+sleep 4
+timeout 30 adb shell input swipe 360 1000 360 760 600 || true
+sleep 3
+timeout 30 adb shell input swipe 360 1000 360 420 600 || true
+sleep 4
+timeout 30 adb shell input swipe 360 420 360 1100 600 || true
+sleep 4
+wait $REC || true
+timeout 90 adb pull /sdcard/collapse.mp4 shots/collapse.mp4 || true
+ls -l shots/collapse.mp4 || true
