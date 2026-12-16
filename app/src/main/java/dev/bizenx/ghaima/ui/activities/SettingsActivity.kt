@@ -69,10 +69,7 @@ class SettingsActivity : ComponentActivity() {
                 var developerMode by remember { mutableStateOf(settings.isDeveloperModeEnabled()) }
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 val topBarHeight = remember { mutableFloatStateOf(0f) }
-                // The band ends exactly at the bar's measured bottom, not past it: with a feather the
-                // gradient only reached full opacity below the title, so a row scrolling under it stayed
-                // legible and read as two texts printed on top of each other. Ending at the bar means
-                // nothing is drawn inside the bar at all, blurred or not.
+                // Kept for the content's top padding, which must clear the bar exactly.
                 val topFadePx = topBarHeight.floatValue
                 val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 32.dp.toPx() }
 
@@ -88,24 +85,8 @@ class SettingsActivity : ComponentActivity() {
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
-                                if (topFadePx > 0f) {
-                                    // Clear for the whole bar and ramping in only at its very edge. The
-                                    // title sits about three quarters of the way down the bar, so any
-                                    // earlier ramp still left a row legible behind it whenever the blur
-                                    // was unavailable, which is how it read as two texts.
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            colorStops = arrayOf(
-                                                0f to Color.Transparent,
-                                                0.9f to Color.Transparent,
-                                                1f to Color.Black,
-                                            ),
-                                            startY = 0f,
-                                            endY = topFadePx,
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                }
+                                // Only the bottom fade is needed now: the bar is opaque, so nothing
+                                // scrolls under the title at all.
                                 drawRect(
                                     brush = Brush.verticalGradient(
                                         colors = listOf(Color.Black, Color.Transparent),
@@ -117,7 +98,6 @@ class SettingsActivity : ComponentActivity() {
                                     blendMode = BlendMode.DstIn,
                                 )
                             }
-                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
                             .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
                     ) {
                         Column(
@@ -166,10 +146,13 @@ class SettingsActivity : ComponentActivity() {
                         }
                     }
 
+                    // The bar wears the page's own background, nothing else: no glass, no border, no
+                    // tint. A row scrolling up simply disappears behind it, and the title always reads.
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
                             .onSizeChanged { topBarHeight.floatValue = it.height.toFloat() },
                     ) {
                         ReusableTopAppBar(
