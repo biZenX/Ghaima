@@ -18,7 +18,7 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
     override suspend fun doWork(): Result {
         WeatherRepository.refresh(applicationContext)
         WeatherRepository.state.value.snapshot?.let {
-            WeatherNotifications.checkRainSoon(applicationContext, it)
+            WeatherNotifications.checkAlerts(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)
         }
         return Result.success()

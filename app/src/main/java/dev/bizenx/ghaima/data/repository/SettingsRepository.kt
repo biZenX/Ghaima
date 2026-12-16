@@ -59,6 +59,8 @@ class SettingsRepository(
         const val KEY_MORNING_SUMMARY_HOUR = "morning_summary_hour"
         const val KEY_RAIN_ALERT = "rain_alert"
         const val KEY_SKY_ALERT = "sky_alert"
+        const val KEY_HEAT_ALERT = "heat_alert"
+        const val KEY_DUST_ALERT = "dust_alert"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
@@ -303,6 +305,12 @@ class SettingsRepository(
 
     fun isWallpaperSmoothEnabled(): Boolean = getBoolean(KEY_WALLPAPER_SMOOTH, false)
     fun setWallpaperSmoothEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_SMOOTH, enabled)
+
+    fun isHeatAlertEnabled(): Boolean = getBoolean(KEY_HEAT_ALERT, false)
+    fun setHeatAlertEnabled(enabled: Boolean) = putBoolean(KEY_HEAT_ALERT, enabled)
+
+    fun isDustAlertEnabled(): Boolean = getBoolean(KEY_DUST_ALERT, false)
+    fun setDustAlertEnabled(enabled: Boolean) = putBoolean(KEY_DUST_ALERT, enabled)
 
     fun isSkyAlertEnabled(): Boolean = getBoolean(KEY_SKY_ALERT, false)
     fun setSkyAlertEnabled(enabled: Boolean) = putBoolean(KEY_SKY_ALERT, enabled)

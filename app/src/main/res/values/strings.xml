@@ -462,4 +462,16 @@
     <string name="summary_advice_heat">drink plenty of water and stay out of the sun</string>
     <string name="summary_advice_jacket">take a light jacket</string>
     <string name="summary_advice_wind">it is windy out</string>
+    <!-- Rain, heat and dust: the three interruptions. Each names its place. -->
+    <string name="notify_channel_hazard">Weather alerts</string>
+    <string name="hazard_title_with_place">%1$s · %2$s</string>
+    <string name="hazard_rain_title">Rain soon</string>
+    <string name="hazard_rain_light">Starting in %1$s minutes</string>
+    <string name="hazard_rain_heavy">Heavy rain in %1$s minutes</string>
+    <string name="hazard_heat_title">Heat wave</string>
+    <string name="hazard_heat_text">Today tops out at %1$s. Drink plenty of water and stay out of the sun</string>
+    <string name="hazard_dust_title">Dust storm</string>
+    <string name="hazard_dust_text">The air is full of dust. Take care breathing</string>
+    <string name="notify_heat_alert">Heat wave alerts</string>
+    <string name="notify_dust_alert">Dust storm alerts</string>
 </resources>

@@ -37,6 +37,9 @@ object WeatherNotifications {
     private const val CHANNEL_SUMMARY = "daily_summary"
     private const val CHANNEL_RAIN = "rain_soon"
     private const val CHANNEL_SKY = "sky_events"
+
+    /** Rain, heat and dust share one channel: they are the same kind of interruption. */
+    internal const val CHANNEL_HAZARD = "hazards"
     private const val ID_SKY_BASE = 3200
     private const val SKY_PREFS = "sky_alerts"
     private const val KEY_SKY_SENT = "sent"
@@ -64,6 +67,9 @@ object WeatherNotifications {
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SKY, context.getString(R.string.notify_channel_sky), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_HAZARD, context.getString(R.string.notify_channel_hazard), NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
@@ -97,6 +103,10 @@ object WeatherNotifications {
             false
         }
     }
+
+    /** One of the owner's three interruptions, already worded and already past the hazard gate. */
+    internal fun postHazard(context: Context, id: Int, channel: String, title: String, text: String): Boolean =
+        post(context, channel, id, title, text)
 
     fun scheduleSummary(context: Context) {
         val settings = SettingsRepository(context)
@@ -139,22 +149,9 @@ object WeatherNotifications {
         )
     }
 
-    // Runs after every refresh; prefers the 15-minute nowcast and falls back to the next hour's rain chance.
-    fun checkRainSoon(context: Context, snapshot: WeatherSnapshot) {
-        val settings = SettingsRepository(context)
-        if (!settings.isRainAlertEnabled()) return
-        val now = System.currentTimeMillis()
-        val minutely = snapshot.extras?.minutely.orEmpty()
-        val startsAt = if (minutely.isNotEmpty()) {
-            if (minutely.first().mm >= RAIN_THRESHOLD_MM && minutely.first().timeMillis <= now) return
-            minutely.firstOrNull { it.mm >= RAIN_THRESHOLD_MM && it.timeMillis - now in 0..RAIN_LOOK_AHEAD_MS }?.timeMillis
-        } else {
-            snapshot.upcomingHours(now).firstOrNull { it.chanceOfRain >= RAIN_CHANCE && it.timeMillis - now in 0..RAIN_LOOK_AHEAD_MS }?.timeMillis
-        } ?: return
-        if (startsAt - settings.getLastRainAlertMillis() < RAIN_COOLDOWN_MS) return
-        settings.setLastRainAlertMillis(startsAt)
-        val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
-        post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+    // Runs after every refresh and hands off to the hazard gate, which owns rain, heat and dust.
+    suspend fun checkAlerts(context: Context, snapshot: WeatherSnapshot) {
+        WeatherHazards.check(context, snapshot)
     }
 
     suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot) {
@@ -198,7 +195,8 @@ object WeatherNotifications {
                     listOfNotNull(time, event.detail ?: event.detailRes?.let { context.getString(it) }).joinToString(" · ")
                 else -> context.getString(R.string.notify_sky_today)
             }
-            if (post(context, CHANNEL_SKY, ID_SKY_BASE + event.kind.ordinal, title, text)) sent += key
+            val withPlace = context.getString(R.string.hazard_title_with_place, title, snapshot.locationName)
+            if (post(context, CHANNEL_SKY, ID_SKY_BASE + event.kind.ordinal, withPlace, text)) sent += key
         }
         prefs.edit().putStringSet(KEY_SKY_SENT, sent).apply()
     }

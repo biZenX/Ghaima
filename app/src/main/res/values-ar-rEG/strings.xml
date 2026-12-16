@@ -471,6 +471,18 @@
     <string name="summary_advice_heat">اشرب مية كتير وابعد عن الشمس</string>
     <string name="summary_advice_jacket">خد معاك جاكيت خفيف</string>
     <string name="summary_advice_wind">الهوا شديد النهاردة</string>
+    <!-- Rain, heat and dust: the three interruptions. Each names its place. -->
+    <string name="notify_channel_hazard">التنبيهات الجوية</string>
+    <string name="hazard_title_with_place">%1$s · %2$s</string>
+    <string name="hazard_rain_title">مطر قريب</string>
+    <string name="hazard_rain_light">يبدأ خلال %1$s دقيقة</string>
+    <string name="hazard_rain_heavy">أمطار غزيرة بعد %1$s دقيقة</string>
+    <string name="hazard_heat_title">موجة حر</string>
+    <string name="hazard_heat_text">العظمى %1$s النهاردة، اشرب مية كتير وابعد عن الشمس</string>
+    <string name="hazard_dust_title">عاصفة ترابية</string>
+    <string name="hazard_dust_text">الهوا محمّل بالتراب، خد بالك من التنفس</string>
+    <string name="notify_heat_alert">تنبيهات الموجة الحارة</string>
+    <string name="notify_dust_alert">تنبيهات العاصفة الترابية</string>
 </resources>
 
 

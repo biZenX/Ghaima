@@ -481,6 +481,8 @@ fun WeatherSettingsUI(
                 var summaryHour by remember { mutableIntStateOf(settings.getMorningSummaryHour()) }
                 var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
+                var heatAlerts by remember { mutableStateOf(settings.isHeatAlertEnabled() && WeatherNotifications.canPost(context)) }
+                var dustAlerts by remember { mutableStateOf(settings.isDustAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
                 val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                     pendingToggle?.invoke(granted)
@@ -536,6 +538,32 @@ fun WeatherSettingsUI(
                         val apply: (Boolean) -> Unit = { allowed ->
                             rainAlerts = checked && allowed
                             settings.setRainAlertEnabled(rainAlerts)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_thermostat_24,
+                    title = stringResource(R.string.notify_heat_alert),
+                    isChecked = heatAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            heatAlerts = checked && allowed
+                            settings.setHeatAlertEnabled(heatAlerts)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_air_24,
+                    title = stringResource(R.string.notify_dust_alert),
+                    isChecked = dustAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            dustAlerts = checked && allowed
+                            settings.setDustAlertEnabled(dustAlerts)
                         }
                         if (checked) withPermission(apply) else apply(true)
                     },
