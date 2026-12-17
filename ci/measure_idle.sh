@@ -9,6 +9,11 @@ echo "app=${APP_APK:-none}"
 [ -n "$APP_APK" ] || exit 1
 mkdir -p shots
 
+# The screen must be awake and unlocked: a sleeping device draws nothing, and an empty measurement
+# reads as "the page is already idle" when it means "the page was not running".
+timeout 30 adb shell svc power stayon true || true
+timeout 30 adb shell input keyevent KEYCODE_WAKEUP || true
+timeout 30 adb shell wm dismiss-keyguard || true
 timeout 30 adb shell am force-stop $PKG || true
 timeout 120 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 timeout 30 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
@@ -18,6 +23,9 @@ timeout 30 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || tr
 timeout 60 adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style liquid_glass \
   --es icon_style glass_vector --ez skip_onboarding true --ez demo_snapshot true > /dev/null 2>&1 || true
 sleep 20
+if ! timeout 30 adb logcat -d -s GhaimaPerf:D | grep -q weather-visible; then
+  echo "NO WEATHER: the page never showed, so this window measures nothing"
+fi
 
 # Nothing is touched from here on: this is the idle cost of the animations alone.
 timeout 30 adb logcat -c || true
