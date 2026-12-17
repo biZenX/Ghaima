@@ -20,9 +20,11 @@ timeout 120 adb install -r -t "$APP_APK" > /dev/null 2>&1 || true
 timeout 30 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 timeout 30 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
 
-echo "--- launch"
+CONDITION="${1:-clear}"
+echo "--- launch, demo_condition=$CONDITION"
 timeout 60 adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_style liquid_glass \
-  --es icon_style glass_vector --ez skip_onboarding true --ez demo_snapshot true 2>&1 | tail -3
+  --es icon_style glass_vector --ez skip_onboarding true --ez demo_snapshot true \
+  --es demo_condition "$CONDITION" 2>&1 | tail -3
 sleep 25
 echo "--- focus: $(timeout 30 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)"
 
@@ -41,13 +43,13 @@ echo "--- scroll window: 15 s of continuous dragging"
 SCROLL=$!
 sleep 15
 kill $SCROLL 2>/dev/null || true
-timeout 60 adb exec-out screencap -p > shots/perf-scroll-screen.png || true
-timeout 60 adb shell dumpsys gfxinfo $PKG framestats > shots/perf-scroll-framestats.txt || true
-timeout 60 adb logcat -d > shots/perf-scroll-logcat.txt || true
+timeout 60 adb exec-out screencap -p > shots/perf-$CONDITION-screen.png || true
+timeout 60 adb shell dumpsys gfxinfo $PKG framestats > shots/perf-$CONDITION-framestats.txt || true
+timeout 60 adb logcat -d > shots/perf-$CONDITION-logcat.txt || true
 
 echo "--- section timers"
-grep -h 'GhaimaSections' shots/perf-scroll-logcat.txt | sed 's/.*GhaimaSections: //' | tail -20
-if ! grep -q 'GhaimaSections' shots/perf-scroll-logcat.txt; then
+grep -h 'GhaimaSections' shots/perf-$CONDITION-logcat.txt | sed 's/.*GhaimaSections: //' | tail -20
+if ! grep -q 'GhaimaSections' shots/perf-$CONDITION-logcat.txt; then
   echo "NO SECTION TIMERS: the page never drew fifteen frames in the window"
 fi
-python3 ci/framestats.py < shots/perf-scroll-framestats.txt | tee shots/perf-scroll.txt
+python3 ci/framestats.py < shots/perf-$CONDITION-framestats.txt | tee shots/perf-$CONDITION.txt

@@ -56,6 +56,15 @@ class WeatherActivity : ComponentActivity() {
                 val now = System.currentTimeMillis()
                 val hour = 60 * 60_000L
                 val tz = java.util.TimeZone.getDefault().id
+                // A capture run can ask for weather that carries particles, so a measurement can
+                // compare the same page with and without the animation that is under suspicion.
+                val wet = intent?.getStringExtra("demo_condition") == "rain"
+                val demoCondition = if (wet) {
+                    dev.bizenx.ghaima.weather.model.WeatherCondition.RAIN
+                } else {
+                    dev.bizenx.ghaima.weather.model.WeatherCondition.CLEAR
+                }
+                val demoText = if (wet) "مطر" else "صافٍ"
                 dev.bizenx.ghaima.weather.WeatherRepository.seedForCapture(
                     this,
                     dev.bizenx.ghaima.weather.model.WeatherSnapshot(
@@ -63,21 +72,21 @@ class WeatherActivity : ComponentActivity() {
                         region = "مصر",
                         tempC = 19.0,
                         feelsLikeC = 18.0,
-                        condition = dev.bizenx.ghaima.weather.model.WeatherCondition.CLEAR,
-                        conditionText = "صافٍ",
+                        condition = demoCondition,
+                        conditionText = demoText,
                         isDay = true,
-                        humidity = 48,
-                        windKph = 12.0,
-                        chanceOfRain = 5,
+                        humidity = if (wet) 82 else 48,
+                        windKph = if (wet) 28.0 else 12.0,
+                        chanceOfRain = if (wet) 80 else 5,
                         highC = 23.0,
                         lowC = 14.0,
                         hourly = (0 until 12).map { i ->
                             dev.bizenx.ghaima.weather.model.HourlyForecast(
                                 timeMillis = now + i * hour,
                                 tempC = 19.0 + i * 0.5,
-                                condition = dev.bizenx.ghaima.weather.model.WeatherCondition.CLEAR,
+                                condition = demoCondition,
                                 isDay = i < 4,
-                                chanceOfRain = 5,
+                                chanceOfRain = if (wet) 80 else 5,
                             )
                         },
                         alerts = emptyList(),
