@@ -26,18 +26,28 @@ timeout 60 adb shell am start -n $PKG/.ui.activities.WeatherActivity --es glass_
 sleep 25
 echo "--- focus: $(timeout 30 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)"
 
-# Nothing is touched from here on: this is the idle cost of the animations alone.
+# The measurement window scrolls, because that is the case the owner reported and because the
+# particles only run while the page is moving. A still page on this emulator lets the effect quality
+# downgrade itself to nothing, and an idle window then measures a page that is not animating at all.
 timeout 30 adb logcat -c || true
 timeout 30 adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1 || true
-echo "--- idle window: 15 s, no input"
+echo "--- scroll window: 15 s of continuous dragging"
+(
+  for i in $(seq 1 12); do
+    timeout 30 adb shell input swipe 360 1000 360 450 450 > /dev/null 2>&1 || true
+    timeout 30 adb shell input swipe 360 450 360 1000 450 > /dev/null 2>&1 || true
+  done
+) &
+SCROLL=$!
 sleep 15
-timeout 60 adb exec-out screencap -p > shots/perf-idle-screen.png || true
-timeout 60 adb shell dumpsys gfxinfo $PKG framestats > shots/perf-idle-framestats.txt || true
-timeout 60 adb logcat -d > shots/perf-idle-logcat.txt || true
+kill $SCROLL 2>/dev/null || true
+timeout 60 adb exec-out screencap -p > shots/perf-scroll-screen.png || true
+timeout 60 adb shell dumpsys gfxinfo $PKG framestats > shots/perf-scroll-framestats.txt || true
+timeout 60 adb logcat -d > shots/perf-scroll-logcat.txt || true
 
 echo "--- section timers"
-grep -h 'GhaimaSections' shots/perf-idle-logcat.txt | sed 's/.*GhaimaSections: //' | tail -20
-if ! grep -q 'GhaimaSections' shots/perf-idle-logcat.txt; then
+grep -h 'GhaimaSections' shots/perf-scroll-logcat.txt | sed 's/.*GhaimaSections: //' | tail -20
+if ! grep -q 'GhaimaSections' shots/perf-scroll-logcat.txt; then
   echo "NO SECTION TIMERS: the page never drew fifteen frames in the window"
 fi
-python3 ci/framestats.py < shots/perf-idle-framestats.txt | tee shots/perf-idle.txt
+python3 ci/framestats.py < shots/perf-scroll-framestats.txt | tee shots/perf-scroll.txt
