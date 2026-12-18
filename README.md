@@ -149,4 +149,4 @@ Ghaima is forked from [Overcast](https://github.com/sameerasw/Overcast) by **Sam
 
 - Weather &amp; geocoding defaults powered by [Open-Meteo](https://open-meteo.com).
 - Landmark photography powered by [Wikimedia Commons](https://commons.wikimedia.org) and [Unsplash](https://unsplash.com).
-- Licensed under [MIT](LICENSE) — Copyright © Sameera Wijerathna, **biZenX**, and **Abdulrhman**.
+- Licensed under [MIT](LICENSE) — Copyright © Sameera Wijerathna and **Abdulrhman (biZenX)**.
