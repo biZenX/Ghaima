@@ -8,17 +8,22 @@
 
 <p align="center">
   <a href="https://github.com/biZenX/Ghaima/releases/latest">
-    <img alt="Release v1.0.0" src="https://img.shields.io/github/v/release/biZenX/Ghaima?style=for-the-badge&label=RELEASE&color=3B82F6&labelColor=0F172A">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ghaima-cta-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="docs/assets/ghaima-cta-light.svg">
+      <img alt="Download Ghaima v1.0.0 for Android" src="docs/assets/ghaima-cta-dark.svg" width="680">
+    </picture>
   </a>
-  <a href="https://developer.android.com/">
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/ANDROID-8.0%2B-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A">
-  </a>
-  <a href="https://m3.material.io/">
-    <img alt="Material 3 Expressive" src="https://img.shields.io/badge/MATERIAL_3-EXPRESSIVE-8B5CF6?style=for-the-badge&logo=materialdesign&logoColor=white&labelColor=0F172A">
-  </a>
-  <a href="https://github.com/biZenX/Ghaima/issues/new/choose">
-    <img alt="Feedback & Issues" src="https://img.shields.io/badge/FEEDBACK-OPEN_ISSUE-F59E0B?style=for-the-badge&labelColor=0F172A">
-  </a>
+</p>
+
+<p align="center">
+  <a href="https://developer.android.com/"><img alt="Android" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Android/android2.svg" height="34"></a>
+  <a href="https://kotlinlang.org/"><img alt="Kotlin" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Kotlin/kotlin2.svg" height="34"></a>
+  <a href="https://developer.android.com/studio"><img alt="Android Studio" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/AndroidStudio/androidstudio2.svg" height="34"></a>
+  <a href="https://github.com/biZenX/Ghaima"><img alt="GitHub" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Github/github2.svg" height="34"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/LicenceMIT/licencemit2.svg" height="34"></a>
+  <a href="https://t.me/inxjet"><img alt="Telegram" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Telegram/telegram2.svg" height="34"></a>
+  <a href="mailto:abdelrhmanbit@proton.me"><img alt="Contact" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Mail/mail2.svg" height="34"></a>
 </p>
 
 <p align="center">
