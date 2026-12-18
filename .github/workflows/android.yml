@@ -43,7 +43,7 @@ jobs:
             echo "SIGNING_STATE=missing" >> "$GITHUB_ENV"
             exit 0
           fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release-signer.jks"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release-signer.jks"
           {
             echo "SIGNING_STATE=present"
             echo "GHAIMA_KEYSTORE_FILE=$RUNNER_TEMP/release-signer.jks"
