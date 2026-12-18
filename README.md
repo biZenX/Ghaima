@@ -148,6 +148,6 @@ keyPassword=...
 
 Ghaima is forked from [Overcast](https://github.com/sameerasw/Overcast) by **Sameera Wijerathna** under the MIT License, and evolved with its own visual identity, AGSL glass shaders, widget suite, Arabic localization, and alert system.
 
+- Material 3 Expressive widget shapes, variable-font renderer, and weather glyphs adapted from [Expressive Weather](https://github.com/visiuun/expressive-weather) by **visiuun** under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (modified for Ghaima's bilingual Arabic/English RTL experience, non-commercial use).
 - Weather &amp; geocoding defaults powered by [Open-Meteo](https://open-meteo.com).
-- Landmark photography powered by [Wikimedia Commons](https://commons.wikimedia.org) and [Unsplash](https://unsplash.com).
 - Licensed under [MIT](LICENSE) — Copyright © Sameera Wijerathna and **Abdulrhman (biZenX)**.
