@@ -1,71 +1,115 @@
-# غيمة · Ghaima
-
-An immersive weather app for Android, built with Material 3 Expressive. Ghaima is Arabic for "cloud".
-
 <p align="center">
-  <a href="https://github.com/biZenX/Ghaima/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/biZenX/Ghaima?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
-  <a href="https://github.com/biZenX/Ghaima/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
-  <a href="https://github.com/biZenX/Ghaima/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ghaima-hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/ghaima-hero-light.svg">
+    <img alt="Ghaima · غيمة — Material 3 Expressive Weather for Android" src="docs/assets/ghaima-hero-dark.svg" width="100%">
+  </picture>
 </p>
 
----
+<p align="center">
+  <a href="https://github.com/biZenX/Ghaima/releases/latest">
+    <img alt="Release v1.0.0" src="https://img.shields.io/github/v/release/biZenX/Ghaima?style=for-the-badge&label=RELEASE&color=3B82F6&labelColor=0F172A">
+  </a>
+  <a href="https://developer.android.com/">
+    <img alt="Android 8.0+" src="https://img.shields.io/badge/ANDROID-8.0%2B-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A">
+  </a>
+  <a href="https://m3.material.io/">
+    <img alt="Material 3 Expressive" src="https://img.shields.io/badge/MATERIAL_3-EXPRESSIVE-8B5CF6?style=for-the-badge&logo=materialdesign&logoColor=white&labelColor=0F172A">
+  </a>
+  <a href="https://github.com/biZenX/Ghaima/issues/new/choose">
+    <img alt="Feedback & Issues" src="https://img.shields.io/badge/FEEDBACK-OPEN_ISSUE-F59E0B?style=for-the-badge&labelColor=0F172A">
+  </a>
+</p>
 
-## Navigation
+<p align="center">
+  <b>غيمة (Ghaima)</b> — Arabic for <i>cloud</i> — is an expressive, physics-driven weather app for Android.<br/>
+  Built with <b>Jetpack Compose</b>, <b>Material 3 Expressive</b>, real-time <b>AGSL shaders</b>, and a suite of custom <b>Glance</b> home-screen widgets.
+</p>
 
-- [Languages](#languages)
-- [Forecast sources](#forecast-sources)
-- [Units](#units)
-- [Essentials integration](#essentials-integration)
-- [Installation](#installation)
-- [Building](#building)
-- [Contributing](#contributing)
-- [Credits](#credits)
+<br/>
 
-## Languages
+## What makes Ghaima different
 
-Ghaima ships in English and Arabic, with an Egyptian Arabic locale. Every string exists in `values`, `values-ar` and `values-ar-rEG`, and the app follows the system language or the per-app language setting.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Material 3 Expressive &amp; 120Hz Motion</h3>
+      Organic expressive geometry, spring-driven collapsing hero typography, progressive top/bottom blur, and zero-allocation Canvas loops engineered to stay locked at <b>60/120fps</b>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Real-Time AGSL Physical Glass</h3>
+      Custom <code>RuntimeShader</code> materials on Android 13+: directional bevel speculars, chromatic refraction, metaball rain droplets on glass, micro-crystalline frost lifecycle, and volumetric lightning scatter — with full accessibility overrides.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Live Radar, Wind &amp; ECMWF IFS 0.1°</h3>
+      Interactive radar map with wind particle flow, precipitation, clouds, and temperature layers, backed by <b>10 weather providers</b> including Open-Meteo's high-resolution <code>ECMWF IFS HRES 0.1°</code>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Native Arabic &amp; English (RTL/LTR)</h3>
+      First-class bilingual typography bundling <b>IBM Plex Sans Arabic</b> and <b>Google Sans Flex</b>, clean white Arabic copy, scientific units by default, 12-hour clocks, and dedicated Heatwave &amp; Dust Storm alerts.
+    </td>
+  </tr>
+</table>
 
-The Arabic is written the way people speak it, not in formal register.
+<br/>
 
-## Forecast sources
+## Home-Screen Widgets
 
-Ghaima reads from the source you choose in settings. API keys are kept on the device.
+Every widget renders with bundled custom typography, distinct launcher picker previews, and automatic background refresh:
 
-| Source | API key | Notes |
-| --- | --- | --- |
-| Open-Meteo | No | Default. Forecast model can be pinned (ECMWF, GFS, ICON, UK Met Office and others). |
-| MET Norway (Yr) | No | |
-| US National Weather Service | No | United States only. |
-| Pirate Weather | Yes | |
-| Tomorrow.io | Yes | |
-| Visual Crossing | Yes | |
-| OpenWeatherMap | Yes | |
-| WeatherAPI.com | Yes | |
-| Yandex Weather | Yes | Free key for personal, non-commercial use. Today and tomorrow only, 30 requests a day. No humidity or pressure. Yandex requires its attribution. |
+<p align="center">
+  <img alt="Ghaima Home-Screen Widgets Showcase" src="docs/assets/ghaima-widgets-strip.svg" width="100%">
+</p>
 
-Alert coverage depends on the source. Not every provider returns alerts for every region.
+| Widget | Style &amp; Details |
+| :--- | :--- |
+| **Landmark Glass** | Resolves your governorate from GPS and pairs a progressive Gaussian-blurred telemetry panel with your region's iconic landmark (via **Unsplash API** + smart-filtered **Wikimedia Commons**). |
+| **Bento Split** | Two-tone sky/charcoal layout combining current conditions, hourly strip, and a 4-day outlook. |
+| **7-Day Glass** | Frosted glass dashboard with sunrise/sunset daylight pill, rain probability badge, and 7 vertical day capsules. |
+| **Dot-Matrix OLED** | Pure-black high-density halftone cloud art with 2-hour rain summary and upcoming hourly columns. |
+| **ASCII OLED** | Minimalist monospace terminal weather art on true OLED black. |
+| **Frosted Glass &amp; Classic** | Translucent frosted pill/card plus resizable classic temperature, hourly, and daily Glance widgets. |
 
-## Units
+<br/>
 
-Units default to the scientific set: Celsius, centimetres for precipitation, atmospheres for pressure, kilometres for visibility and distance. Every unit has its own picker, and temperature decimals can be set from zero to two places.
+## Beyond the Main Screen
 
-## Essentials integration
+- **Essentials Dynamic Island** — Acts as a live provider (`com.sameerasw.island.PROVIDER`) for [Essentials](https://github.com/sameerasw/essentials), pushing compact weather pills, alert peeks, and an expanded weather view.
+- **Live Wallpaper &amp; Screensaver** — Bring Ghaima's dynamic sky gradients, stars, rain, and timeline mode directly to your home screen or Dream screensaver.
+- **Built-in Weather Simulator** — Long-press the avatar in **Settings → About** to unlock Developer Options and preview Rain, Heavy Rain, Snow, Thunderstorm, Fog, or Time-of-Day live anywhere in the world.
 
-Ghaima is a Dynamic Island provider for [Essentials](https://github.com/sameerasw/essentials). Essentials binds to Ghaima's island service once the user enables it there, and Ghaima pushes its own icons, text and the expanded view.
+<br/>
 
-- The service is declared with the `com.sameerasw.island.PROVIDER` action and only accepts the Essentials package.
-- The compact pill and line are sent as data; the expanded view is rendered by Ghaima and embedded by Essentials.
-- Island options (when to show, alert peeks, effects) live in Ghaima's settings.
+## Technical Details
 
-## Installation
+<details>
+<summary><b>Forecast &amp; Map Providers (10 sources)</b></summary>
+<br/>
 
-Download the latest APK from the [releases page](https://github.com/biZenX/Ghaima/releases/latest) and install it.
+API keys stay strictly on-device.
 
-Requires Android 8.0 (API 26) or newer.
+| Source | API Key | Highlights |
+| :--- | :---: | :--- |
+| **Open-Meteo** | Free (No key) | Default. Supports pinning `ECMWF IFS HRES 0.1°`, `GFS`, `ICON`, `UK Met Office`, and more. |
+| **MET Norway (Yr)** | Free (No key) | Nordic &amp; global high-accuracy forecasts. |
+| **US National Weather Service** | Free (No key) | Official US forecasts &amp; alerts. |
+| **Pirate Weather** | Key | Dark Sky-compatible hyperlocal forecasts. |
+| **Tomorrow.io** | Key | Minute-by-minute precipitation &amp; indices. |
+| **Visual Crossing** | Key | Global forecast &amp; historical weather. |
+| **OpenWeatherMap** | Key | Global conditions &amp; alerts. |
+| **WeatherAPI.com** | Key | Fast global forecasts &amp; astronomy. |
+| **Yandex Weather** | Key | Free personal key (30 req/day, today &amp; tomorrow). |
+| **Unsplash / Wikimedia Commons** | Optional | Powers the **Landmark Glass** widget (Wikimedia works automatically with zero key; optional Unsplash key in *Advanced Settings*). |
 
-## Building
+</details>
 
-You need a recent Android SDK (the project compiles against API 37.1) and JDK 21.
+<details>
+<summary><b>Build from Source</b></summary>
+<br/>
+
+Requires **JDK 21** and Android SDK **API 37.1** (minSdk **26** / Android 8.0+).
 
 ```bash
 git clone https://github.com/biZenX/Ghaima.git
@@ -73,32 +117,36 @@ cd Ghaima
 ./gradlew assembleGithubDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/github/debug/`.
+Optional: add `UNSPLASH_ACCESS_KEY=your_access_key` to `local.properties` to bundle HD Unsplash landmark photos into your build without committing any secret.
 
-Release builds need `keystore.properties` in the project root:
+Release signing uses `keystore.properties` in the project root (or `GHAIMA_KEYSTORE_*` secrets in CI):
 
 ```properties
 storeFile=path/to/keystore.jks
-storePassword=…
-keyAlias=…
-keyPassword=…
+storePassword=...
+keyAlias=...
+keyPassword=...
 ```
 
-CI does the same through the `GHAIMA_KEYSTORE_BASE64`, `GHAIMA_KEYSTORE_PASSWORD`, `GHAIMA_KEY_ALIAS` and `GHAIMA_KEY_PASSWORD` secrets.
+</details>
 
-## Contributing
+<details>
+<summary><b>Tech Stack</b></summary>
+<br/>
 
-Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/biZenX/Ghaima/issues/new/choose) to report a problem or suggest something.
+- **Language &amp; UI:** Kotlin, Jetpack Compose, Material 3 Expressive (`ExperimentalMaterial3ExpressiveApi`)
+- **Graphics &amp; Effects:** Android AGSL (`RuntimeShader`), Compose `Canvas`, `RenderEffect` blur
+- **Widgets &amp; Background:** Jetpack Glance AppWidget, WorkManager, Coroutines &amp; StateFlow
+- **Typography:** Google Sans Flex &amp; IBM Plex Sans Arabic
 
-Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before contributing.
+</details>
 
-## Credits
+<br/>
 
-Ghaima is a fork of [Overcast](https://github.com/sameerasw/Overcast) by Sameera Wijerathna, used under the MIT licence. The fork keeps Overcast's history and MIT notice; the interface, branding, Arabic translation and unit handling are Ghaima's own.
+## Credits &amp; License
 
-- [Open-Meteo](https://open-meteo.com) for the default forecast and geocoding data
-- Everyone behind the other forecast sources listed above.
+Ghaima is forked from [Overcast](https://github.com/sameerasw/Overcast) by **Sameera Wijerathna** under the MIT License, and evolved with its own visual identity, AGSL glass shaders, widget suite, Arabic localization, and alert system.
 
-## License
-
-[MIT](LICENSE). Copyright (c) Sameera Wijerathna, biZenX and Abdulrhman.
+- Weather &amp; geocoding defaults powered by [Open-Meteo](https://open-meteo.com).
+- Landmark photography powered by [Wikimedia Commons](https://commons.wikimedia.org) and [Unsplash](https://unsplash.com).
+- Licensed under [MIT](LICENSE) — Copyright © Sameera Wijerathna, **biZenX**, and **Abdulrhman**.
