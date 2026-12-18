@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ghaima-hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/ghaima-hero-light.svg">
-    <img alt="Ghaima · غيمة — Material 3 Expressive Weather for Android" src="docs/assets/ghaima-hero-dark.svg" width="100%">
-  </picture>
+  <img alt="Ghaima · غيمة — Material 3 Expressive Weather for Android" src="docs/assets/ghaima-hero.jpg" width="100%">
 </p>
 
 <p align="center">
