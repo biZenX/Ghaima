@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="160dp"
+    android:viewportWidth="320"
+    android:viewportHeight="160">
+    <path android:fillColor="#FF18233A" android:pathData="M28,8 L292,8 A20,20 0 0,1 312,28 L312,132 A20,20 0 0,1 292,152 L28,152 A20,20 0 0,1 8,132 L8,28 A20,20 0 0,1 28,8 Z" />
+    <!-- Clock bar -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M28,44 L156,44 L156,92 L28,92 Z" />
+    <path android:fillColor="#99E2E8F0" android:pathData="M28,108 L112,108 L112,122 L28,122 Z" />
+    <!-- Right expressive pill -->
+    <path android:fillColor="#FF233252" android:pathData="M216,24 L276,24 A20,20 0 0,1 296,44 L296,116 A20,20 0 0,1 276,136 L216,136 A20,20 0 0,1 196,116 L196,44 A20,20 0 0,1 216,24 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M222,60 L270,60 L270,88 L222,88 Z" />
+    <path android:fillColor="#FF93C5FD" android:pathData="M226,102 L266,102 L266,112 L226,112 Z" />
+</vector>

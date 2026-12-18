@@ -473,8 +473,16 @@
         <item>الغرب</item>
         <item>الشمال الغربي</item>
     </string-array>
-    <string name="unsplash_api_key_title">مفتاح Unsplash للويدجت (اختياري لصور معالم احترافية)</string>
-    <string name="unsplash_get_api_key">احصل على مفتاح مجاني</string>
+    <string name="widget_exp_shape_label">شكل غيمة التعبيري</string>
+    <string name="widget_exp_shape_description">ويدجت طقس بشكل عضوي مميز من Material 3 Expressive</string>
+    <string name="widget_exp_clock_label">الساعة والطقس التعبيري</string>
+    <string name="widget_exp_clock_description">ساعة واضحة بنظام 12 ساعة مع كبسولة الطقس الحالية</string>
+    <string name="widget_exp_details_label">شبكة التفاصيل التعبيرية</string>
+    <string name="widget_exp_details_description">بطاقات الإحساس والرياح والرطوبة والأشعة فوق البنفسجية</string>
+    <string name="widget_exp_sunmoon_label">الشمس والقمر التعبيري</string>
+    <string name="widget_exp_sunmoon_description">قوس مسار الشمس المباشر مع أوقات الشروق والغروب</string>
+    <string name="widget_exp_stack_label">ملخص الساعات التعبيري</string>
+    <string name="widget_exp_stack_description">الحرارة الحالية مع توقعات الساعات الأربع القادمة</string>
 </resources>
 
 

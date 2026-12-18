@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Material 3 Expressive 8-lobe Scalloped Cookie -->
+    <path
+        android:fillColor="#FFD8E7FF"
+        android:pathData="M100,12 C116,12 124,26 138,34 C152,42 170,42 176,58 C182,74 172,88 172,100 C172,112 182,126 176,142 C170,158 152,158 138,166 C124,174 116,188 100,188 C84,188 76,174 62,166 C48,158 30,158 24,142 C18,126 28,112 28,100 C28,88 18,74 24,58 C30,42 48,42 62,34 C76,26 84,12 100,12 Z" />
+    <path android:fillColor="#FFF59E0B" android:pathData="M100,52 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
+    <path android:fillColor="#FF0F172A" android:pathData="M68,88 L132,88 L132,116 L68,116 Z" />
+    <path android:fillColor="#FF334155" android:pathData="M74,132 L126,132 L126,142 L74,142 Z" />
+</vector>

@@ -36,16 +36,17 @@ internal class ForecastItem(val label: String, val icon: Int, val primary: Strin
 
 internal fun hourlyItems(context: Context, weather: WidgetWeather): List<ForecastItem> {
     val now = System.currentTimeMillis()
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    val format = SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
+    val appLocale = AppLanguage.locale(AppLanguage.state.value)
+    val localized = AppLanguage.localized(context)
+    val format = SimpleDateFormat("h a", appLocale)
     return weather.snapshot?.upcomingHours(now).orEmpty()
         .take(MAX_ITEMS)
         .map {
             ForecastItem(
                 label = if (it.timeMillis <= now) {
-                    context.getString(R.string.widget_hourly_now)
+                    localized.getString(R.string.widget_hourly_now)
                 } else {
-                    format.format(Date(it.timeMillis)).lowercase(Locale.getDefault())
+                    format.format(Date(it.timeMillis)).lowercase(appLocale)
                 },
                 icon = weather.style.icon(it.condition, it.isDay),
                 primary = dev.bizenx.ghaima.weather.WeatherFormat.temperature(it.tempC, weather.units.temperature),

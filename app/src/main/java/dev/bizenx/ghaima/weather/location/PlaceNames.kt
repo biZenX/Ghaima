@@ -46,7 +46,7 @@ object PlaceNames {
     // The name follows the device's language, so a cached name is only reused for the language it
     // was resolved in: an Arabic build must not show the English spelling from an earlier run.
     private fun key(latitude: Double, longitude: Double): String =
-        PREFIX + Locale.getDefault().language + "_" + "%.2f,%.2f".format(Locale.US, latitude, longitude)
+        PREFIX + AppLanguage.locale(AppLanguage.state.value).language + "_" + "%.2f,%.2f".format(Locale.US, latitude, longitude)
 
     /** The last name resolved for this coordinate, if one was ever resolved. */
     fun cached(latitude: Double, longitude: Double): Pair<String, String>? {

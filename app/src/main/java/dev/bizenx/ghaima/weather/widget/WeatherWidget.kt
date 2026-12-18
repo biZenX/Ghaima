@@ -245,11 +245,13 @@ object WeatherWidgetUpdater {
             WeatherWidgetReceiver::class.java to WeatherWidget(),
             HourlyWidgetReceiver::class.java to HourlyWidget(),
             DailyWidgetReceiver::class.java to DailyWidget(),
-            RainGlassWidgetReceiver::class.java to RainGlassWidget(),
+            ExpressiveShapeWidgetReceiver::class.java to ExpressiveShapeWidget(),
+            ExpressiveClockWidgetReceiver::class.java to ExpressiveClockWidget(),
+            ExpressiveDetailsWidgetReceiver::class.java to ExpressiveDetailsWidget(),
+            ExpressiveSunMoonWidgetReceiver::class.java to ExpressiveSunMoonWidget(),
+            ExpressiveStackWidgetReceiver::class.java to ExpressiveStackWidget(),
             DotMatrixWidgetReceiver::class.java to DotMatrixWidget(),
             AsciiWeatherWidgetReceiver::class.java to AsciiWeatherWidget(),
-            LandmarkWidgetReceiver::class.java to LandmarkWidget(),
-            BentoForecastWidgetReceiver::class.java to BentoForecastWidget(),
             FullForecastWidgetReceiver::class.java to FullForecastWidget(),
         )
         hosts.forEach { (receiver, widget) ->
@@ -268,11 +270,13 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(WeatherWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(HourlyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
-            runCatching { manager.setWidgetPreviews(RainGlassWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(ExpressiveShapeWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(ExpressiveClockWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(ExpressiveDetailsWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(ExpressiveSunMoonWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(ExpressiveStackWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DotMatrixWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(AsciiWeatherWidgetReceiver::class) }
-            runCatching { manager.setWidgetPreviews(LandmarkWidgetReceiver::class) }
-            runCatching { manager.setWidgetPreviews(BentoForecastWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(FullForecastWidgetReceiver::class) }
         }
     }

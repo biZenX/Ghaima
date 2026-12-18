@@ -35,7 +35,7 @@ object AiProviders {
     val gemini = AiProvider(
         id = "gemini",
         displayName = "Gemini (AI Studio)",
-        defaultModel = "gemini-3.5-flash-lite",
+        defaultModel = "gemini-2.5-flash-lite",
         defaultBaseUrl = null,
         signupUrl = "https://aistudio.google.com/apikey",
     )

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/widget_rain_glass_description"
+    android:description="@string/widget_exp_shape_description"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:previewImage="@drawable/preview_glass_pill"
+    android:previewImage="@drawable/preview_exp_shape"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

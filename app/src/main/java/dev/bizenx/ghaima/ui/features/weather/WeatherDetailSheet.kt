@@ -1929,12 +1929,14 @@ internal fun dayName(millis: Long): String =
 private fun formatTime(context: Context, millis: Long): String =
     SimpleDateFormat("h:mm a", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 
-internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String =
-    SimpleDateFormat("h a", AppLanguage.locale(AppLanguage.state.value))
+internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
+    val appLocale = AppLanguage.locale(AppLanguage.state.value)
+    return SimpleDateFormat("h a", appLocale)
         .apply { if (zone != null) timeZone = zone }
         .format(Date(millis))
-        .lowercase(Locale.getDefault())
+        .lowercase(appLocale)
         .latinDigits()
+}
 
 @Composable
 private fun RefreshIcon(refreshing: Boolean, tint: Color) {

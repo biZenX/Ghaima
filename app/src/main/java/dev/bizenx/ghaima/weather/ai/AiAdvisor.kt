@@ -32,7 +32,11 @@ object AiAdvisor {
     private val _lastError = MutableStateFlow<AiException?>(null)
     val lastError: StateFlow<AiException?> = _lastError.asStateFlow()
 
-    fun buildPrompt(snapshot: WeatherSnapshot, units: WeatherUnits, locale: Locale = Locale.getDefault()): String {
+    fun buildPrompt(
+        snapshot: WeatherSnapshot,
+        units: WeatherUnits,
+        locale: Locale = dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value),
+    ): String {
         val lang = locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "English" }
         val alerts = snapshot.activeAlerts().take(3).joinToString("; ") { it.headline }
         fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature) + units.temperature.symbol.removePrefix("°")
@@ -90,7 +94,7 @@ object AiAdvisor {
             model,
             snapshot.updatedAt,
             snapshot.locationName,
-            Locale.getDefault().toLanguageTag(),
+            dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value).toLanguageTag(),
             units.temperature.id,
             units.wind.id,
         ).joinToString("|")

@@ -93,15 +93,63 @@
         </receiver>
 
         <receiver
-            android:name=".weather.widget.RainGlassWidgetReceiver"
+            android:name=".weather.widget.ExpressiveShapeWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_rain_glass_label">
+            android:label="@string/widget_exp_shape_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/rain_glass_widget_info" />
+                android:resource="@xml/expressive_shape_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.ExpressiveClockWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_exp_clock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/expressive_clock_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.ExpressiveDetailsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_exp_details_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/expressive_details_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.ExpressiveSunMoonWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_exp_sunmoon_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/expressive_sunmoon_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.ExpressiveStackWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_exp_stack_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/expressive_stack_widget_info" />
         </receiver>
 
         <receiver
@@ -126,30 +174,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ascii_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.LandmarkWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_landmark_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/landmark_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.BentoForecastWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_bento_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/bento_widget_info" />
         </receiver>
 
         <receiver

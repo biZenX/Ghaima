@@ -304,9 +304,7 @@ internal object WidgetArtRenderer {
         }
         val pinCy = pad + cityPaint.textSize * 0.55f
         drawPinIcon(canvas, pad + pinSize * 0.45f, pinCy, pinSize)
-        val govTitle = snapshot?.let { LandmarkPhotoRepository.displayGovernorate(context, it.region, it.locationName) }
-            ?.takeIf { it.isNotBlank() }
-        val rawCity = (govTitle ?: snapshot?.locationName ?: localized.getString(R.string.app_name)).uppercase(Locale.getDefault())
+        val rawCity = (snapshot?.locationName ?: localized.getString(R.string.app_name)).uppercase(AppLanguage.locale(AppLanguage.state.value))
         val cityX = pad + pinSize * 1.15f
         val city = TextUtils.ellipsize(rawCity, cityPaint, (leftMaxW - pinSize * 1.15f).coerceAtLeast(32f * density), TextUtils.TruncateAt.END).toString()
         canvas.drawText(city, cityX, pad + cityPaint.textSize, cityPaint)

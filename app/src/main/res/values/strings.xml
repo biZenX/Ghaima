@@ -460,6 +460,14 @@
         <item>west</item>
         <item>north-west</item>
     </string-array>
-    <string name="unsplash_api_key_title">Unsplash API key (optional, HD landmarks)</string>
-    <string name="unsplash_get_api_key">Get free key</string>
+    <string name="widget_exp_shape_label">Expressive Shape</string>
+    <string name="widget_exp_shape_description">Material 3 Expressive scalloped weather shape</string>
+    <string name="widget_exp_clock_label">Expressive Clock &amp; Weather</string>
+    <string name="widget_exp_clock_description">Bold 12-hour clock paired with live weather pill</string>
+    <string name="widget_exp_details_label">Expressive Details Grid</string>
+    <string name="widget_exp_details_description">2x2 tonal cards for feels like, wind, humidity, and UV</string>
+    <string name="widget_exp_sunmoon_label">Expressive Sun &amp; Moon</string>
+    <string name="widget_exp_sunmoon_description">Live daylight solar arc with sunrise and sunset times</string>
+    <string name="widget_exp_stack_label">Expressive Forecast Stack</string>
+    <string name="widget_exp_stack_description">Current temperature and 4 upcoming hourly pills</string>
 </resources>

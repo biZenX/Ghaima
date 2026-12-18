@@ -2,7 +2,6 @@ package dev.bizenx.ghaima.weather.widget
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,55 +26,103 @@ import androidx.glance.layout.fillMaxSize
 import dev.bizenx.ghaima.ui.activities.WeatherActivity
 
 private enum class ArtKind {
-    GLASS_PILL,
+    EXPRESSIVE_SHAPE,
+    EXPRESSIVE_CLOCK,
+    EXPRESSIVE_DETAILS,
+    EXPRESSIVE_SUN_MOON,
+    EXPRESSIVE_STACK,
     DOT_MATRIX,
     ASCII_OLED,
-    LANDMARK,
-    BENTO,
     FULL_7DAY,
 }
 
-/**
- * Pure Translucent Frosted Glass Widget (2x2 Toronto Card / 4x2 Weekly Pill).
- */
-class RainGlassWidget : GlanceAppWidget() {
+class ExpressiveShapeWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        if (!id.isHostedBy(context, RainGlassWidgetReceiver::class.java)) return
+        if (!id.isHostedBy(context, ExpressiveShapeWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.GLASS_PILL)
-            }
-        }
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.EXPRESSIVE_SHAPE) } }
     }
-
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideArtPreview(context, ArtKind.GLASS_PILL, 360, 360)
+        provideArtPreview(context, ArtKind.EXPRESSIVE_SHAPE, 360, 360)
     }
 }
 
-class RainGlassWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = RainGlassWidget()
+class ExpressiveShapeWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExpressiveShapeWidget()
 }
 
-/**
- * High-Density OLED Halftone Dot-Matrix Weather Widget.
- */
+class ExpressiveClockWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, ExpressiveClockWidgetReceiver::class.java)) return
+        WidgetHub.refresh(context)
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.EXPRESSIVE_CLOCK) } }
+    }
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        provideArtPreview(context, ArtKind.EXPRESSIVE_CLOCK, 560, 260)
+    }
+}
+
+class ExpressiveClockWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExpressiveClockWidget()
+}
+
+class ExpressiveDetailsWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, ExpressiveDetailsWidgetReceiver::class.java)) return
+        WidgetHub.refresh(context)
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.EXPRESSIVE_DETAILS) } }
+    }
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        provideArtPreview(context, ArtKind.EXPRESSIVE_DETAILS, 440, 440)
+    }
+}
+
+class ExpressiveDetailsWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExpressiveDetailsWidget()
+}
+
+class ExpressiveSunMoonWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, ExpressiveSunMoonWidgetReceiver::class.java)) return
+        WidgetHub.refresh(context)
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.EXPRESSIVE_SUN_MOON) } }
+    }
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        provideArtPreview(context, ArtKind.EXPRESSIVE_SUN_MOON, 560, 260)
+    }
+}
+
+class ExpressiveSunMoonWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExpressiveSunMoonWidget()
+}
+
+class ExpressiveStackWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, ExpressiveStackWidgetReceiver::class.java)) return
+        WidgetHub.refresh(context)
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.EXPRESSIVE_STACK) } }
+    }
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        provideArtPreview(context, ArtKind.EXPRESSIVE_STACK, 600, 340)
+    }
+}
+
+class ExpressiveStackWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExpressiveStackWidget()
+}
+
 class DotMatrixWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, DotMatrixWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.DOT_MATRIX)
-            }
-        }
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.DOT_MATRIX) } }
     }
-
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideArtPreview(context, ArtKind.DOT_MATRIX, 480, 480)
     }
@@ -85,22 +132,13 @@ class DotMatrixWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DotMatrixWidget()
 }
 
-/**
- * Minimalist OLED ASCII Art Weather Widget.
- */
 class AsciiWeatherWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, AsciiWeatherWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.ASCII_OLED)
-            }
-        }
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.ASCII_OLED) } }
     }
-
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideArtPreview(context, ArtKind.ASCII_OLED, 360, 360)
     }
@@ -110,78 +148,13 @@ class AsciiWeatherWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = AsciiWeatherWidget()
 }
 
-/**
- * Iconic City Landmark Weather Widget (Cairo Tower, Kaaba, Big Ben, Burj Khalifa, Eiffel Tower, etc.).
- */
-class LandmarkWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        if (!id.isHostedBy(context, LandmarkWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
-        val snap = WidgetHub.weather.value?.snapshot
-        if (snap != null) {
-            LandmarkPhotoRepository.prefetchAsync(context, snap.region, snap.locationName)
-        }
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.LANDMARK)
-            }
-        }
-    }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val snap = WidgetHub.weather.value?.snapshot
-        val landmark = LandmarkPhotoRepository.loadCached(context, snap?.region ?: "Cairo", snap?.locationName ?: "Cairo")
-        provideArtPreview(context, ArtKind.LANDMARK, 480, 480, landmark)
-    }
-}
-
-class LandmarkWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = LandmarkWidget()
-}
-
-/**
- * Bento Split Forecast Dashboard Widget (Sky-blue top + dark 4-day bottom).
- */
-class BentoForecastWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        if (!id.isHostedBy(context, BentoForecastWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.BENTO)
-            }
-        }
-    }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideArtPreview(context, ArtKind.BENTO, 640, 360)
-    }
-}
-
-class BentoForecastWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = BentoForecastWidget()
-}
-
-/**
- * Full 7-Day Glass Forecast Dashboard (Sunrise/Sunset pill + Rain % + 7 daily capsules).
- */
 class FullForecastWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, FullForecastWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
-        provideContent {
-            GlanceTheme {
-                ArtBitmapWidget(kind = ArtKind.FULL_7DAY)
-            }
-        }
+        provideContent { GlanceTheme { ArtBitmapWidget(kind = ArtKind.FULL_7DAY) } }
     }
-
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideArtPreview(context, ArtKind.FULL_7DAY, 640, 360)
     }
@@ -196,24 +169,14 @@ private suspend fun GlanceAppWidget.provideArtPreview(
     kind: ArtKind,
     wPx: Int,
     hPx: Int,
-    landmark: Bitmap? = null,
 ) {
     val density = context.resources.displayMetrics.density.coerceAtLeast(2f)
     val cPx = WIDGET_CORNER.value * density
     val weather = WidgetHub.weather.value
-    val bitmap = when (kind) {
-        ArtKind.GLASS_PILL -> WidgetArtRenderer.renderGlassPillOrCard(context, weather, wPx, hPx, cPx, density)
-        ArtKind.DOT_MATRIX -> WidgetArtRenderer.renderDotMatrix(context, weather, wPx, hPx, cPx, density)
-        ArtKind.ASCII_OLED -> WidgetArtRenderer.renderAsciiOled(context, weather, wPx, hPx, cPx, density)
-        ArtKind.LANDMARK -> WidgetArtRenderer.renderLandmarkCard(context, weather, landmark, wPx, hPx, cPx, density)
-        ArtKind.BENTO -> WidgetArtRenderer.renderBentoDashboard(context, weather, wPx, hPx, cPx, density)
-        ArtKind.FULL_7DAY -> WidgetArtRenderer.renderFullForecastGlass(context, weather, wPx, hPx, cPx, density)
-    }
+    val bitmap = renderArtBitmap(context, kind, weather, wPx, hPx, cPx, density)
     provideContent {
         GlanceTheme {
-            Box(
-                modifier = GlanceModifier.fillMaxSize().cornerRadius(WIDGET_CORNER),
-            ) {
+            Box(modifier = GlanceModifier.fillMaxSize().cornerRadius(WIDGET_CORNER)) {
                 Image(
                     provider = ImageProvider(bitmap),
                     contentDescription = null,
@@ -225,44 +188,44 @@ private suspend fun GlanceAppWidget.provideArtPreview(
     }
 }
 
+private fun renderArtBitmap(
+    context: Context,
+    kind: ArtKind,
+    weather: WidgetWeather?,
+    wPx: Int,
+    hPx: Int,
+    cPx: Float,
+    density: Float,
+) = when (kind) {
+    ArtKind.EXPRESSIVE_SHAPE -> ExpressiveWidgetsRenderer.renderExpressiveShape(context, weather, wPx, hPx, density)
+    ArtKind.EXPRESSIVE_CLOCK -> ExpressiveWidgetsRenderer.renderExpressiveClock(context, weather, wPx, hPx, cPx, density)
+    ArtKind.EXPRESSIVE_DETAILS -> ExpressiveWidgetsRenderer.renderExpressiveDetails(context, weather, wPx, hPx, cPx, density)
+    ArtKind.EXPRESSIVE_SUN_MOON -> ExpressiveWidgetsRenderer.renderExpressiveSunMoon(context, weather, wPx, hPx, cPx, density)
+    ArtKind.EXPRESSIVE_STACK -> ExpressiveWidgetsRenderer.renderExpressiveStack(context, weather, wPx, hPx, cPx, density)
+    ArtKind.DOT_MATRIX -> WidgetArtRenderer.renderDotMatrix(context, weather, wPx, hPx, cPx, density)
+    ArtKind.ASCII_OLED -> WidgetArtRenderer.renderAsciiOled(context, weather, wPx, hPx, cPx, density)
+    ArtKind.FULL_7DAY -> WidgetArtRenderer.renderFullForecastGlass(context, weather, wPx, hPx, cPx, density)
+}
+
 @Composable
-private fun ArtBitmapWidget(kind: ArtKind, landmark: Bitmap? = null) {
+private fun ArtBitmapWidget(kind: ArtKind) {
     val context = LocalContext.current
     val size = LocalSize.current
     val weather by WidgetHub.weather.collectAsState()
     val revision by WidgetHub.revision.collectAsState()
     val density = context.resources.displayMetrics.density
-    val cachedLandmark = landmark ?: remember(weather?.snapshot?.region, weather?.snapshot?.locationName, revision) {
-        val snap = weather?.snapshot
-        if (snap != null) {
-            LandmarkPhotoRepository.loadCached(context, snap.region, snap.locationName).also { bmp ->
-                if (bmp == null && kind == ArtKind.LANDMARK) {
-                    LandmarkPhotoRepository.prefetchAsync(context, snap.region, snap.locationName)
-                }
-            }
-        } else {
-            null
-        }
-    }
-    val bitmap = remember(weather?.snapshot, weather?.now, weather?.units, size, kind, cachedLandmark, revision) {
+    val bitmap = remember(weather?.snapshot, weather?.now, weather?.units, size, kind, revision) {
         val wPx = (size.width.value * density).toInt()
         val hPx = (size.height.value * density).toInt()
         val cPx = WIDGET_CORNER.value * density
-        when (kind) {
-            ArtKind.GLASS_PILL -> WidgetArtRenderer.renderGlassPillOrCard(context, weather, wPx, hPx, cPx, density)
-            ArtKind.DOT_MATRIX -> WidgetArtRenderer.renderDotMatrix(context, weather, wPx, hPx, cPx, density)
-            ArtKind.ASCII_OLED -> WidgetArtRenderer.renderAsciiOled(context, weather, wPx, hPx, cPx, density)
-            ArtKind.LANDMARK -> WidgetArtRenderer.renderLandmarkCard(context, weather, cachedLandmark, wPx, hPx, cPx, density)
-            ArtKind.BENTO -> WidgetArtRenderer.renderBentoDashboard(context, weather, wPx, hPx, cPx, density)
-            ArtKind.FULL_7DAY -> WidgetArtRenderer.renderFullForecastGlass(context, weather, wPx, hPx, cPx, density)
-        }
+        renderArtBitmap(context, kind, weather, wPx, hPx, cPx, density)
     }
-    Box(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .cornerRadius(WIDGET_CORNER)
-            .clickable(actionStartActivity(Intent(context, WeatherActivity::class.java))),
-    ) {
+    val mod = if (kind == ArtKind.EXPRESSIVE_SHAPE) {
+        GlanceModifier.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))
+    } else {
+        GlanceModifier.fillMaxSize().cornerRadius(WIDGET_CORNER).clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))
+    }
+    Box(modifier = mod) {
         Image(
             provider = ImageProvider(bitmap),
             contentDescription = null,

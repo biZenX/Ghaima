@@ -72,7 +72,7 @@ internal object ProviderHttp {
         val json = try {
             // Ask for place names in the app's own language, so an Arabic build shows القاهرة
             // and not Cairo.
-            val language = java.util.Locale.getDefault().language.ifBlank { "en" }
+            val language = dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value).language.ifBlank { "en" }
             JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=$language&format=json"))
         } catch (e: JSONException) {
             throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
@@ -98,7 +98,7 @@ internal object ProviderHttp {
     // The online reverse geocoder on its own. Best effort by design: it is the last resort, so a
     // failure returns null rather than failing a forecast that is otherwise fine.
     suspend fun networkReverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
-        val language = java.util.Locale.getDefault().language.ifBlank { "en" }
+        val language = dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value).language.ifBlank { "en" }
         val json = JSONObject(
             get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=$language"),
         )
