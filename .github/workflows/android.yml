@@ -28,7 +28,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       # The release signer is one keystore: alias "ghaima", certificate SHA-256
-      # 0b0cc6d2ff3cf9086b21cb463f5c564bcc225ba03f03d5afe946a3522a4abd67 (created 2026-12-13).
+      # 2db36632f5a6a2cb4f35f4416dddae85fd3a5754246ebbf8cfecfa64b67861e0 (v1.0.0 release signer).
       # Every APK a person installs must carry that certificate, or the next update will not
       # install over it. Any other keystore is not a release signer.
       - name: Restore release keystore
@@ -87,7 +87,7 @@ jobs:
             exit 1
           fi
           DIGEST=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
-          EXPECTED="0b0cc6d2ff3cf9086b21cb463f5c564bcc225ba03f03d5afe946a3522a4abd67"
+          EXPECTED="2db36632f5a6a2cb4f35f4416dddae85fd3a5754246ebbf8cfecfa64b67861e0"
           if [ "$DIGEST" != "$EXPECTED" ]; then
             echo "::error::$APK is signed with an unexpected certificate ($DIGEST). The release signer is pinned to $EXPECTED, and an APK signed with any other key cannot install over the builds people already have."
             exit 1
