@@ -40,6 +40,7 @@ keystore.properties
 *.keystore
 
 local.properties
+previews/
 .agents/
 *build.gradle.kts.bak
 

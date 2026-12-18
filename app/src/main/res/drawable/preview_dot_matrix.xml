@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Pure OLED Black Card -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M28,8 L172,8 A20,20 0 0,1 192,28 L192,172 A20,20 0 0,1 172,192 L28,192 A20,20 0 0,1 8,172 L8,28 A20,20 0 0,1 28,8 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2EFFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M28,9 L172,9 A19,19 0 0,1 191,28 L191,172 A19,19 0 0,1 172,191 L28,191 A19,19 0 0,1 9,172 L9,28 A19,19 0 0,1 28,9 Z" />
+    <!-- Top temperature & status bars -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M24,28 L60,28 L60,48 L24,48 Z" />
+    <path android:fillColor="#B3FFFFFF" android:pathData="M96,30 L174,30 L174,36 L96,36 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M112,42 L174,42 L174,48 L112,48 Z" />
+    <!-- Halftone dot-matrix cloud silhouette -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M94,82 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M104,82 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M114,82 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#E6FFFFFF" android:pathData="M84,92 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M94,92 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M104,92 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M114,92 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M124,92 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M64,102 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M74,102 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M84,102 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M94,102 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M104,102 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M114,102 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M124,102 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M134,102 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M144,102 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#99FFFFFF" android:pathData="M54,112 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M64,112 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M74,112 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M84,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M94,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M104,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M114,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M124,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M134,112 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 M144,112 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <!-- Bottom hourly columns -->
+    <path android:fillColor="#66FFFFFF" android:pathData="M26,154 L46,154 L46,160 L26,160 Z M70,154 L90,154 L90,160 L70,160 Z M114,154 L134,154 L134,160 L114,160 Z M158,154 L176,154 L176,160 L158,160 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M28,166 L44,166 L44,174 L28,174 Z M72,166 L88,166 L88,174 L72,174 Z M116,166 L132,166 L132,174 L116,174 Z M160,166 L174,166 L174,174 L160,174 Z" />
+</vector>

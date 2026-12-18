@@ -3,6 +3,8 @@ package dev.bizenx.ghaima.weather.widget
 import dev.bizenx.ghaima.ui.features.weather.conditionLabel
 import dev.bizenx.ghaima.ui.features.weather.displayCondition
 import dev.bizenx.ghaima.weather.model.WeatherCondition
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ class WeatherWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        if (!id.isHostedBy(context, WeatherWidgetReceiver::class.java)) return
         WidgetHub.refresh(context)
         provideContent {
             GlanceTheme {
@@ -230,13 +233,29 @@ object WeatherWidgetUpdater {
     fun updateAll(context: Context) {
         val app = context.applicationContext
         scope.launch {
-            
             runCatching { WidgetHub.refresh(app) }
-            runCatching { WeatherWidget().updateAll(app) }
-            runCatching { HourlyWidget().updateAll(app) }
-            runCatching { DailyWidget().updateAll(app) }
-            runCatching { NowcastWidget().updateAll(app) }
-            runCatching { AqiWidget().updateAll(app) }
+            runCatching { updateHosted(app) }
+        }
+    }
+
+    private suspend fun updateHosted(app: Context) {
+        val appWidgets = AppWidgetManager.getInstance(app)
+        val glance = GlanceAppWidgetManager(app)
+        val hosts = listOf(
+            WeatherWidgetReceiver::class.java to WeatherWidget(),
+            HourlyWidgetReceiver::class.java to HourlyWidget(),
+            DailyWidgetReceiver::class.java to DailyWidget(),
+            RainGlassWidgetReceiver::class.java to RainGlassWidget(),
+            DotMatrixWidgetReceiver::class.java to DotMatrixWidget(),
+            AsciiWeatherWidgetReceiver::class.java to AsciiWeatherWidget(),
+            LandmarkWidgetReceiver::class.java to LandmarkWidget(),
+            BentoForecastWidgetReceiver::class.java to BentoForecastWidget(),
+            FullForecastWidgetReceiver::class.java to FullForecastWidget(),
+        )
+        hosts.forEach { (receiver, widget) ->
+            appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
+                runCatching { widget.update(app, glance.getGlanceIdBy(appWidgetId)) }
+            }
         }
     }
 
@@ -249,6 +268,12 @@ object WeatherWidgetUpdater {
             runCatching { manager.setWidgetPreviews(WeatherWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(HourlyWidgetReceiver::class) }
             runCatching { manager.setWidgetPreviews(DailyWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(RainGlassWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(DotMatrixWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(AsciiWeatherWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(LandmarkWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(BentoForecastWidgetReceiver::class) }
+            runCatching { manager.setWidgetPreviews(FullForecastWidgetReceiver::class) }
         }
     }
 }

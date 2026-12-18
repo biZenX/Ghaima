@@ -53,15 +53,20 @@ class SettingsRepository(
         const val KEY_AI_API_KEY = "ai_api_key"
         const val KEY_AI_MODEL = "ai_model"
         const val KEY_AI_BASE_URL = "ai_base_url"
+        const val KEY_UNSPLASH_API_KEY = "unsplash_api_key"
         const val KEY_AQI_PROVIDER = "aqi_provider"
         const val KEY_RADAR_PROVIDER = "radar_provider"
         const val KEY_MORNING_SUMMARY = "morning_summary"
         const val KEY_MORNING_SUMMARY_HOUR = "morning_summary_hour"
         const val KEY_RAIN_ALERT = "rain_alert"
+        const val KEY_HEATWAVE_ALERT = "heatwave_alert"
+        const val KEY_DUST_ALERT = "dust_alert"
         const val KEY_SKY_ALERT = "sky_alert"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
+        const val KEY_LAST_HEATWAVE_ALERT = "last_heatwave_alert"
+        const val KEY_LAST_DUST_ALERT = "last_dust_alert"
         const val KEY_DEBUG_SIMULATED_WEATHER = "debug_simulated_weather"
         const val KEY_DEBUG_SIMULATED_ALERT = "debug_simulated_alert"
         const val KEY_DEBUG_SIMULATED_TIME = "debug_simulated_time"
@@ -154,6 +159,10 @@ class SettingsRepository(
 
     fun setWeatherApiKey(providerId: String, key: String?) = putString(weatherApiKeyName(providerId), key?.trim().orEmpty())
 
+    fun getUnsplashApiKey(): String? = getString(KEY_UNSPLASH_API_KEY, null)?.takeIf { it.isNotBlank() }
+
+    fun setUnsplashApiKey(key: String?) = putString(KEY_UNSPLASH_API_KEY, key?.trim().orEmpty())
+
     fun getWeatherLocationMode(): String = getString(KEY_WEATHER_LOCATION_MODE, "device") ?: "device"
     fun setWeatherLocationMode(mode: String) = putString(KEY_WEATHER_LOCATION_MODE, mode)
 
@@ -187,7 +196,6 @@ class SettingsRepository(
             network.length == 2 -> network
             else -> region
         }
-        android.util.Log.d("AtmoUnits", "sim=[$sim] network=[$network] region=[$region] -> [$resolved]")
         return resolved
     }
 
@@ -298,6 +306,10 @@ class SettingsRepository(
     fun setMorningSummaryHour(hour: Int) = putInt(KEY_MORNING_SUMMARY_HOUR, hour)
     fun isRainAlertEnabled(): Boolean = getBoolean(KEY_RAIN_ALERT, false)
     fun setRainAlertEnabled(enabled: Boolean) = putBoolean(KEY_RAIN_ALERT, enabled)
+    fun isHeatwaveAlertEnabled(): Boolean = getBoolean(KEY_HEATWAVE_ALERT, false)
+    fun setHeatwaveAlertEnabled(enabled: Boolean) = putBoolean(KEY_HEATWAVE_ALERT, enabled)
+    fun isDustAlertEnabled(): Boolean = getBoolean(KEY_DUST_ALERT, false)
+    fun setDustAlertEnabled(enabled: Boolean) = putBoolean(KEY_DUST_ALERT, enabled)
     fun isWallpaperEffectsEnabled(): Boolean = getBoolean(KEY_WALLPAPER_EFFECTS, true)
     fun setWallpaperEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_EFFECTS, enabled)
 
@@ -309,6 +321,10 @@ class SettingsRepository(
 
     fun getLastRainAlertMillis(): Long = prefs.getLong(KEY_LAST_RAIN_ALERT, 0L)
     fun setLastRainAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_RAIN_ALERT, millis).apply()
+    fun getLastHeatwaveAlertMillis(): Long = prefs.getLong(KEY_LAST_HEATWAVE_ALERT, 0L)
+    fun setLastHeatwaveAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_HEATWAVE_ALERT, millis).apply()
+    fun getLastDustAlertMillis(): Long = prefs.getLong(KEY_LAST_DUST_ALERT, 0L)
+    fun setLastDustAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_DUST_ALERT, millis).apply()
 
     fun getRadarProvider(): String = getString(KEY_RADAR_PROVIDER, RadarProviders.OFF_ID) ?: RadarProviders.OFF_ID
     fun setRadarProvider(id: String) = putString(KEY_RADAR_PROVIDER, id)

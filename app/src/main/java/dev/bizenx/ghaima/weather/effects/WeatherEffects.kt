@@ -95,21 +95,13 @@ private class LayerState(var layer: WeatherEffectLayer, val field: ParticleField
     var intensity = layer.intensity
     var slant = (layer as? WeatherEffectLayer.Rain)?.slant ?: 0f
     val dropPath = Path()
+    val scratchFall = Fall()
+    val scratchLanding = Landing()
+    val scratchLandingPrev = Landing()
     var brushes: Array<Brush>? = null
     var brushWidth = 0f
     var glow: Brush? = null
     var glowWidth = 0f
-
-    fun current(): WeatherEffectLayer = when (layer) {
-        is WeatherEffectLayer.Rain -> WeatherEffectLayer.Rain(intensity, slant)
-        is WeatherEffectLayer.Snow -> WeatherEffectLayer.Snow(intensity)
-        is WeatherEffectLayer.Hail -> WeatherEffectLayer.Hail(intensity)
-        is WeatherEffectLayer.Clouds -> WeatherEffectLayer.Clouds(intensity)
-        is WeatherEffectLayer.Fog -> WeatherEffectLayer.Fog(intensity)
-        is WeatherEffectLayer.SunGlow -> WeatherEffectLayer.SunGlow(intensity)
-        is WeatherEffectLayer.Stars -> WeatherEffectLayer.Stars(intensity)
-        is WeatherEffectLayer.Lightning -> WeatherEffectLayer.Lightning(intensity)
-    }
 
     val falling: Boolean get() = layer is WeatherEffectLayer.Rain || layer is WeatherEffectLayer.Snow || layer is WeatherEffectLayer.Hail
 }
@@ -170,7 +162,7 @@ private fun advance(states: MutableList<LayerState>, dt: Float) {
             val rain = state.layer as? WeatherEffectLayer.Rain
             if (rain != null) state.slant += (rain.slant - state.slant) * ease
         }
-        val wanted = particleCount(state.current())
+        val wanted = particleCount(state.layer, state.intensity)
         val scaled = if (state.layer is WeatherEffectLayer.Clouds || state.layer is WeatherEffectLayer.Fog) wanted else (wanted * scale).toInt().coerceAtLeast(4)
         state.field.count = scaled.coerceIn(0, state.field.capacity)
     }
@@ -294,13 +286,12 @@ fun WeatherEffects(
         clipPath(coverPath, ClipOp.Difference) {
             states.forEach { state ->
                 if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
-                val layer = state.current()
                 val fade = strength * state.level
-                when (layer) {
-                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
-                    is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, layer.intensity, fade)
+                when (state.layer) {
+                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, state.intensity, fade, fog = false)
+                    is WeatherEffectLayer.Fog -> drawClouds(state, t, state.intensity, fade, fog = true)
+                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, state.intensity, fade)
+                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, state.intensity, fade)
                     else -> Unit
                 }
             }
@@ -308,16 +299,14 @@ fun WeatherEffects(
         if (needsSurfaces) {
             clipPath(coverPath, ClipOp.Difference) {
                 states.forEach { state ->
-                    val layer = state.current()
                     val fade = strength * state.level
-                    when (layer) {
+                    when (val target = state.layer) {
                         is WeatherEffectLayer.Rain -> {
-                            val target = state.layer as WeatherEffectLayer.Rain
-                            val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
-                            drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, settledSurfaces)
+                            val ratio = (0.12f + 0.2f * state.intensity) / (0.12f + 0.2f * target.intensity)
+                            drawRain(state, target.intensity, state.slant, t + state.timeOffset, fade * ratio, settledSurfaces)
                         }
-                        is WeatherEffectLayer.Snow -> drawSnow(state.field, t, layer.intensity, fade, settledSurfaces, snowState)
-                        is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
+                        is WeatherEffectLayer.Snow -> drawSnow(state.field, t, state.intensity, fade, settledSurfaces, snowState)
+                        is WeatherEffectLayer.Hail -> drawHail(state, state.intensity, t, fade)
                         else -> Unit
                     }
                 }
@@ -347,27 +336,24 @@ class WeatherEffectsRenderer {
         with(scope) {
             states.forEach { state ->
                 if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
-                val layer = state.current()
                 val fade = strength * state.level
-                when (layer) {
-                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
-                    is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, layer.intensity, fade)
+                when (state.layer) {
+                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, state.intensity, fade, fog = false)
+                    is WeatherEffectLayer.Fog -> drawClouds(state, t, state.intensity, fade, fog = true)
+                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, state.intensity, fade)
+                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, state.intensity, fade)
                     else -> Unit
                 }
             }
             states.forEach { state ->
-                val layer = state.current()
                 val fade = strength * state.level
-                when (layer) {
+                when (val target = state.layer) {
                     is WeatherEffectLayer.Rain -> {
-                        val target = state.layer as WeatherEffectLayer.Rain
-                        val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
-                        drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, emptyList())
+                        val ratio = (0.12f + 0.2f * state.intensity) / (0.12f + 0.2f * target.intensity)
+                        drawRain(state, target.intensity, state.slant, t + state.timeOffset, fade * ratio, emptyList())
                     }
-                    is WeatherEffectLayer.Snow -> drawSnow(state.field, t, layer.intensity, fade, emptyList(), snowState)
-                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
+                    is WeatherEffectLayer.Snow -> drawSnow(state.field, t, state.intensity, fade, emptyList(), snowState)
+                    is WeatherEffectLayer.Hail -> drawHail(state, state.intensity, t, fade)
                     else -> Unit
                 }
             }
@@ -428,7 +414,7 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
         }
         val state = LayerState(layer, ParticleField.create(count, seed = index * 7919 + 17))
         when (layer) {
-            is WeatherEffectLayer.Rain -> behindCards(cover) { drawRain(state, layer, STILL_TIME_S, strength, emptyList()) }
+            is WeatherEffectLayer.Rain -> behindCards(cover) { drawRain(state, layer.intensity, layer.slant, STILL_TIME_S, strength, emptyList()) }
             is WeatherEffectLayer.Snow -> behindCards(cover) { drawSnow(state.field, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState) }
             is WeatherEffectLayer.Hail -> behindCards(cover) { drawHail(state, layer.intensity, STILL_TIME_S, strength) }
             is WeatherEffectLayer.Clouds -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false) }
@@ -455,35 +441,40 @@ private fun DrawScope.behindCards(cover: Path?, block: DrawScope.() -> Unit) {
     if (cover == null) block() else clipPath(cover, ClipOp.Difference, block)
 }
 
-private fun particleCount(layer: WeatherEffectLayer): Int = when (layer) {
-    is WeatherEffectLayer.Rain -> (6 + 55 * layer.intensity.pow(1.3f)).toInt()
-    is WeatherEffectLayer.Snow -> (20 + 60 * layer.intensity).toInt()
-    is WeatherEffectLayer.Hail -> (20 + 50 * layer.intensity).toInt()
-    is WeatherEffectLayer.Stars -> (50 + 90 * layer.intensity).toInt()
+private fun particleCount(layer: WeatherEffectLayer, intensity: Float = layer.intensity): Int = when (layer) {
+    is WeatherEffectLayer.Rain -> (6 + 55 * intensity.pow(1.3f)).toInt()
+    is WeatherEffectLayer.Snow -> (20 + 60 * intensity).toInt()
+    is WeatherEffectLayer.Hail -> (20 + 50 * intensity).toInt()
+    is WeatherEffectLayer.Stars -> (50 + 90 * intensity).toInt()
     is WeatherEffectLayer.Clouds, is WeatherEffectLayer.Fog -> 5
     is WeatherEffectLayer.SunGlow, is WeatherEffectLayer.Lightning -> 0
 }
 
 // Shared geometry: the draw pass and the haptic pass must agree on exactly when a drop lands.
-private class Fall(val cyclesPerSecond: Float, val span: Float, val impact: Float)
+private class Fall(var cyclesPerSecond: Float = 0f, var span: Float = 0f, var impact: Float = 0f)
 
 private fun rainLength(field: ParticleField, i: Int, intensity: Float, density: Density): Float =
     with(density) { (8.dp.toPx() + 10.dp.toPx() * intensity) * (0.6f + 0.4f * field.size[i]) }
 
-private fun rainFall(field: ParticleField, i: Int, intensity: Float, h: Float, density: Density): Fall {
+private fun rainFall(field: ParticleField, i: Int, intensity: Float, h: Float, density: Density, out: Fall = Fall()): Fall {
     val length = rainLength(field, i, intensity, density)
     val span = h + length
-    val cycles = RAIN_SPEED * (1.4f + 0.9f * field.speed[i]) * (0.8f + 0.4f * intensity) * h / span
-    return Fall(cycles, span, h / span)
+    out.cyclesPerSecond = RAIN_SPEED * (1.4f + 0.9f * field.speed[i]) * (0.8f + 0.4f * intensity) * h / span
+    out.span = span
+    out.impact = h / span
+    return out
 }
 
 private fun hailRadius(field: ParticleField, i: Int, density: Density): Float =
     with(density) { 1.6.dp.toPx() * (0.8f + 0.5f * field.size[i]) }
 
-private fun hailFall(field: ParticleField, i: Int, h: Float, density: Density): Fall {
+private fun hailFall(field: ParticleField, i: Int, h: Float, density: Density, out: Fall = Fall()): Fall {
     val radius = hailRadius(field, i, density)
     val span = h + radius * 2
-    return Fall(1.8f + field.speed[i], span, h / span)
+    out.cyclesPerSecond = 1.8f + field.speed[i]
+    out.span = span
+    out.impact = h / span
+    return out
 }
 
 private fun progress(field: ParticleField, i: Int, fall: Fall, t: Float): Float = (field.phase[i] + t * fall.cyclesPerSecond) % 1f
@@ -514,7 +505,7 @@ private fun emitHaptics(
         val offset = state.timeOffset
         when (val layer = state.layer) {
             is WeatherEffectLayer.Rain -> for (i in 0 until state.field.count) {
-                val fall = rainFall(state.field, i, layer.intensity, h, density)
+                val fall = rainFall(state.field, i, layer.intensity, h, density, state.scratchFall)
                 val before = progress(state.field, i, fall, previous + offset)
                 val after = progress(state.field, i, fall, now + offset)
                 if (crossed(before, after, fall.impact)) {
@@ -523,7 +514,7 @@ private fun emitHaptics(
                 }
             }
             is WeatherEffectLayer.Hail -> for (i in 0 until state.field.count) {
-                val fall = hailFall(state.field, i, h, density)
+                val fall = hailFall(state.field, i, h, density, state.scratchFall)
                 val before = progress(state.field, i, fall, previous)
                 val after = progress(state.field, i, fall, now)
                 if (crossed(before, after, fall.impact)) {
@@ -553,7 +544,7 @@ class RainSurface(val key: String, val rect: Rect, val cornerRadius: Float, val 
     }
 }
 
-private class Landing(val ledge: Float, val x: Float)
+private class Landing(var ledge: Float = 0f, var x: Float = 0f)
 
 private fun landingFor(
     surfaces: List<RainSurface>,
@@ -563,26 +554,31 @@ private fun landingFor(
     slant: Float,
     w: Float,
     h: Float,
+    out: Landing,
 ): Landing? {
     if (surfaces.isEmpty() || roll(i, cycle, SURFACE_SALT) >= SURFACE_DROP_SHARE) return null
     val depth = surfaceDepth(i, cycle)
     val fx = cycleX(i, cycle)
-    fun headX(at: Float) = wrap(fx * w + slant * (at - length), w) + slant * length
     var probe = h / 2f
     var ledge = Float.MAX_VALUE
     repeat(3) {
-        ledge = ledgeFor(surfaces, headX(probe), depth)
+        val hx = wrap(fx * w + slant * (probe - length), w) + slant * length
+        ledge = ledgeFor(surfaces, hx, depth)
         if (ledge == Float.MAX_VALUE) return null
         probe = ledge
     }
-    val x = headX(ledge)
+    val x = wrap(fx * w + slant * (ledge - length), w) + slant * length
     ledge = ledgeFor(surfaces, x, depth)
-    return if (ledge == Float.MAX_VALUE) null else Landing(ledge, x)
+    if (ledge == Float.MAX_VALUE) return null
+    out.ledge = ledge
+    out.x = x
+    return out
 }
 
 private fun DrawScope.drawRain(
     state: LayerState,
-    layer: WeatherEffectLayer.Rain,
+    intensity: Float,
+    slant: Float,
     t: Float,
     strength: Float,
     surfaces: List<RainSurface>,
@@ -592,39 +588,39 @@ private fun DrawScope.drawRain(
     val h = size.height
     val dropPath = state.dropPath
     for (i in 0 until field.count) {
-        val length = rainLength(field, i, layer.intensity, this)
-        val fall = rainFall(field, i, layer.intensity, h, this)
+        val length = rainLength(field, i, intensity, this)
+        val fall = rainFall(field, i, intensity, h, this, state.scratchFall)
         val p = progress(field, i, fall, t)
         val cycle = cycleOf(field, i, fall, t)
         val y = p * fall.span - length
-        val x = wrap(cycleX(i, cycle) * w + layer.slant * y, w)
+        val x = wrap(cycleX(i, cycle) * w + slant * y, w)
         var endY = y + length
-        var endX = x + layer.slant * length
-        val landing = landingFor(surfaces, i, cycle, length, layer.slant, w, h)
+        var endX = x + slant * length
+        val landing = landingFor(surfaces, i, cycle, length, slant, w, h, state.scratchLanding)
         var visible = true
         if (landing != null) {
             if (landing.ledge <= y) visible = false
             if (landing.ledge < endY) {
                 endY = landing.ledge
-                endX = x + layer.slant * (landing.ledge - y)
+                endX = x + slant * (landing.ledge - y)
             }
         }
-        val alpha = (0.12f + 0.2f * layer.intensity) * (0.6f + 0.4f * field.size[i]) * strength
+        val alpha = (0.12f + 0.2f * intensity) * (0.6f + 0.4f * field.size[i]) * strength
         if (visible) {
             val radius = 1.5.dp.toPx() * (0.75f + 0.5f * field.size[i])
             drawDrop(dropPath, x, y, endX, endY, radius, alpha * 1.6f)
         }
         // The splash belongs to whichever pass last hit something: this one, or the one that just wrapped around.
         for (c in cycle downTo cycle - 1) {
-            val hit = if (c == cycle) landing else landingFor(surfaces, i, c, length, layer.slant, w, h)
+            val hit = if (c == cycle) landing else landingFor(surfaces, i, c, length, slant, w, h, state.scratchLandingPrev)
             val impact = hit?.let { it.ledge / fall.span } ?: fall.impact
             val since = ((cycle - c) + p - impact) / fall.cyclesPerSecond
             if (since < 0f || since > SPLASH_S) continue
             if (hit != null) {
-                drawSplash(since, hit.x, hit.ledge, (0.3f + 0.3f * layer.intensity) * strength)
+                drawSplash(since, hit.x, hit.ledge, (0.3f + 0.3f * intensity) * strength)
             } else if (roll(i, c, SPLASH_SALT) < SPLASH_SHARE) {
-                val bx = wrap(cycleX(i, c) * w + layer.slant * (h - length), w) + layer.slant * length
-                drawSplash(since, bx, h - 2.dp.toPx(), (0.2f + 0.25f * layer.intensity) * strength)
+                val bx = wrap(cycleX(i, c) * w + slant * (h - length), w) + slant * length
+                drawSplash(since, bx, h - 2.dp.toPx(), (0.2f + 0.25f * intensity) * strength)
             }
         }
     }
@@ -736,6 +732,10 @@ private class Falling(val t0: Float, val x: Float, val y0: Float, val r: Float, 
 private class SnowState {
     val piles = HashMap<String, FloatArray>()
     val falling = ArrayList<Falling>()
+    val pilePath = Path()
+    val pileXs = ArrayList<Float>()
+    val scratchFlakeBefore = Flake()
+    val scratchFlakeAfter = Flake()
     var tick = 0
     var lastMove = 0f
     var settled = false
@@ -757,16 +757,18 @@ private fun dismissPiles(state: SnowState, surfaces: List<RainSurface>, now: Flo
     state.piles.clear()
 }
 
-private class Flake(val x: Float, val y: Float, val radius: Float, val cycle: Int)
+private class Flake(var x: Float = 0f, var y: Float = 0f, var radius: Float = 0f, var cycle: Int = 0)
 
-private fun flakeAt(field: ParticleField, i: Int, t: Float, w: Float, h: Float, density: Float): Flake {
+private fun flakeAt(field: ParticleField, i: Int, t: Float, w: Float, h: Float, density: Float, out: Flake = Flake()): Flake {
     val radius = (1.4f + 1.8f * field.size[i]) * density
     val span = h + radius * 2
     val rate = 0.08f + 0.1f * field.speed[i]
     val raw = field.phase[i] + t * rate
-    val y = (raw % 1f) * span - radius
-    val x = wrap(field.x[i] * w + sin(t * 0.8f + field.phase[i] * TWO_PI) * 10f * density, w)
-    return Flake(x, y, radius, floor(raw).toInt())
+    out.y = (raw % 1f) * span - radius
+    out.x = wrap(field.x[i] * w + sin(t * 0.8f + field.phase[i] * TWO_PI) * 10f * density, w)
+    out.radius = radius
+    out.cycle = floor(raw).toInt()
+    return out
 }
 
 private fun settleSnow(
@@ -816,7 +818,7 @@ private fun settleSnow(
     }
 }
 
-private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Float) {
+private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Float, state: SnowState) {
     val density = this.density
     val bucket = PILE_BUCKET_DP.dp.toPx()
     val rect = surface.rect
@@ -831,8 +833,10 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
         }
         var end = b
         while (end + 1 <= last && pile[end + 1] > eps) end++
-        val path = Path()
-        val xs = ArrayList<Float>()
+        val path = state.pilePath
+        path.rewind()
+        val xs = state.pileXs
+        xs.clear()
         for (k in (b - 1)..(end + 1)) {
             val x = (surface.anchorLeft + (k + 0.5f) * bucket).coerceIn(rect.left, rect.right)
             val height = if (k < b || k > end) 0f else pile[k]
@@ -857,7 +861,7 @@ private fun DrawScope.drawSnow(
 ) {
     val density = this.density
     for (i in 0 until field.count) {
-        val flake = flakeAt(field, i, t, size.width, size.height, density)
+        val flake = flakeAt(field, i, t, size.width, size.height, density, state.scratchFlakeAfter)
         if (surfaces.isNotEmpty()) {
             val ledge = ledgeFor(surfaces, flake.x, surfaceDepth(i, flake.cycle))
             if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
@@ -866,7 +870,7 @@ private fun DrawScope.drawSnow(
     }
     for (surface in surfaces) {
         val pile = state.piles[surface.key] ?: continue
-        drawPile(surface, pile, 0.95f * strength.coerceAtMost(1f))
+        drawPile(surface, pile, 0.95f * strength.coerceAtMost(1f), state)
     }
     for (chunk in state.falling) {
         val dt = t - chunk.t0
@@ -936,11 +940,8 @@ private fun DrawScope.drawStars(field: ParticleField, t: Float, intensity: Float
         if (alpha <= 0.01f) continue
         if (magnitude > 0.6f) {
             val glow = radius * 3f
-            drawCircle(
-                Brush.radialGradient(listOf(color.copy(alpha = alpha * 0.18f), Color.Transparent), center = center, radius = glow),
-                glow,
-                center,
-            )
+            drawCircle(color.copy(alpha = alpha * 0.06f), glow, center)
+            drawCircle(color.copy(alpha = alpha * 0.14f), glow * 0.55f, center)
         }
         drawCircle(color.copy(alpha = alpha), radius, center)
     }

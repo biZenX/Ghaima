@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Frosted 7-day glass container -->
+    <path
+        android:fillColor="#CC1A2738"
+        android:pathData="M24,6 L296,6 A18,18 0 0,1 314,24 L314,156 A18,18 0 0,1 296,174 L24,174 A18,18 0 0,1 6,156 L6,24 A18,18 0 0,1 24,6 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M24,7 L296,7 A17,17 0 0,1 313,24 L313,156 A17,17 0 0,1 296,173 L24,173 A17,17 0 0,1 7,156 L7,24 A17,17 0 0,1 24,7 Z" />
+    <!-- Top pills: Sunrise/Sunset + Rain % -->
+    <path android:fillColor="#33FFFFFF" android:pathData="M26,20 L184,20 A12,12 0 0,1 196,32 L196,42 A12,12 0 0,1 184,54 L26,54 A12,12 0 0,1 14,42 L14,32 A12,12 0 0,1 26,20 Z" />
+    <path android:fillColor="#33FFFFFF" android:pathData="M216,20 L294,20 A12,12 0 0,1 306,32 L306,42 A12,12 0 0,1 294,54 L216,54 A12,12 0 0,1 204,42 L204,32 A12,12 0 0,1 216,20 Z" />
+    <!-- 7 Vertical Day Capsules -->
+    <path android:fillColor="#29FFFFFF" android:pathData="M22,74 L46,74 A10,10 0 0,1 56,84 L56,152 A10,10 0 0,1 46,162 L22,162 A10,10 0 0,1 12,152 L12,84 A10,10 0 0,1 22,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M64,74 L88,74 A10,10 0 0,1 98,84 L98,152 A10,10 0 0,1 88,162 L64,162 A10,10 0 0,1 54,152 L54,84 A10,10 0 0,1 64,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M106,74 L130,74 A10,10 0 0,1 140,84 L140,152 A10,10 0 0,1 130,162 L106,162 A10,10 0 0,1 96,152 L96,84 A10,10 0 0,1 106,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M148,74 L172,74 A10,10 0 0,1 182,84 L182,152 A10,10 0 0,1 172,162 L148,162 A10,10 0 0,1 138,152 L138,84 A10,10 0 0,1 148,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M190,74 L214,74 A10,10 0 0,1 224,84 L224,152 A10,10 0 0,1 214,162 L190,162 A10,10 0 0,1 180,152 L180,84 A10,10 0 0,1 190,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M232,74 L256,74 A10,10 0 0,1 266,84 L266,152 A10,10 0 0,1 256,162 L232,162 A10,10 0 0,1 222,152 L222,84 A10,10 0 0,1 232,74 Z" />
+    <path android:fillColor="#29FFFFFF" android:pathData="M274,74 L298,74 A10,10 0 0,1 308,84 L308,152 A10,10 0 0,1 298,162 L274,162 A10,10 0 0,1 264,152 L264,84 A10,10 0 0,1 274,74 Z" />
+</vector>

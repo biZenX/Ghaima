@@ -31,6 +31,10 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     style: WeatherIconStyle = LocalWeatherIconStyle.current,
 ) {
+    if (style == WeatherIconStyle.GLASS) {
+        LiquidGlassWeatherIcon(slot = slot, modifier = modifier)
+        return
+    }
     val painter = painterResource(style.icon(slot))
     if (style.tintable) {
         Icon(painter, contentDescription = null, tint = tint, modifier = modifier)

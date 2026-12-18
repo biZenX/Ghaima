@@ -37,8 +37,14 @@ private object RainOnGlassApi33 {
     @Composable
     fun apply(modifier: Modifier, intensity: () -> Float, slant: () -> Float, density: Float, light: () -> Offset): Modifier {
         val shader = remember { runCatching { RuntimeShader(SOURCE) }.getOrNull() } ?: return modifier
-        val time = remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(Unit) {
+        val accessibility = rememberAccessibilityGlassState()
+        if (accessibility.reduceTransparency) return modifier
+        val time = remember { mutableFloatStateOf(if (accessibility.reduceMotion) 4.2f else 0f) }
+        LaunchedEffect(accessibility.reduceMotion) {
+            if (accessibility.reduceMotion) {
+                time.floatValue = 4.2f // Clean static refracting rain droplets when reduceMotion is active
+                return@LaunchedEffect
+            }
             val start = withFrameNanos { it }
             var last = start
             while (true) {

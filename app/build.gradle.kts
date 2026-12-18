@@ -26,6 +26,14 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+val unsplashAccessKey: String =
+    (localProperties.getProperty("UNSPLASH_ACCESS_KEY") ?: System.getenv("UNSPLASH_ACCESS_KEY") ?: "").trim()
+
 fun signingValue(key: String, env: String): String? =
     keystoreProperties.getProperty(key) ?: System.getenv(env)
 
@@ -49,8 +57,9 @@ android {
         applicationId = "dev.bizenx.ghaima"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.0.12"
+        versionCode = 21
+        versionName = "1.0.0"
+        buildConfigField("String", "UNSPLASH_ACCESS_KEY", "\"$unsplashAccessKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -10,18 +10,11 @@
 package dev.bizenx.ghaima.ui.features.weather
 
 import android.os.Build
-import android.provider.Settings
-import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -76,38 +69,9 @@ internal fun GlassBackdrop(
 ) {
     val context = LocalContext.current
     val isPowerSave = remember(context) { dev.bizenx.ghaima.utils.DeviceUtils.isPowerSaveMode(context) }
-    // A switch the screenshot harness flips to capture the page with and without the backdrop. The
-    // two frames must differ inside a card; if they do not, the backdrop is drawing nothing.
-    // Read while the page is alive, not once: the screenshot harness flips this between two
-    // captures of the same frame, and a relaunch between them would move the sky and make the pair
-    // incomparable.
-    var switchedOff by remember { mutableStateOf(readGlassSwitch(context)) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(250)
-            switchedOff = readGlassSwitch(context)
-        }
-    }
-    // The card glass is one offscreen layer holding a still sky, so it costs nothing per frame and
-    // it is not part of the effects budget. It is off only when the device is in power save, when
-    // the platform cannot blur, or when the screenshot harness asks for the comparison frame.
-    //
-    // Compatibility mode deliberately does not appear here. Its "no glass" switch is about the rain
-    // running down the screen, and compatibility mode is also switched on by a low-end device
-    // guess, so letting it gate the card backdrop is how the whole page went flat.
-    val enabled =
-        !switchedOff && !isPowerSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val enabled = !isPowerSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     GlassBackdropStats.enabled = enabled
-    val lastLogged = remember { intArrayOf(-1) }
     if (!enabled) {
-        if (lastLogged[0] != -2) {
-            Log.d(
-                "AtmoGlass",
-                "backdrop off: switchedOff=$switchedOff powerSave=$isPowerSave " +
-                    "level=${EffectQuality.level} sdk=${Build.VERSION.SDK_INT}",
-            )
-            lastLogged[0] = -2
-        }
         GlassBackdropStats.maskedRects = 0
         GlassBackdropStats.registeredSurfaces = surfaces.size
         return
@@ -142,13 +106,6 @@ internal fun GlassBackdrop(
             }
             GlassBackdropStats.maskedRects = masked
             GlassBackdropStats.registeredSurfaces = surfaces.size
-            if (masked != lastLogged[0]) {
-                Log.d("AtmoGlass", "masked=$masked registered=${surfaces.size}")
-                lastLogged[0] = masked
-            }
         }
     }
 }
-
-private fun readGlassSwitch(context: android.content.Context): Boolean =
-    Settings.Global.getInt(context.contentResolver, "atmo_no_glass", 0) == 1

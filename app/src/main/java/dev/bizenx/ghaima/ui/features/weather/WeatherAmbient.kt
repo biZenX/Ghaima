@@ -57,7 +57,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
 import dev.bizenx.ghaima.utils.CompatibilityMode
+import dev.bizenx.ghaima.ui.modifiers.frostMicroCrystals
 import dev.bizenx.ghaima.ui.modifiers.rainOnGlass
+import dev.bizenx.ghaima.ui.modifiers.rememberAccessibilityGlassState
+import dev.bizenx.ghaima.ui.modifiers.stormVolumetricGlass
 import dev.bizenx.ghaima.weather.effects.WeatherEffectLayer
 import dev.bizenx.ghaima.weather.effects.WeatherEffectSpec
 import dev.bizenx.ghaima.weather.effects.WeatherEffects
@@ -102,16 +105,8 @@ internal fun BoxScope.WeatherSkyBackground(
     collapse: () -> Float,
     rise: () -> Float = { 1f },
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Box(Modifier.matchParentSize().background(pageSkyBrush(palette)))
-    // A measurement switch, not a feature: with it on the sky body is skipped so the same launch
-    // script can say what that drawing costs per frame. Off by default and only read in debug.
-    val skipSky = dev.bizenx.ghaima.BuildConfig.DEBUG && remember {
-        android.provider.Settings.Global.getInt(
-            context.contentResolver, "atmo_no_sky_body", 0,
-        ) == 1
-    }
-    if (!skipSky) snapshot?.let { SkyBody(it, now, collapse, rise) }
+    Box(Modifier.fillMaxSize().background(pageSkyBrush(palette)))
+    snapshot?.let { SkyBody(it, now, collapse, rise) }
     LocationScene(snapshot, palette, collapse)
 }
 
@@ -199,22 +194,38 @@ internal fun Modifier.weatherGlass(
     rise: () -> Float = { 1f },
 ): Modifier {
     val density = LocalDensity.current
+    val accessibility = rememberAccessibilityGlassState()
     val rain = spec.layers.filterIsInstance<WeatherEffectLayer.Rain>().maxByOrNull { it.intensity }.takeIf { enabled }
+    val snow = spec.layers.filterIsInstance<WeatherEffectLayer.Snow>().maxByOrNull { it.intensity }.takeIf { enabled }
+    val lightning = spec.layers.filterIsInstance<WeatherEffectLayer.Lightning>().maxByOrNull { it.intensity }.takeIf { enabled }
+    val windKph = (snapshot?.windKph ?: 12.0).toFloat()
+    val windVec = Offset((windKph / 35f).coerceIn(0.25f, 1.8f), 0.18f)
     val skyHeightPx = with(density) { SKY_HEIGHT.toPx() }
     val collapseShiftPx = with(density) { 60.dp.toPx() }
     val fallbackYPx = with(density) { 150.dp.toPx() }
-    return rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
-        val sky = snapshot?.let { skyState(it, now()) }
-        if (sky == null) {
-            Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
-        } else {
-            val t = sky.first * rise()
-            Offset(
-                0.9f - 0.8f * t,
-                skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
-            )
+    return this
+        .rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
+            val sky = snapshot?.let { skyState(it, now()) }
+            if (sky == null) {
+                Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
+            } else {
+                val t = sky.first * rise()
+                Offset(
+                    0.9f - 0.8f * t,
+                    skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
+                )
+            }
         }
-    }
+        .frostMicroCrystals(
+            intensity = (snow?.intensity ?: 0f) * intensityScale,
+            windVector = windVec,
+            accessibility = accessibility,
+        )
+        .stormVolumetricGlass(
+            intensity = (lightning?.intensity ?: 0f) * intensityScale,
+            windSlant = (rain?.slant ?: 0.25f).coerceAtLeast(0.2f),
+            accessibility = accessibility,
+        )
 }
 
 @Composable

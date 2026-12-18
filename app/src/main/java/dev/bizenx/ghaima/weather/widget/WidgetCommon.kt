@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -7,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceTheme
@@ -15,6 +17,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -60,7 +63,8 @@ internal fun WidgetSurface(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val ambient = if (mode == WidgetBackground.AMBIENT) {
+    val showRainLoop = mode == WidgetBackground.AMBIENT && rainLoopEnabled(weather)
+    val ambient = if (mode == WidgetBackground.AMBIENT && !showRainLoop) {
         remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
@@ -82,10 +86,7 @@ internal fun WidgetSurface(
         background
     }
     Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(Intent(context, WeatherActivity::class.java)))) {
-        // The rain loop sits behind everything, its own art already carrying the sky and the plate.
-        // Debug only for now: it is a design study, and the shipping widget keeps its drawn sky until
-        // the design is chosen.
-        if (rainLoopEnabled(context)) {
+        if (showRainLoop) {
             val wide = size.width > size.height * 1.4f
             Image(
                 provider = ImageProvider(if (wide) R.drawable.ghaima_rain_loop_4x2 else R.drawable.ghaima_rain_loop_2x2),
@@ -107,9 +108,19 @@ internal fun WidgetSurface(
 }
 
 /**
- * Whether the widget draws the study's animated rain loop. Debug builds only, and only when the
- * capture harness has switched it on, so the shipping widget never changes by accident.
+ * Enables the animated rain-on-frosted-glass loop on API 28+ when current weather has rain.
  */
-internal fun rainLoopEnabled(context: Context): Boolean =
-    dev.bizenx.ghaima.BuildConfig.DEBUG &&
-        context.getSharedPreferences("widget_probe", Context.MODE_PRIVATE).getBoolean("rain_loop", false)
+internal fun rainLoopEnabled(weather: WidgetWeather?): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return false
+    val condition = weather?.snapshot?.condition ?: return false
+    return condition == dev.bizenx.ghaima.weather.model.WeatherCondition.DRIZZLE ||
+        condition == dev.bizenx.ghaima.weather.model.WeatherCondition.RAIN ||
+        condition == dev.bizenx.ghaima.weather.model.WeatherCondition.HEAVY_RAIN ||
+        condition == dev.bizenx.ghaima.weather.model.WeatherCondition.THUNDERSTORM ||
+        condition == dev.bizenx.ghaima.weather.model.WeatherCondition.SLEET
+}
+
+internal fun GlanceId.isHostedBy(context: Context, receiver: Class<*>): Boolean = runCatching {
+    val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(this)
+    AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className == receiver.name
+}.getOrDefault(false)

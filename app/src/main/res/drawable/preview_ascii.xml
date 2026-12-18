@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Pure OLED Black Card -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M28,8 L172,8 A20,20 0 0,1 192,28 L192,172 A20,20 0 0,1 172,192 L28,192 A20,20 0 0,1 8,172 L8,28 A20,20 0 0,1 28,8 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2EFFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M28,9 L172,9 A19,19 0 0,1 191,28 L191,172 A19,19 0 0,1 172,191 L28,191 A19,19 0 0,1 9,172 L9,28 A19,19 0 0,1 28,9 Z" />
+    <!-- Minimalist ASCII-style wireframe cloud -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M82,58 L116,58 M62,74 L76,74 M86,74 C86,66 94,62 100,62 C106,62 114,66 114,74 M124,74 L138,74 M52,92 L148,92" />
+    <!-- Bottom City & Temp -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M24,158 L104,158 L104,172 L24,172 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M142,158 L176,158 L176,172 L142,172 Z" />
+</vector>

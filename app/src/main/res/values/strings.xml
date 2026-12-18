@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">jawwi</string>
-    <string name="app_slug" translatable="false">jawwi</string>
+    <string name="app_name">Ghaima</string>
+    <string name="app_slug" translatable="false">Ghaima</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_save">Save</string>
     <string name="action_search">Search</string>
@@ -75,8 +75,8 @@
     <string name="weather_search_city">Search for a city</string>
     <string name="weather_search_no_results">No cities found</string>
     <string name="weather_section_display">Display</string>
-    <string name="island_provider_label">jawwi</string>
-    <string name="island_provider_description">jawwi wants to show live weather, alerts and forecasts on your island.</string>
+    <string name="island_provider_label">Ghaima</string>
+    <string name="island_provider_description">Ghaima wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
     <string name="screensaver_show_forecast">Show forecast</string>
@@ -102,11 +102,11 @@
     <string name="weather_icon_style_phosphor">Phosphor</string>
     <string name="weather_icon_style_tabler">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label">jawwi</string>
-    <string name="widget_hourly_label">jawwi hourly</string>
+    <string name="widget_weather_label">Ghaima</string>
+    <string name="widget_hourly_label">Ghaima hourly</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
-    <string name="widget_daily_label">jawwi daily</string>
+    <string name="widget_daily_label">Ghaima daily</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
     <string name="widget_config_title">Widget background</string>
     <string name="widget_config_section_background">Background</string>
@@ -118,7 +118,7 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_material">Material</string>
-    <string name="widget_weather_empty">Open jawwi</string>
+    <string name="widget_weather_empty">Open Ghaima</string>
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
     <string name="weather_units_system">System</string>
@@ -131,7 +131,7 @@
     <string name="weather_refresh">Refresh</string>
     <string name="weather_open_settings">Settings</string>
     <string name="settings_activity_label">Settings</string>
-    <string name="app_developer_name">Monk</string>
+    <string name="app_developer_name">Abdulrhman</string>
     <string name="developed_by_format">Developed by %1$s\nwith ❤️</string>
     <string name="action_website">Website</string>
     <string name="action_contact">Contact</string>
@@ -157,10 +157,10 @@
     <string name="weather_units_scientific">Scientific</string>
     <string name="about_version_format">%1$s v%2$s</string>
     <string name="about_avatar_description">Developer photo</string>
-    <string name="about_email_subject">Hello from jawwi</string>
+    <string name="about_email_subject">Hello from Ghaima</string>
     <string name="version_unknown">Unknown</string>
     <string name="app_description">Weather is also Essential</string>
-    <string name="licenses_credits_subtitle">Open source projects powering jawwi</string>
+    <string name="licenses_credits_subtitle">Open source projects powering Ghaima</string>
     <string name="developer_options_title">Developer Options</string>
     <string name="developer_options_enabled">Developer options enabled</string>
     <string name="developer_options_disabled">Developer options disabled</string>
@@ -218,7 +218,7 @@
     <string name="sky_first_snow">First snow of the season</string>
     <string name="sky_aurora">Aurora possible</string>
     <string name="share_save">Save</string>
-    <string name="share_saved">Saved to Pictures/jawwi</string>
+    <string name="share_saved">Saved to Pictures/Ghaima</string>
     <string name="share_save_failed">Couldn\'t save the image</string>
     <string name="share_time_now">Now</string>
     <string name="share_rain">Rain</string>
@@ -236,10 +236,10 @@
     <string name="precise_location_title">Improve location accuracy</string>
     <string name="precise_location_on">Precise</string>
     <string name="precise_location_off">Approximate</string>
-    <string name="precise_location_info">jawwi works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. jawwi never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
+    <string name="precise_location_info">Ghaima works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Ghaima never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
     <string name="onboarding_thanks">Thank you for the support &lt;3</string>
-    <string name="welcome_title">Welcome to jawwi</string>
-    <string name="welcome_developer_attribution">Made by Monk</string>
+    <string name="welcome_title">Welcome to Ghaima</string>
+    <string name="welcome_developer_attribution">Made by Abdulrhman</string>
     <string name="action_lets_begin">Let\'s begin</string>
     <string name="onboarding_location_title">Location Preferences</string>
     <string name="onboarding_location_subtitle">Allow location access, or search for a city instead. You can change this any time.</string>
@@ -399,9 +399,9 @@
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
-    <string name="widget_nowcast_label">jawwi rain</string>
+    <string name="widget_nowcast_label">Ghaima rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
-    <string name="widget_aqi_label">jawwi air quality</string>
+    <string name="widget_aqi_label">Ghaima air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
     <string name="history_title">Last 30 days</string>
     <string name="history_actual">Daily high</string>
@@ -411,12 +411,44 @@
     <string name="nowcast_two_hours">2 h</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
-    <string name="dev_notification_blocked">Notifications are blocked for jawwi</string>
+    <string name="dev_notification_blocked">Notifications are blocked for Ghaima</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
     <string name="weather_units_decimals">Decimal places</string>
     <string name="weather_decimals_none">None</string>
     <string name="weather_decimals_one">1 place</string>
     <string name="weather_decimals_two">2 places</string>
+    <string name="notify_heatwave_alert">Heatwave alerts</string>
+    <string name="notify_dust_alert">Dust storm alerts</string>
+    <string name="notify_channel_heatwave">Heatwave alerts</string>
+    <string name="notify_channel_dust">Dust storm alerts</string>
+    <string name="notify_heatwave_title">Heatwave alert</string>
+    <string name="notify_heatwave_body">High temperatures reaching %1$s in %2$s. Stay hydrated and avoid direct midday sun.</string>
+    <string name="notify_dust_title">Dust storm alert</string>
+    <string name="notify_dust_body">Strong winds and dusty air expected in %1$s. Limit outdoor exposure.</string>
+    <string name="settings_advanced_title">Advanced settings</string>
+    <string name="settings_advanced_subtitle">Weather provider, forecast model, and extra options</string>
+    <string name="settings_widgets_title">Home screen widgets</string>
+    <string name="settings_widgets_subtitle">Add Ghaima glass and animated rain widgets to your home screen</string>
+    <string name="settings_widgets_pin_button">Pin widget to home screen</string>
+    <string name="settings_widgets_pin_unsupported">Long-press your home screen to add widgets</string>
+    <string name="widget_rain_glass_label">Ghaima Rain Glass</string>
+    <string name="widget_rain_glass_description">Animated rain drops on frosted glass</string>
+    <string name="widget_dot_matrix_label">Ghaima Dot Matrix</string>
+    <string name="widget_dot_matrix_description">OLED halftone dot-matrix cloud and hourly forecast</string>
+    <string name="widget_ascii_label">Ghaima ASCII</string>
+    <string name="widget_ascii_description">Minimalist OLED ASCII weather widget</string>
+    <string name="weather_icon_style_liquid_glass">Liquid Glass</string>
+    <string name="uv_level_low">Low</string>
+    <string name="uv_level_moderate">Moderate</string>
+    <string name="uv_level_high">High</string>
+    <string name="uv_level_very_high">Very high</string>
+    <string name="uv_level_extreme">Extreme</string>
+    <string name="widget_landmark_label">Ghaima City Landmark</string>
+    <string name="widget_landmark_description">Live weather paired with your city\'s iconic landmark</string>
+    <string name="widget_bento_label">Ghaima Bento Forecast</string>
+    <string name="widget_bento_description">Split hourly sky card and 4-day dark forecast</string>
+    <string name="widget_full_7day_label">Ghaima 7-Day Glass</string>
+    <string name="widget_full_7day_description">Sunrise, sunset, rain chance, and 7-day capsules</string>
     <string name="wind_from">from %1$s</string>
     <string-array name="wind_directions">
         <item>north</item>
@@ -428,4 +460,6 @@
         <item>west</item>
         <item>north-west</item>
     </string-array>
+    <string name="unsplash_api_key_title">Unsplash API key (optional, HD landmarks)</string>
+    <string name="unsplash_get_api_key">Get free key</string>
 </resources>

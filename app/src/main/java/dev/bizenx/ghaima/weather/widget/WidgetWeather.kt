@@ -55,4 +55,8 @@ internal object WidgetHub {
         _weather.value = loadWidgetWeather(context)
         _revision.value += 1
     }
+
+    fun bumpRevision() {
+        _revision.value += 1
+    }
 }

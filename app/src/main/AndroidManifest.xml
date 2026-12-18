@@ -93,27 +93,75 @@
         </receiver>
 
         <receiver
-            android:name=".weather.widget.NowcastWidgetReceiver"
+            android:name=".weather.widget.RainGlassWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_nowcast_label">
+            android:label="@string/widget_rain_glass_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/nowcast_widget_info" />
+                android:resource="@xml/rain_glass_widget_info" />
         </receiver>
 
         <receiver
-            android:name=".weather.widget.AqiWidgetReceiver"
+            android:name=".weather.widget.DotMatrixWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_aqi_label">
+            android:label="@string/widget_dot_matrix_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/aqi_widget_info" />
+                android:resource="@xml/dot_matrix_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.AsciiWeatherWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_ascii_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ascii_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.LandmarkWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_landmark_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/landmark_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.BentoForecastWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_bento_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bento_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.FullForecastWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_full_7day_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/full_7day_widget_info" />
         </receiver>
 
         <service

@@ -442,27 +442,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
-                TimedSection("sky") { WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue }) }
-                // The same sky, blurred, kept only under the cards: what a card shows through its
-                // tint is the sky as it actually is at that spot, diffused by the glass.
-                TimedSection("glass") {
-                    GlassBackdrop(
-                        snapshot = snapshot,
-                        now = presentation.clock,
-                        palette = palette,
-                        collapse = { collapse.floatValue },
-                        surfaces = rainSurfaces,
-                    )
-                }
-                // The isolation band is the header's measured height plus a feather at every scroll
-                // position. It used to blend towards the header height with the collapse fraction, so
-                // during the transition the band was shorter than the header and cards showed through.
+                WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
                 val headerFeatherPx = with(density) { 40.dp.toPx() }
-                // Upstream's own numbers, from WeatherDetailSheet.kt lines 413-420 of
-                // sameerasw/Overcast at 19ae75a: the band is a 36 dp fade at rest and grows to the
-                // header's measured bottom plus 40 dp only as the header collapses. Applying the
-                // collapsed height at rest was the whole defect: it hung over the first card row,
-                // over the moon and over the stars, and that is what he saw as washed art.
                 val topFadePx = if (headerBottom.floatValue > 0f) {
                     val expandedFade = with(density) { 36.dp.toPx() }
                     val collapsedFade = headerBottom.floatValue + headerFeatherPx
@@ -470,10 +451,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 } else {
                     0f
                 }
-                val isolationRamp = headerIsolationRamp(collapse.floatValue)
                 if (effectRamp > 0f) {
                     val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
-                    TimedSection("effects") {
                     WeatherEffects(
                         spec = effectSpec,
                         modifier = Modifier
@@ -504,10 +483,12 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         },
                         scrollTick = { scrollTick.intValue },
                     )
-                    }
                 }
                 val scrollState = rememberScrollState()
                 val wide = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+                LaunchedEffect(wide) {
+                    if (wide) collapse.floatValue = 0f else if (scrollState.value > 0) collapse.floatValue = 1f
+                }
                 val fold by rememberVerticalFold()
                 val rootWidth = rootWidthPx.intValue
                 val foldSplit = fold?.takeIf { rootWidth > 0 && it.left > 0 && it.right < rootWidth }
@@ -926,15 +907,14 @@ internal val SKY_HEIGHT = 360.dp
 
 @Composable
 internal fun SkyBody(snapshot: WeatherSnapshot, now: () -> Long, collapse: () -> Float, rise: () -> Float = { 1f }) {
-    val hide = (1f - collapse() * 1.6f).coerceIn(0f, 1f)
-    if (hide <= 0f) return
     Canvas(
         Modifier
             .fillMaxWidth()
             .height(SKY_HEIGHT)
             .graphicsLayer { translationY = -collapse() * 60.dp.toPx() },
     ) {
-        drawSkyBody(snapshot, now(), hide, rise())
+        val hide = (1f - collapse() * 1.6f).coerceIn(0f, 1f)
+        if (hide > 0f) drawSkyBody(snapshot, now(), hide, rise())
     }
 }
 
@@ -1117,29 +1097,25 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     // tall in an 884 px frame with a stroke 0.020 of that, which is this face at its lightest. An
     // earlier recording showed a smaller bold reading; that recording is superseded.
     val expanded = minOf(if (number.length >= 3) 290f else 390f, heightCap)
-    // The lightest weight and the narrow width at rest, which is what his current app shows: a
-    // stroke 0.020 of the cap. It eases to the bold condensed state as the header collapses.
-    val weightAxis = lerp(1f, 800f, progress).roundToInt()
-    val widthAxis = lerp(52f, 125f, progress).roundToInt()
-    // Arabic reads the reading in the app's own bundled face at a real weight. The variable Latin
-    // face at its lightest axis is what made the big number look like a hairline in the device font.
-    // The digits are the upstream face in both languages, per the owner's rule, so the hero uses
-    // their variable font exactly as upstream's Header does.
+    // Quantize variable font axes so scroll animations reuse cached FontFamily instances at 120fps.
+    val weightAxis = ((lerp(1f, 800f, progress) / 25f).roundToInt() * 25).coerceIn(1, 800)
+    val widthAxis = ((lerp(52f, 125f, progress) / 5f).roundToInt() * 5).coerceIn(52, 125)
     val font = temperatureFont(widthAxis, weightAxis)
-    // The sign is drawn at 0.44 of the digit size, so at the same weight its stroke is less than
-    // half theirs and reads as a speck. Measured on the device: the digits carry 12-13px strokes
-    // at the expanded hero, and a 250 face puts the sign's stroke at the same 13px.
     val degreeWeight = maxOf(250, weightAxis)
     val degreeFont = temperatureFont(widthAxis, degreeWeight)
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
     val textMeasurer = rememberTextMeasurer()
     val hazeStrength = ((snapshot.tempC - 30.0) / 12.0).toFloat().coerceIn(0f, 1f) * (1f - progress * 5f).coerceIn(0f, 1f)
-    var combined by remember { mutableStateOf(false) }
-    if (progress >= COMBINE_AT) combined = true else if (progress < COMBINE_AT - 0.08f) combined = false
-    val morph by animateFloatAsState(if (combined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
+    val combined = remember { mutableStateOf(false) }
+    val nextCombined = if (progress >= COMBINE_AT) true else if (progress < COMBINE_AT - 0.08f) false else combined.value
+    if (nextCombined != combined.value) SideEffect { combined.value = nextCombined }
+    val morph by animateFloatAsState(if (nextCombined) 1f else 0f, tween(320), label = "weatherHeaderMorph")
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val size = fitDigitSize(textMeasurer, number, font, letterSpacing, lerp(lerp(expanded, 44f, progress), ambientMax, ambient), constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION).sp
+        val targetSizeSp = lerp(lerp(expanded, 44f, progress), ambientMax, ambient)
+        val size = remember(number, widthAxis, weightAxis, targetSizeSp.roundToInt(), constraints.maxWidth) {
+            fitDigitSize(textMeasurer, number, font, letterSpacing, targetSizeSp, constraints.maxWidth * DIGITS_MAX_WIDTH_FRACTION)
+        }.sp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(lerp(20f, 0f, progress).dp))
             TemperatureAndCondition(
@@ -1210,10 +1186,8 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                     }
                 },
             )
-            // The high/low and feels-like line folds away rather than disappearing from the code. The
-            // owner's Overcast rests with this already folded, so the resting screen is condition then
-            // hour strip, and the line keeps the same foldAway behaviour during the scroll.
-            Column(Modifier.foldAway(maxOf(1f - (progress / 0.5f).coerceIn(0f, 1f), ambient))) {
+            // Show High, Low, and Feels-like in order beneath the temperature at rest, folding away on scroll.
+            Column(Modifier.foldAway(maxOf((progress / 0.5f).coerceIn(0f, 1f), ambient))) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     listOf(
@@ -1580,10 +1554,12 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
         snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
+        (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
+            add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
+        }
         extras?.precipitationMm?.let {
             add(Detail(WeatherDetailSlot.PRECIPITATION, R.string.weather_detail_precipitation, WeatherFormat.precipitation(it, units.precipitation)))
         }
-        extras?.uvIndex?.let { add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, it.roundToInt().toString())) }
         extras?.pressureHpa?.let {
             add(Detail(WeatherDetailSlot.PRESSURE, R.string.weather_detail_pressure, WeatherFormat.pressure(it, units.pressure)))
         }
@@ -1938,27 +1914,27 @@ internal fun windDirectionWords(context: android.content.Context, degrees: Doubl
 }
 
 internal fun compass(degrees: Double): String {
-    val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    val isArabic = AppLanguage.locale(AppLanguage.state.value).language == "ar"
+    val points = if (isArabic) {
+        listOf("شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب")
+    } else {
+        listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    }
     return points[(((degrees % 360 + 360) % 360) / 45.0).roundToInt() % 8]
 }
 
 internal fun dayName(millis: Long): String =
     SimpleDateFormat("EEE", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 
-private fun formatTime(context: Context, millis: Long): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
-}
+private fun formatTime(context: Context, millis: Long): String =
+    SimpleDateFormat("h:mm a", AppLanguage.locale(AppLanguage.state.value)).format(Date(millis)).latinDigits()
 
-internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ha"
-    return SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value))
+internal fun formatHour(context: Context, millis: Long, zone: java.util.TimeZone? = null): String =
+    SimpleDateFormat("h a", AppLanguage.locale(AppLanguage.state.value))
         .apply { if (zone != null) timeZone = zone }
         .format(Date(millis))
         .lowercase(Locale.getDefault())
         .latinDigits()
-        .also { android.util.Log.d("AtmoHours", "label=[$it] codes=" + it.map { c -> c.code }) }
-}
 
 @Composable
 private fun RefreshIcon(refreshing: Boolean, tint: Color) {
@@ -2032,10 +2008,9 @@ internal fun AmbientClock(
             delay(60_000L - now % 60_000L)
         }
     }
-    val is24Hour = DateFormat.is24HourFormat(context)
-    val pattern = if (is24Hour) "HH:mm" else "h:mm"
+    val pattern = "h:mm"
     val shown = timeMillis ?: now
-    val text = remember(shown, pattern) { SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)) }
+    val text = remember(shown, pattern) { SimpleDateFormat(pattern, AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)).latinDigits() }
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
@@ -2072,13 +2047,13 @@ internal fun AmbientClock(
                 }
             }
         }
-        RollingClock(text, palette.onBase, forward, clockStyle)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            RollingClock(text, palette.onBase, forward, clockStyle)
+        }
         if (timeMillis != null) {
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
-                if (!is24Hour) {
-                    val meridiem = remember(shown) { SimpleDateFormat("a", AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)) }
-                    CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
-                }
+                val meridiem = remember(shown) { SimpleDateFormat("a", AppLanguage.locale(AppLanguage.state.value)).format(Date(shown)) }
+                CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
             }
         }
         }

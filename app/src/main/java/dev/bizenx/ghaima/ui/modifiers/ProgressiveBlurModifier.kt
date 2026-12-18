@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
@@ -100,8 +100,7 @@ fun Modifier.progressiveBlur(
 
         val gradientModifier =
             if (showGradientOverlay) {
-                Modifier.drawWithContent {
-                    drawContent()
+                Modifier.drawWithCache {
                     val brush =
                         when (direction) {
                             BlurDirection.TOP -> {
@@ -117,7 +116,10 @@ fun Modifier.progressiveBlur(
                                 )
                             }
                         }
-                    drawRect(brush = brush)
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(brush = brush)
+                    }
                 }
             } else {
                 Modifier
@@ -163,8 +165,7 @@ fun Modifier.progressiveBlur(
 
         val gradientModifier =
             if (showGradientOverlay) {
-                Modifier.drawWithContent {
-                    drawContent()
+                Modifier.drawWithCache {
                     val brush =
                         when (direction) {
                             BlurDirection.TOP ->
@@ -176,7 +177,10 @@ fun Modifier.progressiveBlur(
                                     colors = listOf(Color.Transparent, overlayColor),
                                 )
                         }
-                    drawRect(brush = brush)
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(brush = brush)
+                    }
                 }
             } else {
                 Modifier

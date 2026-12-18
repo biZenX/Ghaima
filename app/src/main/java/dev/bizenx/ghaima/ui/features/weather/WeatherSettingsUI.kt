@@ -241,6 +241,28 @@ fun WeatherSettingsUI(
                         },
                     )
                 }
+                var advancedSourcesExpanded by remember { mutableStateOf(false) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_tune_24,
+                    title = stringResource(R.string.settings_advanced_title),
+                    description = stringResource(R.string.settings_advanced_subtitle),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        advancedSourcesExpanded = !advancedSourcesExpanded
+                    },
+                    trailingContent = {
+                        Icon(
+                            painter = painterResource(
+                                if (advancedSourcesExpanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24,
+                            ),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                AnimatedVisibility(visible = advancedSourcesExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ConfigPickerItem(
                     title = stringResource(R.string.weather_provider_title),
                     selectedValue = provider.displayName,
@@ -436,6 +458,74 @@ fun WeatherSettingsUI(
                                 color = content,
                             )
                         }
+                    }
+                }
+                var savedUnsplashKey by remember { mutableStateOf(settings.getUnsplashApiKey().orEmpty()) }
+                var unsplashInput by remember { mutableStateOf(savedUnsplashKey) }
+                var unsplashVisible by remember { mutableStateOf(false) }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = unsplashInput,
+                            onValueChange = { unsplashInput = it.trim() },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.unsplash_api_key_title)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.rounded_landscape_24), contentDescription = null) },
+                            trailingIcon = {
+                                Row {
+                                    IconButton(onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        clipboardText(context)?.let { unsplashInput = it.trim() }
+                                    }) {
+                                        Icon(painterResource(R.drawable.rounded_content_paste_24), contentDescription = stringResource(R.string.shorten_paste_button))
+                                    }
+                                    IconButton(onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        unsplashVisible = !unsplashVisible
+                                    }) {
+                                        Icon(
+                                            painterResource(if (unsplashVisible) R.drawable.rounded_visibility_off_24 else R.drawable.rounded_visibility_24),
+                                            contentDescription = null,
+                                        )
+                                    }
+                                }
+                            },
+                            visualTransformation = if (unsplashVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done,
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                openUrl(context, "https://unsplash.com/developers")
+                            }) {
+                                Text(stringResource(R.string.unsplash_get_api_key))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Button(
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    settings.setUnsplashApiKey(unsplashInput)
+                                    savedUnsplashKey = unsplashInput
+                                    dev.bizenx.ghaima.weather.widget.LandmarkPhotoRepository.clearCache(context)
+                                    dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater.updateAll(context)
+                                },
+                                enabled = unsplashInput != savedUnsplashKey,
+                            ) {
+                                Text(stringResource(R.string.action_save))
+                            }
+                        }
+                    }
+                }
                     }
                 }
                 ConfigPickerItem(
@@ -654,6 +744,8 @@ fun WeatherSettingsUI(
                 var summary by remember { mutableStateOf(settings.isMorningSummaryEnabled() && WeatherNotifications.canPost(context)) }
                 var summaryHour by remember { mutableIntStateOf(settings.getMorningSummaryHour()) }
                 var rainAlerts by remember { mutableStateOf(settings.isRainAlertEnabled() && WeatherNotifications.canPost(context)) }
+                var heatwaveAlerts by remember { mutableStateOf(settings.isHeatwaveAlertEnabled() && WeatherNotifications.canPost(context)) }
+                var dustAlerts by remember { mutableStateOf(settings.isDustAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var skyAlerts by remember { mutableStateOf(settings.isSkyAlertEnabled() && WeatherNotifications.canPost(context)) }
                 var pendingToggle by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
                 val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -715,6 +807,32 @@ fun WeatherSettingsUI(
                     },
                 )
                 IconToggleItem(
+                    iconRes = R.drawable.rounded_warning_24,
+                    title = stringResource(R.string.notify_heatwave_alert),
+                    isChecked = heatwaveAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            heatwaveAlerts = checked && allowed
+                            settings.setHeatwaveAlertEnabled(heatwaveAlerts)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_air_24,
+                    title = stringResource(R.string.notify_dust_alert),
+                    isChecked = dustAlerts,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            dustAlerts = checked && allowed
+                            settings.setDustAlertEnabled(dustAlerts)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                IconToggleItem(
                     iconRes = R.drawable.rounded_auto_awesome_24,
                     title = stringResource(R.string.notify_sky_alert),
                     isChecked = skyAlerts,
@@ -725,6 +843,26 @@ fun WeatherSettingsUI(
                             settings.setSkyAlertEnabled(skyAlerts)
                         }
                         if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+            }
+
+            SectionTitle(R.string.settings_widgets_title)
+            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_apps_24,
+                    title = stringResource(R.string.settings_widgets_pin_button),
+                    description = stringResource(R.string.settings_widgets_subtitle),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+                        val providerComponent = ComponentName(context, dev.bizenx.ghaima.weather.widget.WeatherWidgetReceiver::class.java)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported) {
+                            manager.requestPinAppWidget(providerComponent, null, null)
+                        } else {
+                            android.widget.Toast.makeText(context, R.string.settings_widgets_pin_unsupported, android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     },
                 )
             }
@@ -899,7 +1037,9 @@ private fun hourLabel(context: Context, hour: Int): String {
         set(Calendar.HOUR_OF_DAY, hour)
         set(Calendar.MINUTE, 0)
     }
-    return DateFormat.getTimeFormat(context).format(time.time).latinDigits()
+    return java.text.SimpleDateFormat("h:mm a", AppLanguage.locale(AppLanguage.state.value))
+        .format(time.time)
+        .latinDigits()
 }
 
 private fun decimalsLabel(context: Context, places: Int): String = when (places) {

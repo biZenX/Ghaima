@@ -101,4 +101,4 @@ Ghaima is a fork of [Overcast](https://github.com/sameerasw/Overcast) by Sameera
 
 ## License
 
-[MIT](LICENSE). Copyright (c) Sameera Wijerathna, biZenX and Monk.
+[MIT](LICENSE). Copyright (c) Sameera Wijerathna, biZenX and Abdulrhman.

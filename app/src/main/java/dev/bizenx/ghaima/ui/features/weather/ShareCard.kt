@@ -392,7 +392,7 @@ private fun hourLabel(context: Context, millis: Long): String =
 
 private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
-    val file = File(dir, "ghaima-weather.png")
+    val file = File(dir, "${context.getString(R.string.app_slug)}-weather.png")
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }
@@ -403,7 +403,7 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Atmo")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/${context.getString(R.string.app_slug)}")
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
@@ -481,7 +481,11 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             )
             Text(displayCondition(context, snapshot.condition, snapshot.conditionText), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
-                "H ${temp(snapshot.todayHighC(moment.timeMillis))}  ·  L ${temp(snapshot.todayLowC(moment.timeMillis))}",
+                stringResource(
+                    R.string.weather_high_low,
+                    temp(snapshot.todayHighC(moment.timeMillis)),
+                    temp(snapshot.todayLowC(moment.timeMillis)),
+                ),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 4.dp),

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- High-contrast opaque fallback for Reduce Transparency / Increase Contrast accessibility mode. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="28dp" />
+    <solid android:color="#F210141C" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#CCFFFFFF" />
+</shape>

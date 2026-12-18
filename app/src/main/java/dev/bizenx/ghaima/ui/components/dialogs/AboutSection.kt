@@ -175,8 +175,6 @@ fun AboutSection(
                 textAlign = TextAlign.Center,
             )
 
-            var isOtherAppsExpanded by remember { mutableStateOf(false) }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -235,23 +233,6 @@ fun AboutSection(
                                     .show()
                             }
                         },
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.rounded_mail_24),
-                            contentDescription = stringResource(R.string.action_contact),
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            val websiteUrl = "https://t.me/inxjet"
-                            val intent = Intent(Intent.ACTION_VIEW, websiteUrl.toUri())
-                            context.startActivity(intent)
-                        },
                         shape =
                             RoundedCornerShape(
                                 topStart = 6.dp,
@@ -259,11 +240,11 @@ fun AboutSection(
                                 topEnd = 20.dp,
                                 bottomEnd = 20.dp,
                             ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.brand_telegram),
-                            contentDescription = stringResource(R.string.action_telegram),
+                            painter = painterResource(id = R.drawable.rounded_mail_24),
+                            contentDescription = stringResource(R.string.action_contact),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -273,65 +254,22 @@ fun AboutSection(
             Column(modifier = Modifier.fillMaxWidth()) {
                 RepoDetailsRow()
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
+                OutlinedButton(
+                    onClick = {
+                        HapticUtil.performUIHaptic(view)
+                        showLicensesSheet = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            isOtherAppsExpanded = !isOtherAppsExpanded
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.rounded_apps_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.label_other_apps))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            painter = painterResource(
-                                id = if (isOtherAppsExpanded) R.drawable.rounded_keyboard_arrow_up_24 else R.drawable.rounded_keyboard_arrow_down_24,
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            showLicensesSheet = true
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.rounded_code_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_licenses_and_credits))
-                    }
-                }
-                AnimatedVisibility(
-                    visible = isOtherAppsExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        maxItemsInEachRow = 3,
-                    ) {
-                    }
+                    Icon(
+                        painter = painterResource(id = R.drawable.rounded_code_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_licenses_and_credits))
                 }
             }
         }

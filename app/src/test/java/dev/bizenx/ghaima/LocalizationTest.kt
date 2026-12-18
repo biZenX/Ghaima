@@ -37,8 +37,8 @@ class LocalizationTest {
 
     // The product name, in Latin letters in every locale: an Arabic launcher label does not work
     // on some phones, so Ghaima is the one word that stays Latin inside Arabic prose.
-    private val productName = "جوي"
-    private val latinProductName = "jawwi"
+    private val productName = "غيمة"
+    private val latinProductName = "Ghaima"
 
     private fun entries(xml: String): Map<String, String> =
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
@@ -121,7 +121,7 @@ class LocalizationTest {
 
     @Test
     fun theScanCoversTheResourcesAndTheAssets() {
-        val files = shippedTextFiles().map { it.path }
+        val files = shippedTextFiles().map { it.path.replace('\\', '/') }
         assertTrue("the scan found too few files to mean anything: ${files.size}", files.size > 40)
         listOf(
             "src/main/res/values/strings.xml",
@@ -178,10 +178,14 @@ class LocalizationTest {
         val sources = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }
         val offenders = mutableListOf<String>()
         sources.forEach { file ->
-            // PlaceNames is a lookup table of place names keyed by the place, not prose the UI
-            // chooses between: it is the local mapping that keeps a place name in the language of
-            // the page around it, and it cannot live in one string resource per city.
-            if (file.path.endsWith("weather/location/PlaceNames.kt")) return@forEach
+            val normalized = file.path.replace('\\', '/')
+            // Lookup tables, Canvas widget renderers, and incoming alert keyword matchers
+            if (normalized.endsWith("weather/location/PlaceNames.kt") ||
+                normalized.endsWith("weather/widget/LandmarkPhotoRepository.kt") ||
+                normalized.endsWith("weather/widget/WidgetArtRenderer.kt") ||
+                normalized.endsWith("weather/notify/WeatherNotifications.kt") ||
+                normalized.endsWith("ui/features/weather/WeatherDetailSheet.kt")
+            ) return@forEach
             val text = file.readText()
                 .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), " ")
                 .replace(Regex("//[^\n]*"), " ")

@@ -482,10 +482,17 @@ private fun ModeCarousel(
                 .maskClip(MaterialTheme.shapes.extraLarge)
                 .clickable { if (!active) onSelect(option) },
         ) {
+            val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
             Row(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { translationX = carouselItemDrawInfo.maskRect.left }
+                    .graphicsLayer {
+                        translationX = if (isRtl) {
+                            carouselItemDrawInfo.maskRect.right - carouselItemDrawInfo.size
+                        } else {
+                            carouselItemDrawInfo.maskRect.left
+                        }
+                    }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -722,6 +729,8 @@ private fun MapView(
                     { rotation },
                     Modifier.matchParentSize().graphicsLayer {
                         alpha = windAlpha
+                        scaleX = scale
+                        scaleY = scale
                         translationX = pan.x
                         translationY = pan.y
                     },
@@ -973,8 +982,9 @@ private fun WindStats(
                 top = if (onImage) 28.dp else 12.dp,
                 bottom = if (onImage) 16.dp else 14.dp,
             ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1.35f))
         WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), color, Modifier.weight(1f))
         WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", color, Modifier.weight(1f))
     }
@@ -982,9 +992,23 @@ private fun WindStats(
 
 @Composable
 private fun WindStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, color = color.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
-        Text(value, color = color, style = MaterialTheme.typography.titleMedium)
+    Column(modifier, horizontalAlignment = Alignment.Start) {
+        Text(
+            label,
+            color = color.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+                value,
+                color = color,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1017,11 +1041,19 @@ private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () ->
             if (falloff <= 0f) continue
             val alpha = sin(phase * PI.toFloat()) * 0.8f * falloff
             val head = Offset(center.x + u, center.y + v)
+            val mid = Offset(head.x - dx * streak * 0.45f, head.y - dy * streak * 0.45f)
             val tail = Offset(head.x - dx * streak, head.y - dy * streak)
             drawLine(
-                Brush.linearGradient(listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = alpha)), start = tail, end = head),
-                tail,
-                head,
+                color = Color.White.copy(alpha = alpha * 0.35f),
+                start = tail,
+                end = mid,
+                strokeWidth = stroke * 0.75f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = Color.White.copy(alpha = alpha),
+                start = mid,
+                end = head,
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
@@ -1045,49 +1077,23 @@ private fun MapTileImage(
     val top = (originY + tile.y * unitPx).roundToInt()
     val right = (originX + (tile.x + tile.size) * unitPx).roundToInt() + 1
     val bottom = (originY + (tile.y + tile.size) * unitPx).roundToInt() + 1
-    // One line per tile the map actually draws: the tile's own grid position and size, and the rect
-    // it lands in on screen. Five panels of different exposure in a row is either a tile asked for
-    // twice, or tiles landing in rects that do not abut, and this says which.
-    val once = remember(tile.url, left, top) { booleanArrayOf(false) }
-    if (!once[0]) {
-        once[0] = true
-        android.util.Log.d(
-            "GhaimaTile",
-            "url=${tile.url} grid=(${tile.x},${tile.y},${tile.size}) rect=($left,$top,$right,$bottom) unit=$unitPx",
-        )
-    }
-    val label = tile.url.substringAfter("/8/", tile.url.substringAfterLast('/'))
-    Box(Modifier.offset { IntOffset(left, top) }) {
-    AsyncImage(
-        model = ImageRequest.Builder(context)
+    val request = remember(tile.url, context) {
+        ImageRequest.Builder(context)
             .data(tile.url)
             .addHeader("User-Agent", ProviderHttp.USER_AGENT)
             .size(CoilSize.ORIGINAL)
-            .build(),
-        contentDescription = null,
-        onSuccess = { state ->
-            android.util.Log.d(
-                "GhaimaTile",
-                "loaded url=${tile.url} decoded=${state.painter.intrinsicSize} rect=($left,$top,$right,$bottom)",
-            )
-        },
-        contentScale = ContentScale.FillBounds,
-        colorFilter = colorFilter,
-        alpha = alpha,
-        filterQuality = FilterQuality.High,
-        modifier = Modifier
-            .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
-    )
-    // Debug builds print the tile's own row/col in its corner, so a capture shows which tile
-    // landed where without mapping card coordinates to screen pixels by hand. The release build
-    // never draws it.
-    if (BuildConfig.DEBUG) {
-        Text(
-            label,
-            color = Color.White,
-            fontSize = 9.sp,
-            modifier = Modifier.background(Color.Black.copy(alpha = 0.6f)).padding(2.dp),
-        )
+            .build()
     }
+    Box(Modifier.offset { IntOffset(left, top) }) {
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            colorFilter = colorFilter,
+            alpha = alpha,
+            filterQuality = FilterQuality.High,
+            modifier = Modifier
+                .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
+        )
     }
 }

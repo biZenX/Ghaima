@@ -36,6 +36,8 @@ import kotlin.math.abs
 object WeatherNotifications {
     private const val CHANNEL_SUMMARY = "daily_summary"
     private const val CHANNEL_RAIN = "rain_soon"
+    private const val CHANNEL_HEATWAVE = "heatwave_alert"
+    private const val CHANNEL_DUST = "dust_storm_alert"
     private const val CHANNEL_SKY = "sky_events"
     private const val ID_SKY_BASE = 3200
     private const val SKY_PREFS = "sky_alerts"
@@ -43,12 +45,16 @@ object WeatherNotifications {
     private const val HOUR_MS = 60 * 60_000L
     private const val ID_SUMMARY = 3101
     private const val ID_RAIN = 3102
+    private const val ID_HEATWAVE = 3103
+    private const val ID_DUST = 3104
     private const val SUMMARY_WORK = "morning_summary"
     private const val RAIN_THRESHOLD_MM = 0.1
     private const val RAIN_CHANCE = 60
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
     // A new spell has to start this long after the last alerted one before it counts as new rain.
     private const val RAIN_COOLDOWN_MS = 3 * 60 * 60_000L
+    private const val SEVERE_COOLDOWN_MS = 6 * 60 * 60_000L
+    private const val HEATWAVE_THRESHOLD_C = 39.0
 
     fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -61,6 +67,12 @@ object WeatherNotifications {
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_RAIN, context.getString(R.string.notify_channel_rain), NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_HEATWAVE, context.getString(R.string.notify_channel_heatwave), NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_DUST, context.getString(R.string.notify_channel_dust), NotificationManager.IMPORTANCE_HIGH),
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SKY, context.getString(R.string.notify_channel_sky), NotificationManager.IMPORTANCE_DEFAULT),
@@ -155,6 +167,59 @@ object WeatherNotifications {
         settings.setLastRainAlertMillis(startsAt)
         val minutes = ((startsAt - now) / 60_000L).toInt().coerceAtLeast(5)
         post(context, CHANNEL_RAIN, ID_RAIN, context.getString(R.string.notify_rain_title), context.getString(R.string.nowcast_rain_starting, minutes))
+    }
+
+    fun checkHeatwave(context: Context, snapshot: WeatherSnapshot) {
+        val settings = SettingsRepository(context)
+        if (!settings.isHeatwaveAlertEnabled()) return
+        val now = System.currentTimeMillis()
+        if (now - settings.getLastHeatwaveAlertMillis() < SEVERE_COOLDOWN_MS) return
+        val peakC = maxOf(snapshot.tempC, snapshot.todayHighC(now))
+        if (peakC < HEATWAVE_THRESHOLD_C) return
+        val units = WeatherUnits.from(settings)
+        val formatted = WeatherFormat.temperature(peakC, units.temperature, 0)
+        if (post(
+                context,
+                CHANNEL_HEATWAVE,
+                ID_HEATWAVE,
+                context.getString(R.string.notify_heatwave_title),
+                context.getString(R.string.notify_heatwave_body, formatted, snapshot.locationName),
+            )
+        ) {
+            settings.setLastHeatwaveAlertMillis(now)
+        }
+    }
+
+    fun checkDustStorm(context: Context, snapshot: WeatherSnapshot) {
+        val settings = SettingsRepository(context)
+        if (!settings.isDustAlertEnabled()) return
+        val now = System.currentTimeMillis()
+        if (now - settings.getLastDustAlertMillis() < SEVERE_COOLDOWN_MS) return
+        val next6h = snapshot.hourly.filter { it.timeMillis in now..(now + 6 * HOUR_MS) }
+        val maxWind = maxOf(
+            snapshot.windKph,
+            snapshot.extras?.windGustKph ?: 0.0,
+            next6h.maxOfOrNull { maxOf(it.windKph ?: 0.0, it.windGustKph ?: 0.0) } ?: 0.0,
+        )
+        val visibilityKm = snapshot.extras?.visibilityKm
+        val dustKeyword = snapshot.activeAlerts().any {
+            val text = "${it.event} ${it.headline}".lowercase()
+            "dust" in text || "sand" in text || "غبار" in text || "أتربة" in text || "تراب" in text
+        }
+        val dustyConditions = dustKeyword ||
+            (maxWind >= 38.0 && visibilityKm != null && visibilityKm <= 6.0) ||
+            (maxWind >= 50.0 && (snapshot.humidity ?: 50) <= 35 && (snapshot.chanceOfRain ?: 0) < 20)
+        if (!dustyConditions) return
+        if (post(
+                context,
+                CHANNEL_DUST,
+                ID_DUST,
+                context.getString(R.string.notify_dust_title),
+                context.getString(R.string.notify_dust_body, snapshot.locationName),
+            )
+        ) {
+            settings.setLastDustAlertMillis(now)
+        }
     }
 
     suspend fun checkSkyEvents(context: Context, snapshot: WeatherSnapshot) {

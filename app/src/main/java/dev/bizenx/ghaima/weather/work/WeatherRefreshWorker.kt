@@ -19,6 +19,8 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
         WeatherRepository.refresh(applicationContext)
         WeatherRepository.state.value.snapshot?.let {
             WeatherNotifications.checkRainSoon(applicationContext, it)
+            WeatherNotifications.checkHeatwave(applicationContext, it)
+            WeatherNotifications.checkDustStorm(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)
         }
         return Result.success()
