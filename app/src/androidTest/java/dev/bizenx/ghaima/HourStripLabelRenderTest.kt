@@ -58,7 +58,7 @@ class HourStripLabelRenderTest {
     @Test
     fun theNowLabelIsTheAppsOwnWordForNow() {
         val egyptian = context.createConfigurationContext(arabicConfig())
-        assertEquals("دلوقتي", egyptian.getString(R.string.timeline_now))
+        assertEquals("الآن", egyptian.getString(R.string.timeline_now))
         val msa = context.createConfigurationContext(
             Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ar")) },
         )

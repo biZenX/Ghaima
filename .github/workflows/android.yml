@@ -86,7 +86,7 @@ jobs:
             echo "::error::$APK does not verify: it is unsigned or its signature is broken."
             exit 1
           fi
-          DIGEST=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+          DIGEST=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           EXPECTED="2db36632f5a6a2cb4f35f4416dddae85fd3a5754246ebbf8cfecfa64b67861e0"
           if [ "$DIGEST" != "$EXPECTED" ]; then
             echo "::error::$APK is signed with an unexpected certificate ($DIGEST). The release signer is pinned to $EXPECTED, and an APK signed with any other key cannot install over the builds people already have."
