@@ -55,6 +55,7 @@ import dev.bizenx.ghaima.ui.modifiers.BlurDirection
 import dev.bizenx.ghaima.ui.modifiers.progressiveBlur
 import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.ui.theme.LocalizedTheme
+import dev.bizenx.ghaima.utils.CompatibilityMode
 
 class SettingsActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -78,35 +79,43 @@ class SettingsActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
                 ) {
+                    val useBlur = !CompatibilityMode.noBlur
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                if (topFadePx > 0f) {
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            colors = listOf(Color.Transparent, Color.Black),
-                                            startY = 0f,
-                                            endY = topFadePx,
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                }
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startY = size.height - bottomFadePx,
-                                        endY = size.height,
-                                    ),
-                                    topLeft = Offset(0f, size.height - bottomFadePx),
-                                    size = Size(size.width, bottomFadePx),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }
-                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
-                            .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+                            .then(
+                                if (useBlur) {
+                                    Modifier
+                                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                        .drawWithContent {
+                                            drawContent()
+                                            if (topFadePx > 0f) {
+                                                drawRect(
+                                                    brush = Brush.verticalGradient(
+                                                        colors = listOf(Color.Transparent, Color.Black),
+                                                        startY = 0f,
+                                                        endY = topFadePx,
+                                                    ),
+                                                    blendMode = BlendMode.DstIn,
+                                                )
+                                            }
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    colors = listOf(Color.Black, Color.Transparent),
+                                                    startY = size.height - bottomFadePx,
+                                                    endY = size.height,
+                                                ),
+                                                topLeft = Offset(0f, size.height - bottomFadePx),
+                                                size = Size(size.width, bottomFadePx),
+                                                blendMode = BlendMode.DstIn,
+                                            )
+                                        }
+                                        .progressiveBlur(blurRadius = 32f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
+                                        .progressiveBlur(blurRadius = 12f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     ) {
                         Column(
                             modifier = Modifier

@@ -9,15 +9,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import kotlin.math.PI
-import kotlin.math.atan2
+import dev.bizenx.ghaima.utils.CompatibilityMode
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
@@ -199,8 +199,22 @@ private fun WelcomeStep(onNext: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val rotationAnimatable = remember { Animatable(0f) }
-    var center by remember { mutableStateOf(Offset.Zero) }
+    val reducedMotion = CompatibilityMode.reducedMotion
+    val tapScale = remember { Animatable(1f) }
+    val floatOffsetY = if (reducedMotion) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "ghaima_welcome_float")
+        transition.animateFloat(
+            initialValue = -8f,
+            targetValue = 8f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "floatY",
+        ).value
+    }
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -210,59 +224,29 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.statusBarsPadding())
             Spacer(Modifier.weight(1f))
             Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
+                painter = painterResource(R.drawable.app_icon_preview_day),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(240.dp)
-                    .onSizeChanged { center = Offset(it.width / 2f, it.height / 2f) }
-                    .pointerInput(Unit) {
-                        val majorStep = 60f
-                        val minorStep = 2f
-                        var rotation = 0f
-                        var lastMajor = 0
-                        var lastMinor = 0
-                        detectDragGestures(
-                            onDragStart = {
-                                scope.launch { rotationAnimatable.stop() }
-                                rotation = rotationAnimatable.value
-                                lastMajor = kotlin.math.round(rotation / majorStep).toInt()
-                                lastMinor = kotlin.math.round(rotation / minorStep).toInt()
-                            },
-                            onDrag = { change, _ ->
-                                val oldAngle = atan2(change.previousPosition.y - center.y, change.previousPosition.x - center.x)
-                                val newAngle = atan2(change.position.y - center.y, change.position.x - center.x)
-                                var delta = (newAngle - oldAngle) * 180 / PI
-                                if (delta > 180) delta -= 360
-                                if (delta < -180) delta += 360
-                                rotation += delta.toFloat()
-                                val minor = kotlin.math.round(rotation / minorStep).toInt()
-                                if (minor != lastMinor) {
-                                    HapticUtil.performMicroHaptic(view)
-                                    lastMinor = minor
-                                }
-                                lastMajor = kotlin.math.round(rotation / majorStep).toInt()
-                                scope.launch { rotationAnimatable.snapTo(rotation) }
-                            },
-                            onDragEnd = {
-                                scope.launch {
-                                    rotationAnimatable.animateTo(
-                                        targetValue = 0f,
-                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-                                    ) {
-                                        val major = kotlin.math.round(value / majorStep).toInt()
-                                        if (major != lastMajor) {
-                                            HapticUtil.performMediumHaptic(view)
-                                            lastMajor = major
-                                        }
-                                    }
-                                    rotation = 0f
-                                    lastMajor = 0
-                                    lastMinor = 0
-                                }
-                            },
-                        )
+                    .size(168.dp)
+                    .graphicsLayer {
+                        translationY = floatOffsetY
+                        scaleX = tapScale.value
+                        scaleY = tapScale.value
                     }
-                    .graphicsLayer { rotationZ = rotationAnimatable.value },
+                    .clip(RoundedCornerShape(42.dp))
+                    .clickable {
+                        HapticUtil.performUIHaptic(view)
+                        scope.launch {
+                            tapScale.snapTo(0.92f)
+                            tapScale.animateTo(
+                                targetValue = 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            )
+                        }
+                    },
             )
             Spacer(Modifier.height(18.dp))
             Text(

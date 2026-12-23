@@ -6,7 +6,7 @@ import android.os.PowerManager
 
 object DeviceUtils {
     
-    private const val LOW_RAM_BYTES = 3_000_000_000L
+    private const val LOW_RAM_BYTES = 4_200_000_000L
 
     fun isPowerSaveMode(context: Context): Boolean {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager

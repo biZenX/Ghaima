@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.weather.effects.RainSurface
 import dev.bizenx.ghaima.weather.effects.EffectQuality
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
@@ -69,7 +70,7 @@ internal fun GlassBackdrop(
 ) {
     val context = LocalContext.current
     val isPowerSave = remember(context) { dev.bizenx.ghaima.utils.DeviceUtils.isPowerSaveMode(context) }
-    val enabled = !isPowerSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val enabled = !isPowerSave && !CompatibilityMode.noBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     GlassBackdropStats.enabled = enabled
     if (!enabled) {
         GlassBackdropStats.maskedRects = 0
@@ -83,7 +84,8 @@ internal fun GlassBackdrop(
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     ) {
         // The sky again, softened. Unbounded edges keep the blur from fading out inside the layer.
-        Box(Modifier.fillMaxSize().blur(26.dp, BlurredEdgeTreatment.Unbounded)) {
+        // 16dp keeps the creamy frosted look while cutting GPU fill cost dramatically on budget SoCs.
+        Box(Modifier.fillMaxSize().blur(16.dp, BlurredEdgeTreatment.Unbounded)) {
             Box(Modifier.fillMaxSize().background(pageSkyBrush(palette)))
         }
         // Upstream has no glass layer: its sky body sits in the ambient and its cards let it through.
