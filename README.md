@@ -69,7 +69,6 @@ All widgets follow your chosen app language (Arabic RTL / English LTR), render w
 ## Extras &amp; Integrations
 
 - **AI Weather Advisor** — Optional 4-line daily briefing (what to wear, umbrella, best time to go out, health tip) in your app language via **On-Device Gemini Nano**, **Gemini AI Studio (`gemini-2.5-flash-lite`)**, **OpenRouter**, or **OpenAI** (configure in *Settings → AI*).
-- **Essentials Dynamic Island** — Live provider (`com.sameerasw.island.PROVIDER`) for [Essentials](https://github.com/sameerasw/essentials) pushing compact weather pills, alert peeks, and expanded views.
 - **Live Wallpaper &amp; Screensaver** — Bring Ghaima's dynamic sky gradients, stars, rain, and timeline mode to your home screen or Dream screensaver.
 - **Weather Simulator** — Long-press the avatar in *Settings → About* to unlock Developer Options and test Rain, Heavy Rain, Snow, Thunderstorm, Fog, or Time-of-Day anytime.
 
@@ -135,7 +134,5 @@ keyPassword=...
 
 ## Credits &amp; License
 
-- Forked from [Overcast](https://github.com/sameerasw/Overcast) by **Sameera Wijerathna** under the MIT License.
-- Material 3 Expressive widget shapes, `ChunkyText` variable-font renderer, and weather glyphs adapted from [Expressive Weather](https://github.com/visiuun/expressive-weather) by **visiuun** under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (modified for Ghaima's bilingual Arabic/English RTL experience, non-commercial use).
 - Weather &amp; geocoding defaults powered by [Open-Meteo](https://open-meteo.com).
-- Licensed under [MIT](LICENSE) — Copyright © Sameera Wijerathna and **Abdulrhman (biZenX)**.
+- Licensed under [MIT](LICENSE) — Copyright © 2026 **Abdulrhman (biZenX)**.

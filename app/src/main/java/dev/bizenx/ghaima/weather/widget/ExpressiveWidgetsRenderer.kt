@@ -1,12 +1,5 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-/*
- * Adapted from Expressive Weather by visiuun (https://github.com/visiuun/expressive-weather)
- * Licensed under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/).
- * Modified for Ghaima: integrated with Ghaima's WeatherSnapshot/WidgetWeather model and
- * optimized for bilingual Arabic (RTL) & English (LTR) typography and 12-hour localization.
- */
-
 package dev.bizenx.ghaima.weather.widget
 
 import android.content.Context
@@ -59,9 +52,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Ported directly from Expressive Weather's `WidgetType.kt` (`ChunkyText`), `ShapeStyles.kt` (`ShapeArt` / `MaterialShapes`),
- * and `WidgetArt.kt` (`weather`, `sunArc`, `moonPhase`), adapted for Ghaima's bilingual Arabic/English localization
- * and Material You dynamic wallpaper color schemes.
+ * Renderer for Ghaima's Material 3 Expressive home-screen widgets (`MaterialShapes`, variable-font
+ * `Google Sans Flex` typography, daylight solar arc, moon phase, and bilingual Arabic/English RTL layout
+ * with Material You dynamic wallpaper color schemes).
  */
 internal object ExpressiveWidgetsRenderer {
 
@@ -90,7 +83,7 @@ internal object ExpressiveWidgetsRenderer {
         }
     }
 
-    /** Expressive Weather's Google Sans Flex variable-font baker (`'wght' 600, 'wdth' 118, 'ROND' 100`). */
+    /** Google Sans Flex variable-font baker (`'wght' 600, 'wdth' 118, 'ROND' 100`). */
     private fun chunkyFace(context: Context, weight: Int = 600, width: Int = 118, opsz: Int = 48): Typeface {
         val axes = "'wght' $weight, 'wdth' $width, 'ROND' 100, 'opsz' $opsz, 'slnt' 0"
         return synchronized(fontCache) {

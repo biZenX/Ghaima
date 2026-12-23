@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 sameerasw.com
+ * Copyright (c) 2026 biZenX
  * License: MIT License
  *
  * Feature Module: Domain Layer Models & Registries

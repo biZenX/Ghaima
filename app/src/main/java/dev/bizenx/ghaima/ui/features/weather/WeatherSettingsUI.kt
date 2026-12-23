@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 sameerasw.com
+ * Copyright (c) 2026 biZenX
  * License: MIT License
  *
  * Feature Module: UI Feature - Weather
@@ -27,15 +27,25 @@ import androidx.compose.runtime.DisposableEffect
 import android.provider.Settings
 import android.view.ViewTreeObserver
 import dev.bizenx.ghaima.weather.location.DeviceLocationSource
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +86,8 @@ import dev.bizenx.ghaima.ui.core.cards.ConfigPickerItem
 import dev.bizenx.ghaima.ui.core.cards.IconToggleItem
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
+import dev.bizenx.ghaima.utils.AppIconManager
+import dev.bizenx.ghaima.utils.AppIconMode
 import dev.bizenx.ghaima.utils.CompatibilityFeature
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.DistanceUnit
@@ -265,13 +277,13 @@ fun WeatherSettingsUI(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ConfigPickerItem(
                     title = stringResource(R.string.weather_provider_title),
-                    selectedValue = provider.displayName,
+                    selectedValue = localizedWeatherProviderName(provider.id, provider.displayName),
                     iconRes = R.drawable.rounded_cloud_24,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     WeatherProviders.all.forEach { option ->
                         SegmentedDropdownMenuItem(
-                            text = { Text(option.displayName) },
+                            text = { Text(localizedWeatherProviderName(option.id, option.displayName)) },
                             onClick = {
                                 if (option.id != providerId) {
                                     settings.setWeatherProvider(option.id)
@@ -386,13 +398,13 @@ fun WeatherSettingsUI(
                 val offLabel = stringResource(R.string.widget_forecast_off)
                 ConfigPickerItem(
                     title = stringResource(R.string.aqi_provider_title),
-                    selectedValue = AqiProviders.all.first { it.first == aqiProviderId }.second ?: offLabel,
+                    selectedValue = localizedAqiProviderName(aqiProviderId, offLabel),
                     iconRes = R.drawable.rounded_air_24,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    AqiProviders.all.forEach { (id, name) ->
+                    AqiProviders.all.forEach { (id, _) ->
                         SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
+                            text = { Text(localizedAqiProviderName(id, offLabel)) },
                             onClick = {
                                 aqiProviderId = id
                                 settings.setAqiProvider(id)
@@ -403,13 +415,13 @@ fun WeatherSettingsUI(
                 var radarProviderId by remember { mutableStateOf(RadarProviders.resolve(settings.getRadarProvider())) }
                 ConfigPickerItem(
                     title = stringResource(R.string.radar_provider_title),
-                    selectedValue = RadarProviders.all.first { it.first == radarProviderId }.second ?: offLabel,
+                    selectedValue = localizedRadarProviderName(radarProviderId, offLabel),
                     iconRes = R.drawable.rounded_radar_24,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    RadarProviders.all.forEach { (id, name) ->
+                    RadarProviders.all.forEach { (id, _) ->
                         SegmentedDropdownMenuItem(
-                            text = { Text(name ?: offLabel) },
+                            text = { Text(localizedRadarProviderName(id, offLabel)) },
                             onClick = {
                                 radarProviderId = id
                                 settings.setRadarProvider(id)
@@ -603,6 +615,17 @@ fun WeatherSettingsUI(
                         onSelected = {
                             iconStyle = it
                             settings.setWeatherIconStyle(it.id)
+                        },
+                    )
+                }
+                var appIconMode by remember { mutableStateOf(AppIconMode.fromId(settings.getAppIconMode())) }
+                Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+                    AppIconPickerCard(
+                        selected = appIconMode,
+                        onSelected = { mode ->
+                            appIconMode = mode
+                            settings.setAppIconMode(mode.id)
+                            AppIconManager.applyMode(context, mode, weatherState.snapshot)
                         },
                     )
                 }
@@ -1068,6 +1091,112 @@ private fun <T> UnitPickerItem(
                     onSelected(id(option))
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun localizedWeatherProviderName(id: String, fallback: String): String = when (id) {
+    "openmeteo" -> stringResource(R.string.provider_openmeteo)
+    "metnorway" -> stringResource(R.string.provider_metnorway)
+    "nws" -> stringResource(R.string.provider_nws)
+    "pirateweather" -> stringResource(R.string.provider_pirateweather)
+    "tomorrowio" -> stringResource(R.string.provider_tomorrowio)
+    "visualcrossing" -> stringResource(R.string.provider_visualcrossing)
+    "openweathermap" -> stringResource(R.string.provider_openweathermap)
+    "weatherapi" -> stringResource(R.string.provider_weatherapi)
+    "accuweather" -> stringResource(R.string.provider_accuweather)
+    "yandex" -> stringResource(R.string.provider_yandex)
+    else -> fallback
+}
+
+@Composable
+private fun localizedAqiProviderName(id: String, offLabel: String): String = when (id) {
+    AqiProviders.OPEN_METEO_ID -> stringResource(R.string.provider_openmeteo)
+    else -> offLabel
+}
+
+@Composable
+private fun localizedRadarProviderName(id: String, offLabel: String): String = when (id) {
+    RadarProviders.RAINVIEWER_ID -> stringResource(R.string.provider_radar_rainviewer)
+    RadarProviders.OPENWEATHERMAP_ID -> stringResource(R.string.provider_openweathermap)
+    else -> offLabel
+}
+
+@Composable
+private fun AppIconPickerCard(
+    selected: AppIconMode,
+    onSelected: (AppIconMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    val weatherSnapshot by WeatherRepository.state.collectAsState()
+    val autoPreview = remember(weatherSnapshot.snapshot) {
+        AppIconManager.resolveVariant(weatherSnapshot.snapshot).previewRes
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.app_icon_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AppIconMode.entries.forEach { mode ->
+                val isSelected = mode == selected
+                val previewRes = mode.fixedVariant?.previewRes ?: autoPreview
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .width(72.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            onSelected(mode)
+                        }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(
+                                width = if (isSelected) 2.5.dp else 0.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceBright,
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .padding(if (isSelected) 3.dp else 0.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(previewRes),
+                            contentDescription = stringResource(mode.labelRes),
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(13.dp)),
+                        )
+                    }
+                    Text(
+                        text = stringResource(mode.labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

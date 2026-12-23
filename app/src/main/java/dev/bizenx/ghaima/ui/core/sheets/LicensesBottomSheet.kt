@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 sameerasw.com
+ * Copyright (c) 2026 biZenX
  * License: MIT License
  *
  * Feature Module: UI Core Components
@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.utils.ColorUtil
 import dev.bizenx.ghaima.utils.HapticUtil
@@ -89,96 +91,122 @@ private fun getLicenseColor(licenseName: String): Color {
 fun LicensesBottomSheet(onDismissRequest: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val context = LocalContext.current
+    val language by AppLanguage.state.collectAsState()
     val libraries by produceLibraries {
         context.resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
     }
 
-    val customSections = remember {
+    val openSourceLabel = stringResource(R.string.license_open_source)
+    val websiteLabel = stringResource(R.string.action_website)
+    val sourceCodeLabel = stringResource(R.string.action_source_code)
+    val licenseLabel = stringResource(R.string.action_license)
+
+    val titleGhaimaGlass = stringResource(R.string.license_title_ghaima_glass)
+    val descGhaimaGlass = stringResource(R.string.license_desc_ghaima_glass)
+    val descOpenMeteo = stringResource(R.string.license_desc_open_meteo)
+    val descMeteocons = stringResource(R.string.license_desc_meteocons)
+    val descWeatherIcons = stringResource(R.string.license_desc_weather_icons)
+    val descFluent3d = stringResource(R.string.license_desc_fluent_3d)
+    val descNoto3d = stringResource(R.string.license_desc_noto_3d)
+    val descPhosphor = stringResource(R.string.license_desc_phosphor)
+    val descTabler = stringResource(R.string.license_desc_tabler)
+
+    val customSections = remember(language, websiteLabel, sourceCodeLabel, titleGhaimaGlass, descGhaimaGlass, descOpenMeteo, descMeteocons, descWeatherIcons, descFluent3d, descNoto3d, descPhosphor, descTabler) {
         listOf(
+            LicenseSection(
+                title = titleGhaimaGlass,
+                iconRes = R.drawable.rounded_partly_cloudy_day_24,
+                description = descGhaimaGlass,
+                licenseType = "MIT",
+                licenseColor = getLicenseColor("mit"),
+                links = listOf(
+                    sourceCodeLabel to "https://github.com/biZenX/ghaima-glass-icons",
+                ),
+            ),
             LicenseSection(
                 title = "Open-Meteo",
                 iconRes = R.drawable.rounded_cloud_24,
-                description = "Free weather forecast API used as the default data source.",
+                description = descOpenMeteo,
                 licenseType = "CC BY 4.0",
                 licenseColor = getLicenseColor("creative commons"),
-                links = listOf(context.getString(R.string.action_website) to "https://open-meteo.com"),
+                links = listOf(websiteLabel to "https://open-meteo.com"),
             ),
             LicenseSection(
                 title = "Meteocons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Weather icon set by Bas Milius, available as an icon style.",
+                description = descMeteocons,
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
-                    context.getString(R.string.action_website) to "https://meteocons.com",
-                    context.getString(R.string.action_source_code) to "https://github.com/basmilius/weather-icons",
+                    websiteLabel to "https://meteocons.com",
+                    sourceCodeLabel to "https://github.com/basmilius/weather-icons",
                 ),
             ),
             LicenseSection(
                 title = "Weather Icons",
                 iconRes = R.drawable.rounded_thunderstorm_24,
-                description = "Weather icon set by Erik Flowers, available as an icon style.",
+                description = descWeatherIcons,
                 licenseType = "SIL OFL 1.1",
                 licenseColor = getLicenseColor("creative commons"),
                 links = listOf(
-                    context.getString(R.string.action_website) to "https://erikflowers.github.io/weather-icons/",
-                    context.getString(R.string.action_source_code) to "https://github.com/erikflowers/weather-icons",
+                    websiteLabel to "https://erikflowers.github.io/weather-icons/",
+                    sourceCodeLabel to "https://github.com/erikflowers/weather-icons",
                 ),
             ),
             LicenseSection(
                 title = "Fluent Emoji 3D",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "3D weather emoji by Microsoft, available as an icon style. Some icons are composed from several emoji.",
+                description = descFluent3d,
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
-                    context.getString(R.string.action_source_code) to "https://github.com/microsoft/fluentui-emoji",
+                    sourceCodeLabel to "https://github.com/microsoft/fluentui-emoji",
                 ),
             ),
             LicenseSection(
                 title = "Noto Emoji 3D",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "3D weather emoji by Google, available as an icon style. Some icons are composed from several emoji.",
+                description = descNoto3d,
                 licenseType = "Apache 2.0",
                 licenseColor = getLicenseColor("apache"),
                 links = listOf(
-                    context.getString(R.string.action_source_code) to "https://github.com/googlefonts/noto-emoji",
+                    sourceCodeLabel to "https://github.com/googlefonts/noto-emoji",
                 ),
             ),
             LicenseSection(
                 title = "Phosphor Icons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Duotone weather icons by Phosphor, available as an icon style. Some icons are composed from several glyphs.",
+                description = descPhosphor,
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
-                    context.getString(R.string.action_website) to "https://phosphoricons.com",
-                    context.getString(R.string.action_source_code) to "https://github.com/phosphor-icons/core",
+                    websiteLabel to "https://phosphoricons.com",
+                    sourceCodeLabel to "https://github.com/phosphor-icons/core",
                 ),
             ),
             LicenseSection(
                 title = "Tabler Icons",
                 iconRes = R.drawable.rounded_partly_cloudy_day_24,
-                description = "Outline weather icons by Paweł Kuna, available as an icon style. Some icons are composed from several glyphs.",
+                description = descTabler,
                 licenseType = "MIT",
                 licenseColor = getLicenseColor("mit"),
                 links = listOf(
-                    context.getString(R.string.action_website) to "https://tabler.io/icons",
-                    context.getString(R.string.action_source_code) to "https://github.com/tabler/tabler-icons",
+                    websiteLabel to "https://tabler.io/icons",
+                    sourceCodeLabel to "https://github.com/tabler/tabler-icons",
                 ),
             ),
         )
     }
 
-    val allSections = remember(libraries) {
+    val allSections = remember(libraries, customSections, openSourceLabel, licenseLabel, websiteLabel, sourceCodeLabel) {
         val libList = libraries?.libraries?.map { lib ->
             val license = lib.licenses.firstOrNull()
-            val licenseName = license?.name ?: "Open Source"
+            val licenseName = license?.name ?: openSourceLabel
 
             val links = mutableListOf<Pair<String, String>>()
-            license?.url?.takeIf { it.isNotBlank() }?.let { links.add(context.getString(R.string.action_license) to it) }
-            lib.website?.takeIf { it.isNotBlank() }?.let { links.add(context.getString(R.string.action_website) to it) }
-            lib.scm?.url?.takeIf { it.isNotBlank() && it != lib.website }?.let { links.add(context.getString(R.string.action_source_code) to it) }
+            license?.url?.takeIf { it.isNotBlank() }?.let { links.add(licenseLabel to it) }
+            lib.website?.takeIf { it.isNotBlank() }?.let { links.add(websiteLabel to it) }
+            lib.scm?.url?.takeIf { it.isNotBlank() && it != lib.website }?.let { links.add(sourceCodeLabel to it) }
 
             LicenseSection(
                 title = lib.name.ifBlank { lib.uniqueId },

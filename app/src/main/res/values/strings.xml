@@ -136,14 +136,8 @@
     <string name="action_website">Website</string>
     <string name="action_contact">Contact</string>
     <string name="action_telegram">Telegram</string>
-    <string name="label_other_apps">Other Apps</string>
-    <string name="app_airsync">AirSync</string>
-    <string name="app_zenzero">ZenZero</string>
-    <string name="app_canvas">Canvas</string>
-    <string name="app_tasks">Tasks</string>
     <string name="app_github_username">biZenX</string>
     <string name="app_repo_name">/ Ghaima</string>
-    <string name="app_essentials">Essentials</string>
     <string name="action_licenses_and_credits">Licenses</string>
     <string name="send_email_chooser_title">Send email</string>
     <string name="error_no_email_app">No email app available</string>
@@ -470,4 +464,104 @@
     <string name="widget_exp_sunmoon_description">Live daylight solar arc with sunrise and sunset times</string>
     <string name="widget_exp_stack_label">Expressive Forecast Stack</string>
     <string name="widget_exp_stack_description">Current temperature and 4 upcoming hourly pills</string>
+
+    <!-- Licenses -->
+    <string name="license_open_source">Open Source</string>
+    <string name="license_title_ghaima_glass">Ghaima Liquid Glass Icons</string>
+    <string name="license_desc_ghaima_glass">Custom frosted Liquid Glass weather and adaptive app icon pack designed for Ghaima by Abdulrhman (biZenX).</string>
+    <string name="license_desc_open_meteo">Free weather forecast API used as the default data source.</string>
+    <string name="license_desc_meteocons">Weather icon set by Bas Milius, available as an icon style.</string>
+    <string name="license_desc_weather_icons">Weather icon set by Erik Flowers, available as an icon style.</string>
+    <string name="license_desc_fluent_3d">3D weather emoji by Microsoft, available as an icon style. Some icons are composed from several emoji.</string>
+    <string name="license_desc_noto_3d">3D weather emoji by Google, available as an icon style. Some icons are composed from several emoji.</string>
+    <string name="license_desc_phosphor">Duotone weather icons by Phosphor, available as an icon style. Some icons are composed from several glyphs.</string>
+    <string name="license_desc_tabler">Outline weather icons by Paweł Kuna, available as an icon style. Some icons are composed from several glyphs.</string>
+
+    <!-- Developer Simulation Presets -->
+    <string name="sim_alert_off">Off</string>
+    <string name="sim_alert_minor">Minor</string>
+    <string name="sim_alert_moderate">Moderate</string>
+    <string name="sim_alert_severe">Severe</string>
+    <string name="sim_alert_extreme">Extreme</string>
+    <string name="sim_alert_unknown">Unknown</string>
+    <string name="sim_alert_all">All severities</string>
+
+    <string name="sim_weather_off">Off</string>
+    <string name="sim_weather_sunny">Sunny</string>
+    <string name="sim_weather_clear_night">Clear night</string>
+    <string name="sim_weather_partly_cloudy">Partly cloudy</string>
+    <string name="sim_weather_partly_cloudy_night">Partly cloudy night</string>
+    <string name="sim_weather_cloudy">Cloudy</string>
+    <string name="sim_weather_overcast">Overcast sky</string>
+    <string name="sim_weather_light_fog">Light fog</string>
+    <string name="sim_weather_fog">Dense fog</string>
+    <string name="sim_weather_drizzle">Drizzle</string>
+    <string name="sim_weather_rain">Rain</string>
+    <string name="sim_weather_heavy_rain">Heavy rain</string>
+    <string name="sim_weather_windy_rain">Windy rain</string>
+    <string name="sim_weather_sleet">Sleet</string>
+    <string name="sim_weather_light_snow">Light snow</string>
+    <string name="sim_weather_snow">Snow</string>
+    <string name="sim_weather_blizzard">Blizzard</string>
+    <string name="sim_weather_hail">Hail</string>
+    <string name="sim_weather_thunderstorm">Thunderstorm</string>
+    <string name="sim_weather_dry_lightning">Dry lightning</string>
+    <string name="sim_weather_everything">Everything</string>
+
+    <!-- Location Scene Types -->
+    <string name="scene_city">City</string>
+    <string name="scene_coastal_city">Coastal city</string>
+    <string name="scene_coast">Coast</string>
+    <string name="scene_mountains">Mountains</string>
+    <string name="scene_hills">Hills</string>
+    <string name="scene_forest">Forest</string>
+    <string name="scene_fields">Fields</string>
+    <string name="scene_desert">Desert</string>
+
+    <!-- Providers & Models -->
+    <string name="provider_openmeteo">Open-Meteo</string>
+    <string name="provider_metnorway">MET Norway (Yr)</string>
+    <string name="provider_nws">US National Weather Service</string>
+    <string name="provider_pirateweather">Pirate Weather</string>
+    <string name="provider_tomorrowio">Tomorrow.io</string>
+    <string name="provider_visualcrossing">Visual Crossing</string>
+    <string name="provider_openweathermap">OpenWeatherMap</string>
+    <string name="provider_weatherapi">WeatherAPI.com</string>
+    <string name="provider_accuweather">AccuWeather</string>
+    <string name="provider_yandex">Yandex Weather</string>
+    <string name="provider_radar_rainviewer">RainViewer</string>
+    <string name="provider_ai_gemini">Gemini (AI Studio)</string>
+    <string name="provider_ai_openai">OpenAI</string>
+    <string name="provider_ai_openrouter">OpenRouter</string>
+    <string name="model_ecmwf_ifs">ECMWF IFS HRES 0.1°</string>
+    <string name="model_ecmwf_ifs025">ECMWF IFS 0.25°</string>
+    <string name="model_gfs_seamless">NOAA GFS / HRRR</string>
+    <string name="model_icon_seamless">DWD ICON</string>
+    <string name="model_meteofrance_seamless">Météo-France</string>
+    <string name="model_ukmo_seamless">UK Met Office</string>
+    <string name="model_gem_seamless">Environment Canada GEM</string>
+    <string name="model_jma_seamless">JMA</string>
+
+    <!-- Adaptive App Icon -->
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_auto">Auto</string>
+    <string name="app_icon_day">Day</string>
+    <string name="app_icon_cloudy">Cloudy</string>
+    <string name="app_icon_rain">Rain</string>
+    <string name="app_icon_night">Night</string>
+
+    <!-- In-App Updates -->
+    <string name="update_check_button">Check for updates</string>
+    <string name="update_available_title">Update Available</string>
+    <string name="update_ready_title">Ready to Install</string>
+    <string name="update_whats_new">What\'s changed</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_install_now">Install Now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_up_to_date">You\'re on the latest version</string>
+    <string name="update_check_failed">Couldn\'t check for updates</string>
+    <string name="update_download_failed">Download failed. Please try again.</string>
+    <string name="update_permission_needed">Allow installing unknown apps, then tap Install again</string>
+    <string name="update_size_mb">%1$.1f MB</string>
 </resources>

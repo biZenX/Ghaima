@@ -56,7 +56,33 @@ jobs:
           APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)
           cp "$APK" "Ghaima-${TAG}.apk"
 
+      # Bilingual release notes format (optional .github/RELEASE_NOTES.md):
+      # ## العربية
+      # - ميزة جديدة...
+      # - إصلاح...
+      #
+      # ## English
+      # - New feature...
+      # - Fixed...
+      - name: Check bilingual release notes
+        id: notes
+        run: |
+          if [ -f ".github/RELEASE_NOTES.md" ]; then
+            echo "has_file=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_file=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
+        if: steps.notes.outputs.has_file == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Ghaima ${{ github.ref_name }}"
+          body_path: .github/RELEASE_NOTES.md
+          files: Ghaima-*.apk
+
+      - name: Publish GitHub Release (auto notes)
+        if: steps.notes.outputs.has_file != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: "Ghaima ${{ github.ref_name }}"

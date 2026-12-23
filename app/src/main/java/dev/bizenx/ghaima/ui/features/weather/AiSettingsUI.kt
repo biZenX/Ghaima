@@ -71,11 +71,17 @@ fun AiSettingsUI(modifier: Modifier = Modifier) {
     var shownProviderId by remember { mutableStateOf(providerId.takeIf { !provider.isOff } ?: AiProviders.gemini.id) }
     val offLabel = stringResource(R.string.widget_forecast_off)
     val onDeviceLabel = stringResource(R.string.ai_provider_on_device)
+    val geminiLabel = stringResource(R.string.provider_ai_gemini)
+    val openaiLabel = stringResource(R.string.provider_ai_openai)
+    val openrouterLabel = stringResource(R.string.provider_ai_openrouter)
     var onDeviceSupported by remember { mutableStateOf(OnDeviceAi.isSupportedCached() ?: false) }
     LaunchedEffect(Unit) { onDeviceSupported = OnDeviceAi.isSupported() }
     fun label(option: AiProvider) = when {
         option.isOff -> offLabel
         option.isOnDevice -> onDeviceLabel
+        option.id == "gemini" -> geminiLabel
+        option.id == "openai" -> openaiLabel
+        option.id == "openrouter" -> openrouterLabel
         else -> option.displayName
     }
 

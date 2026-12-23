@@ -60,7 +60,7 @@ body:
     id: app-version
     attributes:
       label: App Version
-      description: What version of the Essentials app are you using?
+      description: What version of the Ghaima app are you using?
       placeholder: e.g., 1.0.0
     validations:
       required: true

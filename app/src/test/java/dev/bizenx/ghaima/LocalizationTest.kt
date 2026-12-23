@@ -179,11 +179,12 @@ class LocalizationTest {
         val offenders = mutableListOf<String>()
         sources.forEach { file ->
             val normalized = file.path.replace('\\', '/')
-            // Lookup tables, Canvas widget renderers, and incoming alert keyword matchers
+            // Lookup tables, Canvas widget renderers, and incoming alert/release-note heading matchers
             if (normalized.endsWith("weather/location/PlaceNames.kt") ||
                 normalized.endsWith("weather/widget/LandmarkPhotoRepository.kt") ||
                 normalized.endsWith("weather/widget/WidgetArtRenderer.kt") ||
                 normalized.endsWith("weather/notify/WeatherNotifications.kt") ||
+                normalized.endsWith("update/AppUpdater.kt") ||
                 normalized.endsWith("ui/features/weather/WeatherDetailSheet.kt")
             ) return@forEach
             val text = file.readText()

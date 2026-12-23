@@ -28,7 +28,26 @@ enum class WidgetForecast(val id: String, @StringRes val labelRes: Int) {
 
 // Each placed widget remembers its own background and forecast row.
 class WidgetConfigStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("ghaima_widget_prefs", Context.MODE_PRIVATE).also { target ->
+        if (target.all.isEmpty()) {
+            val legacy = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
+            val entries = legacy.all
+            if (entries.isNotEmpty()) {
+                val editor = target.edit()
+                entries.forEach { (k, v) ->
+                    when (v) {
+                        is String -> editor.putString(k, v)
+                        is Float -> editor.putFloat(k, v)
+                        is Int -> editor.putInt(k, v)
+                        is Boolean -> editor.putBoolean(k, v)
+                        is Long -> editor.putLong(k, v)
+                    }
+                }
+                editor.apply()
+                legacy.edit().clear().apply()
+            }
+        }
+    }
 
     fun background(appWidgetId: Int): WidgetBackground = WidgetBackground.fromId(prefs.getString(key(appWidgetId), null))
 

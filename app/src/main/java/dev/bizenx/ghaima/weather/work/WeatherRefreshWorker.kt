@@ -9,6 +9,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.bizenx.ghaima.data.repository.SettingsRepository
+import dev.bizenx.ghaima.utils.AppIconManager
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
 import dev.bizenx.ghaima.weather.provider.WeatherProviders
@@ -22,6 +23,7 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
             WeatherNotifications.checkHeatwave(applicationContext, it)
             WeatherNotifications.checkDustStorm(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)
+            AppIconManager.syncForWeather(applicationContext, it)
         }
         return Result.success()
     }

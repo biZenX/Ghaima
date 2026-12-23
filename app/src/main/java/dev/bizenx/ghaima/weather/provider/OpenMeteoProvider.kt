@@ -23,14 +23,14 @@ object OpenMeteoModels {
 
     val all = listOf(
         Model(null, "Auto (best match)", dev.bizenx.ghaima.R.string.forecast_model_auto),
-        Model("ecmwf_ifs", "ECMWF IFS HRES 0.1°"),
-        Model("ecmwf_ifs025", "ECMWF IFS 0.25°"),
-        Model("gfs_seamless", "NOAA GFS / HRRR"),
-        Model("icon_seamless", "DWD ICON"),
-        Model("meteofrance_seamless", "Météo-France"),
-        Model("ukmo_seamless", "UK Met Office"),
-        Model("gem_seamless", "Environment Canada GEM"),
-        Model("jma_seamless", "JMA"),
+        Model("ecmwf_ifs", "ECMWF IFS HRES 0.1°", dev.bizenx.ghaima.R.string.model_ecmwf_ifs),
+        Model("ecmwf_ifs025", "ECMWF IFS 0.25°", dev.bizenx.ghaima.R.string.model_ecmwf_ifs025),
+        Model("gfs_seamless", "NOAA GFS / HRRR", dev.bizenx.ghaima.R.string.model_gfs_seamless),
+        Model("icon_seamless", "DWD ICON", dev.bizenx.ghaima.R.string.model_icon_seamless),
+        Model("meteofrance_seamless", "Météo-France", dev.bizenx.ghaima.R.string.model_meteofrance_seamless),
+        Model("ukmo_seamless", "UK Met Office", dev.bizenx.ghaima.R.string.model_ukmo_seamless),
+        Model("gem_seamless", "Environment Canada GEM", dev.bizenx.ghaima.R.string.model_gem_seamless),
+        Model("jma_seamless", "JMA", dev.bizenx.ghaima.R.string.model_jma_seamless),
     )
 
     fun label(id: String?): String = all.firstOrNull { it.id == id }?.label ?: all.first().label

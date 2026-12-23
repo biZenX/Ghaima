@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 sameerasw.com
+ * Copyright (c) 2026 biZenX
  * License: MIT License
  *
  * Feature Module: UI Module
@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -51,9 +52,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,9 +74,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.compose.material3.toShape
+import dev.bizenx.ghaima.BuildConfig
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.ui.core.sheets.LicensesBottomSheet
+import dev.bizenx.ghaima.update.AppUpdater
+import dev.bizenx.ghaima.update.UpdateState
 import dev.bizenx.ghaima.utils.HapticUtil
+import kotlinx.coroutines.launch
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -87,7 +94,11 @@ fun AboutSection(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
     var showLicensesSheet by remember { mutableStateOf(false) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    val updateState by AppUpdater.state.collectAsState()
+    val checkingUpdate = updateState is UpdateState.Checking
     val versionName =
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -253,6 +264,47 @@ fun AboutSection(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 RepoDetailsRow()
+                if (!BuildConfig.PLAY_BUILD) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = {
+                            HapticUtil.performUIHaptic(view)
+                            scope.launch {
+                                when (val result = AppUpdater.checkForUpdate(context, manual = true)) {
+                                    is UpdateState.Available -> showUpdateSheet = true
+                                    is UpdateState.UpToDate -> {
+                                        Toast.makeText(context, R.string.update_up_to_date, Toast.LENGTH_SHORT).show()
+                                        AppUpdater.clearTransientState()
+                                    }
+                                    is UpdateState.Error -> {
+                                        Toast.makeText(context, result.messageRes, Toast.LENGTH_SHORT).show()
+                                        AppUpdater.clearTransientState()
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        },
+                        enabled = !checkingUpdate,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+                    ) {
+                        if (checkingUpdate) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.rounded_refresh_24),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.update_check_button))
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = {
@@ -280,25 +332,18 @@ fun AboutSection(
             onDismissRequest = { showLicensesSheet = false },
         )
     }
-}
 
-@Composable
-private fun OtherAppButton(iconRes: Int, nameRes: Int, url: String) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    OutlinedButton(
-        onClick = {
-            HapticUtil.performUIHaptic(view)
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-        },
-        modifier = Modifier.padding(horizontal = 4.dp),
+    if (showUpdateSheet && (
+            updateState is UpdateState.Available ||
+                updateState is UpdateState.Downloading ||
+                updateState is UpdateState.ReadyToInstall ||
+                (updateState is UpdateState.Error && (updateState as UpdateState.Error).release != null)
+            )
     ) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)),
+        AppUpdateSheet(
+            state = updateState,
+            autoPrompted = false,
+            onDismiss = { showUpdateSheet = false },
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(stringResource(nameRes))
     }
 }

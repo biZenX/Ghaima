@@ -72,6 +72,9 @@ class SettingsRepository(
         const val KEY_DEBUG_SIMULATED_TIME = "debug_simulated_time"
         const val KEY_DEBUG_SIMULATED_SCENE = "debug_simulated_scene"
         const val KEY_DEBUG_SIMULATED_TEMP = "debug_simulated_temp"
+        const val KEY_APP_ICON_MODE = "app_icon_mode"
+        const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+        const val KEY_SKIPPED_UPDATE_VERSION = "skipped_update_version"
 
         const val WEATHER_UNITS_SYSTEM = "system"
         const val WEATHER_UNITS_SCIENTIFIC = "scientific"
@@ -328,4 +331,13 @@ class SettingsRepository(
 
     fun getRadarProvider(): String = getString(KEY_RADAR_PROVIDER, RadarProviders.OFF_ID) ?: RadarProviders.OFF_ID
     fun setRadarProvider(id: String) = putString(KEY_RADAR_PROVIDER, id)
+
+    fun getAppIconMode(): String = getString(KEY_APP_ICON_MODE, "auto") ?: "auto"
+    fun setAppIconMode(mode: String) = putString(KEY_APP_ICON_MODE, mode)
+
+    fun getLastUpdateCheckMs(): Long = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
+    fun setLastUpdateCheckMs(millis: Long) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, millis).apply()
+
+    fun getSkippedUpdateVersion(): String? = getString(KEY_SKIPPED_UPDATE_VERSION, null)?.takeIf { it.isNotBlank() }
+    fun setSkippedUpdateVersion(version: String?) = putString(KEY_SKIPPED_UPDATE_VERSION, version.orEmpty())
 }

@@ -30,8 +30,16 @@ import dev.bizenx.ghaima.weather.effects.WeatherSimulation
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
 import dev.bizenx.ghaima.weather.scene.SceneType
 
-private val SceneType.label: String
-    get() = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+private fun SceneType.labelRes(): Int = when (this) {
+    SceneType.CITY -> R.string.scene_city
+    SceneType.COASTAL_CITY -> R.string.scene_coastal_city
+    SceneType.COAST -> R.string.scene_coast
+    SceneType.MOUNTAINS -> R.string.scene_mountains
+    SceneType.HILLS -> R.string.scene_hills
+    SceneType.FOREST -> R.string.scene_forest
+    SceneType.FIELDS -> R.string.scene_fields
+    SceneType.DESERT -> R.string.scene_desert
+}
 
 @Composable
 fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
@@ -48,12 +56,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_weather_title),
             iconRes = R.drawable.rounded_partly_cloudy_day_24,
-            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.label.orEmpty(),
+            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.let { stringResource(it.labelRes) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.presets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(preset.label) },
+                    text = { Text(stringResource(preset.labelRes)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedWeather = preset.id
@@ -65,12 +73,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_alerts_title),
             iconRes = R.drawable.rounded_warning_24,
-            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.label.orEmpty(),
+            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.let { stringResource(it.labelRes) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.alertPresets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(preset.label) },
+                    text = { Text(stringResource(preset.labelRes)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedAlert = preset.id
@@ -102,12 +110,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_location_title),
             iconRes = R.drawable.rounded_landscape_24,
-            selectedValue = SceneType.entries.firstOrNull { it.name == simulatedScene }?.label ?: stringResource(R.string.weather_sim_time_auto),
+            selectedValue = SceneType.entries.firstOrNull { it.name == simulatedScene }?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.weather_sim_time_auto),
             modifier = Modifier.fillMaxWidth(),
         ) {
             (listOf("auto") + SceneType.entries.map { it.name }).forEach { id ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(SceneType.entries.firstOrNull { it.name == id }?.label ?: stringResource(R.string.weather_sim_time_auto)) },
+                    text = { Text(SceneType.entries.firstOrNull { it.name == id }?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.weather_sim_time_auto)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedScene = id

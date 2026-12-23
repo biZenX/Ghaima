@@ -5,7 +5,7 @@
     <string name="action_save">حفظ</string>
     <string name="action_search">بحث</string>
     <string name="action_back">رجوع</string>
-    <string name="action_website">تيليجرام</string>
+    <string name="action_website">الموقع</string>
     <string name="action_telegram">تيليجرام</string>
     <string name="action_contact">راسلني</string>
     <string name="action_licenses_and_credits">التراخيص والمصادر</string>
@@ -108,7 +108,7 @@
     <string name="version_unknown">غير معروف</string>
     <string name="app_description">تطبيق طقس بواجهة هادئة وخلفية مرسومة.</string>
     <string name="developed_by_format">من %1$s\nبكل ❤️</string>
-    <string name="app_developer_name">Abdulrhman</string>
+    <string name="app_developer_name">عبد الرحمن</string>
     <string name="compatibility_mode_title">وضع التوافق</string>
     <string name="compatibility_info">يقلل المؤثرات على الأجهزة الأبطأ.</string>
 <string name="timeline_now">الآن</string>
@@ -232,24 +232,18 @@
     <string name="screensaver_auto_animate">تحريك شاشة التوقف تلقائياً</string>
     <string name="island_provider_label">غيمة</string>
     <string name="island_provider_description">يعرض تطبيق غيمة الطقس الحالي والتنبيهات والتوقعات.</string>
-    <string name="weather_icon_style_meteocons">Meteocons</string>
-    <string name="weather_icon_style_weather_icons">Weather Icons</string>
-    <string name="weather_icon_style_fluent_3d">Fluent 3D</string>
-    <string name="weather_icon_style_noto_3d">Noto 3D</string>
-    <string name="weather_icon_style_phosphor">Phosphor</string>
-    <string name="weather_icon_style_tabler">Tabler</string>
+    <string name="weather_icon_style_meteocons">ميتيوكونز</string>
+    <string name="weather_icon_style_weather_icons">أيقونات الطقس</string>
+    <string name="weather_icon_style_fluent_3d">فلوينت ثلاثي الأبعاد</string>
+    <string name="weather_icon_style_noto_3d">نوتو ثلاثي الأبعاد</string>
+    <string name="weather_icon_style_phosphor">فوسفور</string>
+    <string name="weather_icon_style_tabler">تابلر</string>
     <string name="widget_weather_label">غيمة</string>
     <string name="widget_hourly_label">غيمة كل ساعة</string>
     <string name="widget_daily_label">غيمة يومياً</string>
     <string name="widget_weather_empty">افتح غيمة</string>
-    <string name="label_other_apps">تطبيقات أخرى</string>
-    <string name="app_airsync">AirSync</string>
-    <string name="app_zenzero">ZenZero</string>
-    <string name="app_canvas">Canvas</string>
-    <string name="app_tasks">Tasks</string>
     <string name="app_github_username">biZenX</string>
     <string name="app_repo_name">/ Ghaima</string>
-    <string name="app_essentials">Essentials</string>
     <string name="label_top_contributors">المساهمون</string>
     <string name="licenses_credits_subtitle">مشاريع مفتوحة المصدر يعتمد عليها غيمة</string>
     <string name="developer_options_title">خيارات المطوّر</string>
@@ -264,10 +258,10 @@
 
 يمكنك العودة إلى الموقع التقريبي في أي وقت من إعدادات النظام.</string>
     <string name="onboarding_thanks">شكراً على دعمك</string>
-    <string name="welcome_developer_attribution">من تطوير Abdulrhman</string>
+    <string name="welcome_developer_attribution">من تطوير عبد الرحمن</string>
     <string name="dev_reset_welcome_title">إعادة شاشة الترحيب</string>
     <string name="dev_reset_welcome_done">ستظهر شاشة الترحيب مجدداً عند فتح التطبيق</string>
-    <string name="weather_attribution_yandex">البيانات مقدمة من Yandex Weather.</string>
+    <string name="weather_attribution_yandex">البيانات مقدمة من طقس ياندكس.</string>
     <string name="aqi_provider_title">مزود جودة الهواء</string>
     <string name="radar_provider_title">مزود رادار المطر</string>
     <string name="radar_error_no_location">تعذّر تحديد موقعك للرادار</string>
@@ -474,7 +468,7 @@
         <item>الشمال الغربي</item>
     </string-array>
     <string name="widget_exp_shape_label">شكل غيمة التعبيري</string>
-    <string name="widget_exp_shape_description">ويدجت طقس بشكل عضوي مميز من Material 3 Expressive</string>
+    <string name="widget_exp_shape_description">ويدجت طقس بشكل عضوي معبّر</string>
     <string name="widget_exp_clock_label">الساعة والطقس التعبيري</string>
     <string name="widget_exp_clock_description">ساعة واضحة بنظام 12 ساعة مع كبسولة الطقس الحالية</string>
     <string name="widget_exp_details_label">شبكة التفاصيل التعبيرية</string>
@@ -483,6 +477,106 @@
     <string name="widget_exp_sunmoon_description">قوس مسار الشمس المباشر مع أوقات الشروق والغروب</string>
     <string name="widget_exp_stack_label">ملخص الساعات التعبيري</string>
     <string name="widget_exp_stack_description">الحرارة الحالية مع توقعات الساعات الأربع القادمة</string>
+
+    <!-- Licenses -->
+    <string name="license_open_source">مفتوح المصدر</string>
+    <string name="license_title_ghaima_glass">أيقونات غيمة الزجاجية</string>
+    <string name="license_desc_ghaima_glass">باقة أيقونات الطقس الزجاجية وأيقونة التطبيق التكيفية المصممة خصيصاً لغيمة من تطوير عبد الرحمن.</string>
+    <string name="license_desc_open_meteo">واجهة برمجة مجانية لتوقعات الطقس تُستخدم كمصدر افتراضي للبيانات.</string>
+    <string name="license_desc_meteocons">مجموعة أيقونات طقس من تصميم باس ميليوس، متاحة كنمط للأيقونات.</string>
+    <string name="license_desc_weather_icons">مجموعة أيقونات طقس من تصميم إريك فلاورز، متاحة كنمط للأيقونات.</string>
+    <string name="license_desc_fluent_3d">رموز طقس ثلاثية الأبعاد من مايكروسوفت، متاحة كنمط للأيقونات.</string>
+    <string name="license_desc_noto_3d">رموز طقس ثلاثية الأبعاد من جوجل، متاحة كنمط للأيقونات.</string>
+    <string name="license_desc_phosphor">أيقونات طقس ثنائية اللون من فوسفور، متاحة كنمط للأيقونات.</string>
+    <string name="license_desc_tabler">أيقونات طقس مخططة من بافيل كونا، متاحة كنمط للأيقونات.</string>
+
+    <!-- Developer Simulation Presets -->
+    <string name="sim_alert_off">إيقاف</string>
+    <string name="sim_alert_minor">بسيط</string>
+    <string name="sim_alert_moderate">متوسط</string>
+    <string name="sim_alert_severe">شديد</string>
+    <string name="sim_alert_extreme">خطر للغاية</string>
+    <string name="sim_alert_unknown">غير معروف</string>
+    <string name="sim_alert_all">جميع الدرجات</string>
+
+    <string name="sim_weather_off">إيقاف</string>
+    <string name="sim_weather_sunny">مشمس</string>
+    <string name="sim_weather_clear_night">ليلة صافية</string>
+    <string name="sim_weather_partly_cloudy">غائم جزئياً</string>
+    <string name="sim_weather_partly_cloudy_night">غائم جزئياً ليلاً</string>
+    <string name="sim_weather_cloudy">غائم</string>
+    <string name="sim_weather_overcast">ملبد بالغيوم</string>
+    <string name="sim_weather_light_fog">ضباب خفيف</string>
+    <string name="sim_weather_fog">ضباب كثيف</string>
+    <string name="sim_weather_drizzle">رذاذ</string>
+    <string name="sim_weather_rain">مطر</string>
+    <string name="sim_weather_heavy_rain">مطر غزير</string>
+    <string name="sim_weather_windy_rain">مطر عاصف</string>
+    <string name="sim_weather_sleet">مطر ثلجي</string>
+    <string name="sim_weather_light_snow">ثلج خفيف</string>
+    <string name="sim_weather_snow">ثلج</string>
+    <string name="sim_weather_blizzard">عاصفة ثلجية</string>
+    <string name="sim_weather_hail">بَرَد</string>
+    <string name="sim_weather_thunderstorm">عاصفة رعدية</string>
+    <string name="sim_weather_dry_lightning">برق جاف</string>
+    <string name="sim_weather_everything">كل المؤثرات</string>
+
+    <!-- Location Scene Types -->
+    <string name="scene_city">مدينة</string>
+    <string name="scene_coastal_city">مدينة ساحلية</string>
+    <string name="scene_coast">ساحل</string>
+    <string name="scene_mountains">جبال</string>
+    <string name="scene_hills">تلال</string>
+    <string name="scene_forest">غابة</string>
+    <string name="scene_fields">حقول</string>
+    <string name="scene_desert">صحراء</string>
+
+    <!-- Providers & Models -->
+    <string name="provider_openmeteo">أوبن ميتيو</string>
+    <string name="provider_metnorway">الأرصاد النرويجية</string>
+    <string name="provider_nws">الأرصاد الجوية الأمريكية</string>
+    <string name="provider_pirateweather">بايرت ويذر</string>
+    <string name="provider_tomorrowio">تومورو</string>
+    <string name="provider_visualcrossing">فيجوال كروسينج</string>
+    <string name="provider_openweathermap">أوبن ويذر ماب</string>
+    <string name="provider_weatherapi">ويذر إيه بي آي</string>
+    <string name="provider_accuweather">أكيو ويذر</string>
+    <string name="provider_yandex">طقس ياندكس</string>
+    <string name="provider_radar_rainviewer">راين فيور</string>
+    <string name="provider_ai_gemini">جيميني (استوديو الذكاء)</string>
+    <string name="provider_ai_openai">أوبن إيه آي</string>
+    <string name="provider_ai_openrouter">أوبن راوتر</string>
+    <string name="model_ecmwf_ifs">النموذج الأوروبي عالي الدقة 0.1°</string>
+    <string name="model_ecmwf_ifs025">النموذج الأوروبي 0.25°</string>
+    <string name="model_gfs_seamless">النموذج الأمريكي</string>
+    <string name="model_icon_seamless">النموذج الألماني</string>
+    <string name="model_meteofrance_seamless">الأرصاد الفرنسية</string>
+    <string name="model_ukmo_seamless">الأرصاد البريطانية</string>
+    <string name="model_gem_seamless">الأرصاد الكندية</string>
+    <string name="model_jma_seamless">الأرصاد اليابانية</string>
+
+    <!-- Adaptive App Icon -->
+    <string name="app_icon_title">أيقونة التطبيق</string>
+    <string name="app_icon_auto">تلقائي</string>
+    <string name="app_icon_day">نهار</string>
+    <string name="app_icon_cloudy">غائم</string>
+    <string name="app_icon_rain">مطر</string>
+    <string name="app_icon_night">ليل</string>
+
+    <!-- In-App Updates -->
+    <string name="update_check_button">التحقق من التحديثات</string>
+    <string name="update_available_title">تحديث جديد متاح</string>
+    <string name="update_ready_title">جاهز للتثبيت</string>
+    <string name="update_whats_new">التغييرات الأساسية</string>
+    <string name="update_download_install">تحميل وتثبيت</string>
+    <string name="update_install_now">تثبيت الآن</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_downloading">جارٍ التحميل… %1$d%%</string>
+    <string name="update_up_to_date">لديك أحدث إصدار بالفعل</string>
+    <string name="update_check_failed">تعذّر التحقق من التحديثات</string>
+    <string name="update_download_failed">فشل التحميل، حاول مرة أخرى</string>
+    <string name="update_permission_needed">اسمح بتثبيت التطبيقات غير المعروفة ثم اضغط تثبيت مجدداً</string>
+    <string name="update_size_mb">%1$.1f م.ب</string>
 </resources>
 
 
