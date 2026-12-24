@@ -5,9 +5,12 @@
 
 package dev.bizenx.ghaima.utils
 
+import android.app.Activity
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Bundle
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import dev.bizenx.ghaima.R
@@ -16,6 +19,7 @@ import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
 import java.util.Calendar
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class AppIconVariant(
     val id: String,
@@ -49,6 +53,37 @@ enum class AppIconMode(
 
 object AppIconManager {
 
+    private val startedActivities = AtomicInteger(0)
+
+    @Volatile
+    private var pendingVariant: AppIconVariant? = null
+
+    fun attach(application: Application) {
+        application.registerActivityLifecycleCallbacks(
+            object : Application.ActivityLifecycleCallbacks {
+                override fun onActivityStarted(activity: Activity) {
+                    startedActivities.incrementAndGet()
+                }
+
+                override fun onActivityStopped(activity: Activity) {
+                    val remaining = startedActivities.decrementAndGet().coerceAtLeast(0)
+                    if (remaining == 0) {
+                        startedActivities.set(0)
+                        flushPending(application)
+                    }
+                }
+
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+                override fun onActivityResumed(activity: Activity) = Unit
+                override fun onActivityPaused(activity: Activity) = Unit
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+                override fun onActivityDestroyed(activity: Activity) = Unit
+            },
+        )
+    }
+
+    fun isInForeground(): Boolean = startedActivities.get() > 0
+
     fun resolveVariant(snapshot: WeatherSnapshot?, nowMillis: Long = System.currentTimeMillis()): AppIconVariant {
         val isDay = snapshot?.isDay ?: run {
             val hour = Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY)
@@ -80,21 +115,45 @@ object AppIconManager {
 
     fun applyMode(context: Context, mode: AppIconMode, snapshot: WeatherSnapshot? = WeatherRepository.state.value.snapshot) {
         val target = mode.fixedVariant ?: resolveVariant(snapshot)
-        applyVariant(context, target)
+        scheduleOrApply(context, target)
     }
 
     fun syncForWeather(context: Context, snapshot: WeatherSnapshot?) {
         val mode = AppIconMode.fromId(SettingsRepository(context).getAppIconMode())
         if (mode == AppIconMode.AUTO) {
-            applyVariant(context, resolveVariant(snapshot))
+            scheduleOrApply(context, resolveVariant(snapshot))
         }
     }
 
-    fun applyVariant(context: Context, target: AppIconVariant) {
+    /**
+     * Switching a LAUNCHER activity-alias while an Activity is in the foreground causes many
+     * Android launchers (MIUI/HyperOS, OneUI, ColorOS) to force-close the task and kick the user
+     * back to the home screen. Defer the PackageManager switch until the app moves to background
+     * (onActivityStopped), or apply immediately when already running in background (WorkManager).
+     */
+    private fun scheduleOrApply(context: Context, target: AppIconVariant) {
+        if (isVariantActive(context, target)) {
+            pendingVariant = null
+            return
+        }
+        if (isInForeground()) {
+            pendingVariant = target
+        } else {
+            pendingVariant = null
+            applyVariant(context, target)
+        }
+    }
+
+    fun flushPending(context: Context) {
+        val target = pendingVariant ?: return
+        pendingVariant = null
+        applyVariant(context, target)
+    }
+
+    private fun isVariantActive(context: Context, target: AppIconVariant): Boolean {
         val appContext = context.applicationContext
         val pm = appContext.packageManager
         val pkg = appContext.packageName
-
         val targetComponent = ComponentName(pkg, target.aliasClassName)
         val others = AppIconVariant.entries.filter { it != target }
 
@@ -107,8 +166,16 @@ object AppIconManager {
             state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
                 (other != AppIconVariant.DEFAULT && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
         }
+        return targetActive && othersDisabled
+    }
 
-        if (targetActive && othersDisabled) return
+    fun applyVariant(context: Context, target: AppIconVariant) {
+        if (isVariantActive(context, target)) return
+        val appContext = context.applicationContext
+        val pm = appContext.packageManager
+        val pkg = appContext.packageName
+        val targetComponent = ComponentName(pkg, target.aliasClassName)
+        val others = AppIconVariant.entries.filter { it != target }
 
         // Enable target FIRST so the launcher never sees zero active MAIN/LAUNCHER aliases.
         pm.setComponentEnabledSetting(

@@ -255,7 +255,7 @@ enum class WeatherIconStyle(
     fun icon(condition: WeatherCondition, isDay: Boolean): Int = icon(WeatherIconSlot.of(condition, isDay))
 
     companion object {
-        val Default = ROUNDED
+        val Default = GLASS
 
         fun fromId(id: String?): WeatherIconStyle = entries.firstOrNull { it.id == id } ?: Default
     }

@@ -521,8 +521,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             Spacer(Modifier.weight(0.6f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(APP_ICON_SIZE).clip(CircleShape), contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
-                    Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
+                    Image(painterResource(R.drawable.app_icon_preview_default), contentDescription = null, modifier = Modifier.size(APP_ICON_SIZE))
                 }
                 Text(stringResource(R.string.app_name), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }

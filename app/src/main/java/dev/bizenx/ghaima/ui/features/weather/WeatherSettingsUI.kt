@@ -626,6 +626,7 @@ fun WeatherSettingsUI(
                             appIconMode = mode
                             settings.setAppIconMode(mode.id)
                             AppIconManager.applyMode(context, mode, weatherState.snapshot)
+                            WeatherScheduler.schedule(context, settings.getWeatherRefreshMinutes())
                         },
                     )
                 }

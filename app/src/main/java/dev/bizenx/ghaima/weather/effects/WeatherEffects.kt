@@ -55,8 +55,14 @@ interface WeatherEffectHaptics {
 object EffectQuality {
     var level by mutableIntStateOf(2)
 
-    // High refresh panels would otherwise redraw the full-screen effects twice as often as they need.
-    const val MIN_FRAME_NS = 9_000_000L
+    // Cap background particle redraws to 60fps (and lower under load) so scrolling & UI stay silky smooth.
+    const val MIN_FRAME_NS = 16_000_000L
+
+    internal val targetFrameNs: Long get() = when (level) {
+        0 -> 33_000_000L // ~30fps on struggling GPUs
+        1 -> 22_000_000L // ~45fps
+        else -> MIN_FRAME_NS // 60fps
+    }
 
     /**
      * The static glass and the header blur are drawn once, not per frame, so a slow window is no
@@ -216,7 +222,8 @@ fun WeatherEffects(
         while (true) {
             val frame = withFrameNanos { it }
             val scrolling = currentScrollTick() != lastTick
-            if (!scrolling && frame - previousFrame < EffectQuality.MIN_FRAME_NS) continue
+            val minStepNs = if (scrolling) maxOf(EffectQuality.targetFrameNs, 32_000_000L) else EffectQuality.targetFrameNs
+            if (frame - previousFrame < minStepNs) continue
             val now = (frame - start) / 1_000_000_000f
             val dt = ((frame - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.1f)
             previousFrame = frame

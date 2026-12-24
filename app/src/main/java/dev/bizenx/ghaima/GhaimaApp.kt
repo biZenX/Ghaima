@@ -3,6 +3,7 @@ package dev.bizenx.ghaima
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
+import dev.bizenx.ghaima.utils.AppIconManager
 import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.utils.HapticUtil
 import dev.bizenx.ghaima.weather.WeatherRepository
@@ -47,6 +48,7 @@ class GhaimaApp : Application() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { AppLanguage.syncSystemLocale(this@GhaimaApp) }
         HapticUtil.initialize(this)
         CompatibilityMode.initialize(this)
+        AppIconManager.attach(this)
         // Warm the cached snapshot and set up background work off the main thread so the first frames aren't competing with it.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             WeatherRepository.ensureLoaded(applicationContext)

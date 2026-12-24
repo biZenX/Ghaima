@@ -10,6 +10,8 @@ import dev.bizenx.ghaima.weather.model.WeatherExtras
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
@@ -58,8 +60,14 @@ class OpenMeteoProvider : WeatherProvider {
             "&minutely_15=precipitation&forecast_minutely_15=8" +
             "&forecast_days=7&timezone=auto&wind_speed_unit=kmh&timeformat=unixtime" +
             (OpenMeteoModels.selected()?.let { "&models=$it" } ?: "")
-        val json = JSONObject(ProviderHttp.get(url))
-        val place = location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
+        val (jsonText, place) = coroutineScope {
+            val forecastDeferred = async { ProviderHttp.get(url) }
+            val placeDeferred = async {
+                location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
+            }
+            forecastDeferred.await() to placeDeferred.await()
+        }
+        val json = JSONObject(jsonText)
         return try {
             parse(json, place)
         } catch (e: JSONException) {

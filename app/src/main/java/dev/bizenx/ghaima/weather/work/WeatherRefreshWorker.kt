@@ -34,8 +34,11 @@ object WeatherScheduler {
 
     fun schedule(context: Context, intervalMinutes: Int) {
         // Yandex allows 30 requests a day, so its provider sets a longer minimum.
-        val provider = WeatherProviders.byId(SettingsRepository(context).getWeatherProvider())
-        val minutes = maxOf(intervalMinutes, 15, provider.minRefreshMinutes)
+        val settings = SettingsRepository(context)
+        val provider = WeatherProviders.byId(settings.getWeatherProvider())
+        val autoIcon = dev.bizenx.ghaima.utils.AppIconMode.fromId(settings.getAppIconMode()) == dev.bizenx.ghaima.utils.AppIconMode.AUTO
+        val desired = if (autoIcon) minOf(intervalMinutes, 30) else intervalMinutes
+        val minutes = maxOf(desired, 15, provider.minRefreshMinutes)
         val request = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()

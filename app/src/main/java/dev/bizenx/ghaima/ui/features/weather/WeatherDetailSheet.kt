@@ -379,9 +379,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         if (needsLocation) {
             requestLocation()
         } else {
-            val stale = WeatherRepository.isStale(context)
-            val moved = !stale && WeatherRepository.hasMoved(context)
-            if (stale || moved) WeatherRepository.refresh(context, force = moved)
+            WeatherRepository.refreshIfNeeded(context)
         }
     }
 
@@ -415,7 +413,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         val collapse = remember { mutableFloatStateOf(0f) }
         val scrollTick = remember { mutableIntStateOf(0) }
         val ambient = remember { mutableFloatStateOf(0f) }
-        val immersive = ambient.floatValue > 0.5f
+        val immersive by remember { androidx.compose.runtime.derivedStateOf { ambient.floatValue > 0.5f } }
+        val showAmbientLayer by remember { androidx.compose.runtime.derivedStateOf { ambient.floatValue > 0f } }
         val rootHeightPx = remember { mutableIntStateOf(0) }
         val rootWidthPx = remember { mutableIntStateOf(0) }
         val ambientClockPx = remember { mutableIntStateOf(0) }
@@ -445,20 +444,14 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
                 val headerFeatherPx = with(density) { 40.dp.toPx() }
                 val topFadePx = if (headerBottom.floatValue > 0f) {
-                    val expandedFade = with(density) { 36.dp.toPx() }
-                    val collapsedFade = headerBottom.floatValue + headerFeatherPx
-                    expandedFade + (collapsedFade - expandedFade) * collapse.floatValue
+                    headerBottom.floatValue + headerFeatherPx
                 } else {
-                    0f
+                    with(density) { 36.dp.toPx() }
                 }
                 if (effectRamp > 0f) {
-                    val effectsBottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
                     WeatherEffects(
                         spec = effectSpec,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
-                            .progressiveBlur(blurRadius = 14f, height = effectsBottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+                        modifier = Modifier.matchParentSize(),
                         strength = 1.7f * effectRamp,
                         haptics = effectHaptics.takeIf { effectRamp > 0.6f },
                         surfaces = {
@@ -608,43 +601,52 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 } else {
                     var topPx by headerBottom
                     val bottomFadePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 20.dp.toPx() }
+                    val useContentEdgeFade = !CompatibilityMode.noBlur
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }.nestedScroll(connection)) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
-                                        compositingStrategy = CompositingStrategy.Offscreen
+                                        if (useContentEdgeFade) compositingStrategy = CompositingStrategy.Offscreen
                                         alpha = (1f - ambient.floatValue * 1.8f).coerceIn(0f, 1f)
                                     }
-                                    .drawWithContent {
-                                        drawContent()
-                                        // The content fades out under the header and stays sharp
-                                        // below it: the mask is what confines the frost to the
-                                        // header's own band.
-                                        if (topFadePx > 0f) {
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    colors = listOf(Color.Transparent, Color.Black),
-                                                    startY = 0f,
-                                                    endY = topFadePx,
-                                                ),
-                                                blendMode = BlendMode.DstIn,
-                                            )
-                                        }
-                                        drawRect(
-                                            brush = Brush.verticalGradient(
-                                                colors = listOf(Color.Black, Color.Transparent),
-                                                startY = size.height - bottomFadePx,
-                                                endY = size.height,
-                                            ),
-                                            topLeft = Offset(0f, size.height - bottomFadePx),
-                                            size = Size(size.width, bottomFadePx),
-                                            blendMode = BlendMode.DstIn,
-                                        )
-                                    }
-                                    .progressiveBlur(blurRadius = 40f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
-                                    .progressiveBlur(blurRadius = 14f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false),
+                                    .then(
+                                        if (useContentEdgeFade) {
+                                            Modifier.drawWithContent {
+                                                drawContent()
+                                                val expandedFade = 36.dp.toPx()
+                                                val fadeTop = if (headerBottom.floatValue > 0f) {
+                                                    val collapsedFade = headerBottom.floatValue + headerFeatherPx
+                                                    expandedFade + (collapsedFade - expandedFade) * collapse.floatValue
+                                                } else {
+                                                    0f
+                                                }
+                                                if (fadeTop > 0f) {
+                                                    drawRect(
+                                                        brush = Brush.verticalGradient(
+                                                            colors = listOf(Color.Transparent, Color.Black),
+                                                            startY = 0f,
+                                                            endY = fadeTop,
+                                                        ),
+                                                        blendMode = BlendMode.DstIn,
+                                                    )
+                                                }
+                                                drawRect(
+                                                    brush = Brush.verticalGradient(
+                                                        colors = listOf(Color.Black, Color.Transparent),
+                                                        startY = size.height - bottomFadePx,
+                                                        endY = size.height,
+                                                    ),
+                                                    topLeft = Offset(0f, size.height - bottomFadePx),
+                                                    size = Size(size.width, bottomFadePx),
+                                                    blendMode = BlendMode.DstIn,
+                                                )
+                                            }
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                             ) {
                                 if (!wide) {
                                     Column(
@@ -849,7 +851,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         ),
                                 )
                             }
-                            if (ambient.floatValue > 0f) {
+                            if (showAmbientLayer) {
                                 AmbientClock(
                                     { ambient.floatValue },
                                     palette,
@@ -985,7 +987,7 @@ private val BALANCED_SECTIONS = listOf(
 private const val CONTENT_FADE_MS = 500
 private const val EFFECTS_DELAY_MS = 450L
 private const val EFFECTS_FADE_MS = 1800
-private const val REFRESH_DELAY_MS = 600L
+private const val REFRESH_DELAY_MS = 120L
 private val COLLAPSE_RANGE = 520.dp
 
 /**

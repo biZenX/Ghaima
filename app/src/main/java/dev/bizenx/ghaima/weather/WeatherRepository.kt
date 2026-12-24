@@ -89,8 +89,31 @@ object WeatherRepository {
         return System.currentTimeMillis() - snapshot.updatedAt >= interval
     }
 
+    // Resolves location once, then refreshes if data is stale or the user moved significantly.
+    suspend fun refreshIfNeeded(context: Context): Boolean {
+        val app = context.applicationContext
+        ensureLoaded(app)
+        if (isStale(app)) return refresh(app, force = false)
+        val config = config(app)
+        if (config.locationMode != WeatherLocationMode.DEVICE) return false
+        val last = cache.lastDeviceLocation ?: return false
+        val now = DeviceLocationSource.current(app) ?: return false
+        val result = FloatArray(1)
+        Location.distanceBetween(last.latitude, last.longitude, now.latitude, now.longitude, result)
+        return if (result[0] > MOVED_THRESHOLD_M) {
+            refresh(app, force = true, preResolvedLocation = now)
+        } else {
+            false
+        }
+    }
+
     // Returns true when fresh data was stored.
-    suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
+    suspend fun refresh(
+        context: Context,
+        force: Boolean = false,
+        fallbackToSaved: Boolean = false,
+        preResolvedLocation: WeatherLocation? = null,
+    ): Boolean {
         val app = context.applicationContext
         ensureLoaded(app)
         return mutex.withLock {
@@ -105,7 +128,11 @@ object WeatherRepository {
                 return@withLock false
             }
             _state.update { it.copy(loading = true) }
-            val location = resolveLocation(app, config)
+            val location = preResolvedLocation?.also {
+                if (config.locationMode == WeatherLocationMode.DEVICE) {
+                    cache = cache.copy(lastDeviceLocation = it, lastDeviceLocationAt = System.currentTimeMillis())
+                }
+            } ?: resolveLocation(app, config)
                 ?: if (fallbackToSaved) fallbackLocation(app, config) else null
             if (location == null) {
                 val error = if (config.locationMode == WeatherLocationMode.DEVICE && !DeviceLocationSource.hasPermission(app)) {
@@ -130,6 +157,7 @@ object WeatherRepository {
                 ForecastChangeTracker.record(current, snapshot)
                 _state.value = WeatherState(snapshot = snapshot)
                 WeatherWidgetUpdater.updateAll(app)
+                dev.bizenx.ghaima.utils.AppIconManager.syncForWeather(app, snapshot)
                 true
             } catch (e: WeatherProviderException) {
                 val error = when (e.reason) {

@@ -15,8 +15,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 object DeviceLocationSource {
-    private const val TIMEOUT_MS = 10_000L
-    private const val MAX_LAST_KNOWN_AGE_MS = 60 * 60_000L
+    private const val TIMEOUT_MS = 3_500L
+    private const val FRESH_LAST_KNOWN_AGE_MS = 15 * 60_000L
+    private const val MAX_LAST_KNOWN_AGE_MS = 2 * 60 * 60_000L
 
     fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -25,25 +26,31 @@ object DeviceLocationSource {
     fun hasPrecisePermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    // One-shot fix, precise only when the user has granted it. Falls back to the last known location, which is what background refreshes usually get.
+    // Instant last-known fix when recent; otherwise a fast balanced one-shot fix with short timeout.
     @SuppressLint("MissingPermission")
     suspend fun current(context: Context): WeatherLocation? {
         if (!hasPermission(context)) return null
         val client = LocationServices.getFusedLocationProviderClient(context)
-        val tokenSource = CancellationTokenSource()
-        val fresh = withTimeoutOrNull(TIMEOUT_MS) {
-            try {
-                client.getCurrentLocation(if (hasPrecisePermission(context)) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY, tokenSource.token).awaitOrNull()
-            } catch (_: SecurityException) {
-                null
-            }
-        }
-        tokenSource.cancel()
-        // An old last-known fix is likely wherever we were hours ago (often home), so it isn't trusted.
-        val location = fresh ?: try {
-            client.lastLocation.awaitOrNull()?.takeIf { System.currentTimeMillis() - it.time <= MAX_LAST_KNOWN_AGE_MS }
+        val now = System.currentTimeMillis()
+        val lastKnown = try {
+            client.lastLocation.awaitOrNull()
         } catch (_: SecurityException) {
             null
+        }
+        // Return a recent fused fix immediately so weather fetches start in milliseconds instead of stalling on GPS.
+        val location = if (lastKnown != null && now - lastKnown.time <= FRESH_LAST_KNOWN_AGE_MS) {
+            lastKnown
+        } else {
+            val tokenSource = CancellationTokenSource()
+            val fresh = withTimeoutOrNull(TIMEOUT_MS) {
+                try {
+                    client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, tokenSource.token).awaitOrNull()
+                } catch (_: SecurityException) {
+                    null
+                }
+            }
+            tokenSource.cancel()
+            fresh ?: lastKnown?.takeIf { now - it.time <= MAX_LAST_KNOWN_AGE_MS }
         }
         // Carry the remembered name so a provider does not have to resolve it again, and so the
         // home screen can label the place before any network answer arrives.
