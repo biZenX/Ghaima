@@ -643,6 +643,8 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     blendMode = BlendMode.DstIn,
                                                 )
                                             }
+                                                .progressiveBlur(blurRadius = 32f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
+                                                .progressiveBlur(blurRadius = 12f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false)
                                         } else {
                                             Modifier
                                         },

@@ -110,6 +110,8 @@ class SettingsActivity : ComponentActivity() {
                                                 blendMode = BlendMode.DstIn,
                                             )
                                         }
+                                        .progressiveBlur(blurRadius = 28f, height = topFadePx, direction = BlurDirection.TOP, showGradientOverlay = false)
+                                        .progressiveBlur(blurRadius = 12f, height = bottomFadePx, direction = BlurDirection.BOTTOM, showGradientOverlay = false)
                                 } else {
                                     Modifier
                                 },
