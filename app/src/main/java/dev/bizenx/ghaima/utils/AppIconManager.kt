@@ -22,7 +22,8 @@ enum class AppIconVariant(
     val aliasClassName: String,
     @DrawableRes val previewRes: Int,
 ) {
-    DAY("day", "dev.bizenx.ghaima.LauncherDay", R.drawable.app_icon_preview_day),
+    DEFAULT("default", "dev.bizenx.ghaima.LauncherDay", R.drawable.app_icon_preview_default),
+    DAY("day", "dev.bizenx.ghaima.LauncherSunny", R.drawable.app_icon_preview_day),
     CLOUDY("cloudy", "dev.bizenx.ghaima.LauncherCloudy", R.drawable.app_icon_preview_cloudy),
     RAIN("rain", "dev.bizenx.ghaima.LauncherRain", R.drawable.app_icon_preview_rain),
     NIGHT("night", "dev.bizenx.ghaima.LauncherNight", R.drawable.app_icon_preview_night),
@@ -33,6 +34,7 @@ enum class AppIconMode(
     @StringRes val labelRes: Int,
     val fixedVariant: AppIconVariant?,
 ) {
+    DEFAULT("default", R.string.app_icon_default, AppIconVariant.DEFAULT),
     AUTO("auto", R.string.app_icon_auto, null),
     DAY("day", R.string.app_icon_day, AppIconVariant.DAY),
     CLOUDY("cloudy", R.string.app_icon_cloudy, AppIconVariant.CLOUDY),
@@ -41,7 +43,7 @@ enum class AppIconMode(
     ;
 
     companion object {
-        fun fromId(id: String?): AppIconMode = entries.firstOrNull { it.id == id } ?: AUTO
+        fun fromId(id: String?): AppIconMode = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
 
@@ -98,12 +100,12 @@ object AppIconManager {
 
         val targetState = pm.getComponentEnabledSetting(targetComponent)
         val targetActive = targetState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-            (target == AppIconVariant.DAY && targetState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            (target == AppIconVariant.DEFAULT && targetState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
 
         val othersDisabled = others.all { other ->
             val state = pm.getComponentEnabledSetting(ComponentName(pkg, other.aliasClassName))
             state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
-                (other != AppIconVariant.DAY && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                (other != AppIconVariant.DEFAULT && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
         }
 
         if (targetActive && othersDisabled) return

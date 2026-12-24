@@ -544,6 +544,7 @@
 
     <!-- Adaptive App Icon -->
     <string name="app_icon_title">App icon</string>
+    <string name="app_icon_default">Default</string>
     <string name="app_icon_auto">Auto</string>
     <string name="app_icon_day">Day</string>
     <string name="app_icon_cloudy">Cloudy</string>

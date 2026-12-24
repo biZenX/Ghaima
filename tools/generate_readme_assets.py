@@ -20,6 +20,11 @@ PACK_LAUNCHER = Path(r"c:\Users\Madvillian\Downloads\ghaima-glass-icons\icons\la
 
 
 def load_launcher_icon(name: str, size: int) -> Image.Image:
+    if name == "default":
+        p = ASSETS / "ghaima-icon.png"
+        if not p.exists():
+            p = RES / "drawable" / "app_icon_preview_default.webp"
+        return Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
     p = PACK_LAUNCHER / f"ghaima_launcher_{name}.png"
     if not p.exists():
         p = RES / "drawable" / f"app_icon_preview_{name}.webp"
@@ -96,21 +101,21 @@ def generate_banner():
     halo = draw_scalloped_halo((W, H), 1205, 345, 255, lobes=9, amp=0.068, color=(52, 118, 230, 48))
     bg.alpha_composite(halo)
 
-    # Secondary floating dynamic icons (Night, Cloudy, Rain) flanking the hero Day icon
+    # Secondary floating dynamic icons (Day, Night, Rain) flanking the official Ghaima hero icon
     night_ic = load_launcher_icon("night", 118)
-    cloudy_ic = load_launcher_icon("cloudy", 118)
+    day_small_ic = load_launcher_icon("day", 118)
     rain_ic = load_launcher_icon("rain", 118)
-    day_ic = load_launcher_icon("day", 300)
+    hero_ic = load_launcher_icon("default", 300)
 
-    add_drop_shadow(bg, cloudy_ic, (940, 138), blur=18, dy=12, alpha_scale=0.35)
+    add_drop_shadow(bg, day_small_ic, (940, 138), blur=18, dy=12, alpha_scale=0.35)
     add_drop_shadow(bg, night_ic, (1372, 178), blur=18, dy=12, alpha_scale=0.38)
     add_drop_shadow(bg, rain_ic, (1340, 458), blur=18, dy=12, alpha_scale=0.38)
-    add_drop_shadow(bg, day_ic, (1055, 195), blur=34, dy=22, alpha_scale=0.50)
+    add_drop_shadow(bg, hero_ic, (1055, 195), blur=34, dy=22, alpha_scale=0.50)
 
     draw = ImageDraw.Draw(bg)
 
-    # Top-left badge: mini Liquid Glass icon + v1.0.0 pill
-    mini_ic = load_launcher_icon("day", 52)
+    # Top-left badge: mini official Ghaima icon + v1.0.0 pill
+    mini_ic = load_launcher_icon("default", 52)
     bg.alpha_composite(mini_ic, (92, 108))
 
     pill_x0, pill_y0, pill_x1, pill_y1 = 160, 112, 286, 156

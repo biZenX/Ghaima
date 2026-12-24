@@ -332,7 +332,7 @@ class SettingsRepository(
     fun getRadarProvider(): String = getString(KEY_RADAR_PROVIDER, RadarProviders.OFF_ID) ?: RadarProviders.OFF_ID
     fun setRadarProvider(id: String) = putString(KEY_RADAR_PROVIDER, id)
 
-    fun getAppIconMode(): String = getString(KEY_APP_ICON_MODE, "auto") ?: "auto"
+    fun getAppIconMode(): String = getString(KEY_APP_ICON_MODE, "default") ?: "default"
     fun setAppIconMode(mode: String) = putString(KEY_APP_ICON_MODE, mode)
 
     fun getLastUpdateCheckMs(): Long = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)

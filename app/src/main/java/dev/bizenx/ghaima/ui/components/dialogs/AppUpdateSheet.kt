@@ -91,7 +91,7 @@ fun AppUpdateSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Image(
-                    painter = painterResource(R.drawable.app_icon_preview_day),
+                    painter = painterResource(R.drawable.app_icon_preview_default),
                     contentDescription = null,
                     modifier = Modifier
                         .size(56.dp)

@@ -557,6 +557,7 @@
 
     <!-- Adaptive App Icon -->
     <string name="app_icon_title">أيقونة التطبيق</string>
+    <string name="app_icon_default">افتراضي</string>
     <string name="app_icon_auto">تلقائي</string>
     <string name="app_icon_day">نهار</string>
     <string name="app_icon_cloudy">غائم</string>

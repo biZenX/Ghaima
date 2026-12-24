@@ -224,7 +224,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.statusBarsPadding())
             Spacer(Modifier.weight(1f))
             Image(
-                painter = painterResource(R.drawable.app_icon_preview_day),
+                painter = painterResource(R.drawable.app_icon_preview_default),
                 contentDescription = null,
                 modifier = Modifier
                     .size(168.dp)
