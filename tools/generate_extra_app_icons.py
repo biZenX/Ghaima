@@ -45,13 +45,13 @@ EXTRA_VARIANTS = {
         "dispersion": (255, 210, 165),
     },
     "storm": {
-        "c1": (22, 16, 54),
-        "c2": (76, 46, 138),
-        "veil_top": (232, 228, 255, 52),
-        "veil_mid": (204, 198, 245, 86),
-        "veil_bot": (228, 224, 255, 134),
-        "tint_rim": (238, 234, 255),
-        "dispersion": (180, 155, 255),
+        "c1": (16, 22, 62),
+        "c2": (64, 42, 134),
+        "veil_top": (244, 246, 255, 68),
+        "veil_mid": (218, 222, 255, 102),
+        "veil_bot": (244, 242, 255, 154),
+        "tint_rim": (250, 248, 255),
+        "dispersion": (195, 185, 255),
     },
     "obsidian": {
         "c1": (14, 17, 23),
@@ -114,28 +114,34 @@ def draw_sunset_orb(size: int, cx: float, cy: float, r: float) -> Image.Image:
 
 def draw_storm_bolt(size: int, cx: float, top_y: float) -> Image.Image:
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    s = size * 0.165
+    s = size * 0.175
+    # Sleek balanced Figma-style lightning bolt emerging cleanly from behind the cloud
     pts = [
-        (cx + s * 0.12, top_y),
-        (cx - s * 0.34, top_y + s * 0.66),
-        (cx + s * 0.02, top_y + s * 0.66),
-        (cx - s * 0.22, top_y + s * 1.32),
+        (cx + s * 0.04, top_y),
+        (cx - s * 0.36, top_y + s * 0.68),
+        (cx - s * 0.02, top_y + s * 0.68),
+        (cx - s * 0.24, top_y + s * 1.38),
         (cx + s * 0.44, top_y + s * 0.50),
         (cx + s * 0.08, top_y + s * 0.50),
+        (cx + s * 0.26, top_y),
     ]
     mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(mask).polygon(pts, fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(size * 0.0022))
+    # Soft corner rounding for crisp vector-like Apple/Figma finish
+    mask = mask.filter(ImageFilter.GaussianBlur(size * 0.0055))
+    mask = mask.point(lambda p: 255 if p > 120 else 0)
+    mask = mask.filter(ImageFilter.GaussianBlur(size * 0.0016))
 
-    glow = Image.new("RGBA", (size, size), (255, 214, 72, 0))
-    glow.putalpha(mask.filter(ImageFilter.GaussianBlur(size * 0.026)).point(lambda p: min(255, int(p * 1.15))))
+    # Rich warm amber-gold atmospheric bloom around the bolt
+    glow = Image.new("RGBA", (size, size), (255, 212, 68, 0))
+    glow.putalpha(mask.filter(ImageFilter.GaussianBlur(size * 0.036)).point(lambda p: min(255, int(p * 1.35))))
     layer.alpha_composite(glow)
 
     bolt = make_vertical_3stop(
-        size, top_y, top_y + s * 1.32,
-        (255, 252, 185, 255),
-        (255, 216, 68, 255),
-        (255, 162, 32, 255),
+        size, top_y, top_y + s * 1.38,
+        (255, 253, 210, 255),
+        (255, 218, 72, 255),
+        (255, 148, 22, 255),
     )
     bolt.putalpha(mask)
     layer.alpha_composite(bolt)
@@ -182,19 +188,40 @@ def build_extra_variant(name: str):
         )
 
     elif name == "storm":
-        bolt = draw_storm_bolt(MASTER_SS, MASTER_SS * 0.515, MASTER_SS * 0.555)
+        # 1. Soft internal lightning bloom & electric violet aura behind the clouds
+        aura = Image.new("RGBA", (MASTER_SS, MASTER_SS), (0, 0, 0, 0))
+        ad = ImageDraw.Draw(aura)
+        ax, ay, ar = MASTER_SS * 0.52, MASTER_SS * 0.56, MASTER_SS * 0.22
+        ad.ellipse([ax - ar, ay - ar, ax + ar, ay + ar], fill=(255, 206, 86, 140))
+        aura = aura.filter(ImageFilter.GaussianBlur(MASTER_SS * 0.085))
+        fg.alpha_composite(aura)
+        refract_source.alpha_composite(aura)
+
+        # 2. Secondary back storm cloud for multi-layered Liquid Glass depth
+        back_mask = make_smooth_cloud_mask(MASTER_SS, MASTER_SS * 0.575, MASTER_SS * 0.41, 0.54)
+        apply_figma_liquid_glass(
+            fg, refract_source, back_mask,
+            (195, 200, 255, 42), (160, 168, 245, 72), (195, 198, 255, 108),
+            (MASTER_SS * 0.28, MASTER_SS * 0.53),
+            rim_rgb=(235, 238, 255), disp_rgb=(175, 160, 255),
+            frost_blur_ratio=0.044, rim_strength=0.85,
+        )
+        refract_source.alpha_composite(fg)
+
+        # 3. Luminous lightning bolt placed BEHIND the main frosted cloud so its top refracts through glass!
+        bolt = draw_storm_bolt(MASTER_SS, MASTER_SS * 0.505, MASTER_SS * 0.545)
         fg.alpha_composite(bolt)
         refract_source.alpha_composite(bolt)
 
-        cloud_mask = make_smooth_cloud_mask(MASTER_SS, MASTER_SS * 0.50, MASTER_SS * 0.475, 0.80)
+        # 4. Main frosted Liquid Glass storm cloud in front (picking up the golden flash glow underneath!)
+        cloud_mask = make_smooth_cloud_mask(MASTER_SS, MASTER_SS * 0.475, MASTER_SS * 0.475, 0.80)
         apply_figma_liquid_glass(
             fg, refract_source, cloud_mask,
             cfg["veil_top"], cfg["veil_mid"], cfg["veil_bot"],
-            (MASTER_SS * 0.30, MASTER_SS * 0.63),
+            (MASTER_SS * 0.30, MASTER_SS * 0.62),
             rim_rgb=cfg["tint_rim"], disp_rgb=cfg["dispersion"],
+            frost_blur_ratio=0.050, rim_strength=1.08,
         )
-        # Re-composite bolt tip softly in front so it pops crisply below cloud
-        fg.alpha_composite(bolt)
 
     elif name == "obsidian":
         # Ghaima signature twin frosted clouds on sleek dark obsidian glass
