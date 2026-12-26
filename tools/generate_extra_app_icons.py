@@ -251,43 +251,54 @@ def build_extra_variant(name: str):
     return bg_1024, fg_1024, full
 
 
-def export_extra_variant(name: str):
+def make_smooth_rounded_mask(px: int, radius: int) -> Image.Image:
+    ss = 4
+    m = Image.new("L", (px * ss, px * ss), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, px * ss - 1, px * ss - 1], radius=radius * ss, fill=255)
+    return m.resize((px, px), Image.LANCZOS)
+
+
+def make_smooth_circle_mask(px: int) -> Image.Image:
+    ss = 4
+    m = Image.new("L", (px * ss, px * ss), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, px * ss - 1, px * ss - 1], fill=255)
+    return m.resize((px, px), Image.LANCZOS)
+
+
+def export_extra_variant(name: str, preview_out_dir: Path | None = None):
     bg, fg, full = build_extra_variant(name)
 
     crop_margin = int(MASTER * 18 / 108)
     safe_crop = full.crop((crop_margin, crop_margin, MASTER - crop_margin, MASTER - crop_margin))
 
-    # Rounded square preview (192x192)
-    preview = safe_crop.resize((192, 192), Image.LANCZOS)
-    rmask = Image.new("L", (192, 192), 0)
-    ImageDraw.Draw(rmask).rounded_rectangle([0, 0, 191, 191], radius=44, fill=255)
-    preview.putalpha(rmask)
-    preview.save(RES / "drawable" / f"app_icon_preview_{name}.webp", "WEBP", quality=92, method=6)
+    # Ultra-crisp 384x384 anti-aliased preview for Settings picker
+    preview = safe_crop.resize((384, 384), Image.LANCZOS)
+    preview.putalpha(make_smooth_rounded_mask(384, 88))
+    preview.save(RES / "drawable" / f"app_icon_preview_{name}.webp", "WEBP", quality=96, method=6)
+
+    if preview_out_dir is not None:
+        retina = safe_crop.resize((512, 512), Image.LANCZOS)
+        retina.putalpha(make_smooth_rounded_mask(512, 116))
+        retina.save(preview_out_dir / f"app_icon_extra_{name}.png", "PNG")
 
     for density, (adaptive_px, legacy_px) in DENSITIES.items():
         mdir = RES / f"mipmap-{density}"
         mdir.mkdir(parents=True, exist_ok=True)
         bg.resize((adaptive_px, adaptive_px), Image.LANCZOS).save(
-            mdir / f"ic_launcher_bg_{name}.webp", "WEBP", quality=92, method=6
+            mdir / f"ic_launcher_bg_{name}.webp", "WEBP", quality=96, method=6
         )
         fg.resize((adaptive_px, adaptive_px), Image.LANCZOS).save(
-            mdir / f"ic_launcher_fg_{name}.webp", "WEBP", quality=92, method=6
+            mdir / f"ic_launcher_fg_{name}.webp", "WEBP", quality=96, method=6
         )
 
-        # Legacy square & round launcher icons
+        # Legacy square & round launcher icons with 4x anti-aliased masks
         sq = safe_crop.resize((legacy_px, legacy_px), Image.LANCZOS)
-        sq_mask = Image.new("L", (legacy_px, legacy_px), 0)
-        ImageDraw.Draw(sq_mask).rounded_rectangle(
-            [0, 0, legacy_px - 1, legacy_px - 1], radius=int(legacy_px * 0.22), fill=255
-        )
-        sq.putalpha(sq_mask)
-        sq.save(mdir / f"ic_launcher_{name}.webp", "WEBP", quality=92, method=6)
+        sq.putalpha(make_smooth_rounded_mask(legacy_px, max(4, int(legacy_px * 0.22))))
+        sq.save(mdir / f"ic_launcher_{name}.webp", "WEBP", quality=96, method=6)
 
         rnd = safe_crop.resize((legacy_px, legacy_px), Image.LANCZOS)
-        rnd_mask = Image.new("L", (legacy_px, legacy_px), 0)
-        ImageDraw.Draw(rnd_mask).ellipse([0, 0, legacy_px - 1, legacy_px - 1], fill=255)
-        rnd.putalpha(rnd_mask)
-        rnd.save(mdir / f"ic_launcher_{name}_round.webp", "WEBP", quality=92, method=6)
+        rnd.putalpha(make_smooth_circle_mask(legacy_px))
+        rnd.save(mdir / f"ic_launcher_{name}_round.webp", "WEBP", quality=96, method=6)
 
     # Adaptive icon XMLs
     anydpi = RES / "mipmap-anydpi-v26"
