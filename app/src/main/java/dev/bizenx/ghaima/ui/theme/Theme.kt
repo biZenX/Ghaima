@@ -85,11 +85,9 @@ fun GhaimaTheme(
             else -> LightColorScheme
         }
 
-    // Honor the user's System Font preference; otherwise use Ghaima's unified font family.
+    // Honor the user's System Font preference reactively; otherwise use Ghaima's unified font family.
     val context = LocalContext.current
-    val useSystemFont = androidx.compose.runtime.remember(context) {
-        dev.bizenx.ghaima.data.repository.SettingsRepository(context).isUseSystemFontEnabled()
-    }
+    val useSystemFont = isSystemFontEnabled()
     val typography = if (useSystemFont) Typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Default) else Typography
     val gatedHaptics = HapticUtil.gate(context, LocalHapticFeedback.current)
     CompositionLocalProvider(LocalHapticFeedback provides gatedHaptics) {

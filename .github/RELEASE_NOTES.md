@@ -1,19 +1,13 @@
 ## العربية
-- **أيقونات تطبيق جديدة:** أضفنا 4 أشكال زجاجية جديدة للأيقونة (**شفق قطبي**، **غروب**، **عاصفة**، و**أوبسيديان داكن**)، مع تبديل تلقائي ناعم في الخلفية بدون ما يخرجك من التطبيق.
-- **المظهر الفاتح ووضوح أعلى:** تقدر دلوقتي تختار بين المظهر الداكن أو الفاتح أو حسب جهازك، مع خيار البطاقات المعتمة لوضوح أكبر، وألوان متناسقة مع خلفية موبايلك، وخيار استخدام خط جهازك.
-- **رتّب صفحتك على مزاجك:** تقدر تعيد ترتيب بطاقات الطقس في الصفحة الرئيسية بالترتيب اللي يريحك من الإعدادات.
-- **توقعات أطول لحد 16 يوم:** وسّعنا التوقعات اليومية مع إمكانية إظهار الأيام الإضافية بضغطة واحدة، وشيلنا عرض نسبة المطر لما تكون 0%.
-- **قرص السماء:** عرض دائري جميل لمسار الشمس والنهار والأحداث الفلكية القادمة على مدار اليوم.
-- **ملخص مسائي وتنبيهات على مقاسك:** استقبل ملخص يومي بالليل لطقس بكرة، وحدّد تنبيهات خاصة بيك لو الحرارة أو الرياح زادت عن الحد اللي تختاره.
-- **دعم الساعات الذكية وباقات الأيقونات:** شارك حالة الطقس مع ساعتك الذكية بسهولة، أو استورد أي باقة أيقونات طقس تحبها من جهازك.
-- **أسرع وأسلس بكتير:** تحديث لحظي لحالة الجو بدون انتظار طويل، وحركة أنعم وأخف أثناء التصفح.
+- **تحسين كامل للمظهر الفاتح:** ألوان سماوية هادئة ومتناسقة في الشاشة الرئيسية، مع تحوّل شاشة الإعدادات وشريط الحالة والتنقل تلقائياً للوضع الفاتح فور اختياره.
+- **بطاقات أوضح وأجمل:** تحسين تدرّج البطاقات المعتمة في الوضعين الفاتح والداكن، وظهور أوضح لمشاهد المدن والطبيعة وأشرطة التوقعات اليومية في الوضع الفاتح.
+- **تطبيق خط النظام فوراً:** عند تفعيل أو إيقاف خيار خط النظام يتغيّر الخط في التطبيق والإعدادات مباشرة بدون إعادة تشغيل.
+- **تحديثات داخلية أذكى:** تذكير تلقائي كل 12 ساعة لو أجّلت التحديث ولسه محدثش، وعرض مرتّب للتغييرات، مع حماية كاملة ضد انقطاع الإنترنت أثناء التحميل.
+- **تبديل أيقونة أكثر ثباتاً:** منع تغيير الأيقونة أثناء دوران الشاشة أو تغيير اللغة، مع تحسين جودة أيقونات التطبيق الأربعة الجديدة (شفق قطبي، غروب، عاصفة، أوبسيديان).
 
 ## English
-- **4 New App Icons:** Added four fresh frosted glass icons (**Aurora**, **Sunset**, **Storm**, and **Obsidian**), with smooth background switching that never closes the app.
-- **Light Mode & Better Readability:** Switch between Dark, Light, or System theme, enable Solid Cards for higher contrast, match your wallpaper's colors, or use your phone's system font.
-- **Reorder Your Home Screen:** Arrange weather cards in the order you prefer directly from Settings.
-- **Extended 16-Day Forecast:** Expand the daily forecast up to 16 days with one tap, and enjoy cleaner rows without 0% rain clutter.
-- **Sky Dial:** A clean 24-hour visual dial showing daylight, sun and moon position, and upcoming sky events.
-- **Evening Summary & Custom Alerts:** Get an evening heads-up for tomorrow's weather, plus custom alerts when temperature or wind crosses your chosen threshold.
-- **Smartwatch Sharing & Custom Icon Packs:** Share live weather with compatible smartwatches or import your own custom weather icon packs.
-- **Faster & Smoother:** Near-instant weather loading and noticeably smoother scrolling across the app.
+- **Refined Light Theme Everywhere:** Harmonious airy sky palette on the home screen, plus Settings and system status/navigation bars now switch cleanly to Light Mode the moment you select it.
+- **Better Card & Scene Contrast:** Sky-tinted solid cards in both Light and Dark modes, clearer daily range tracks, and soft horizon silhouettes in Light Mode.
+- **Instant System Font Switching:** Toggling System Font now applies immediately across both the weather screen and Settings without restarting.
+- **Smarter In-App Updates:** Re-reminds every 12 hours if an update is still pending, renders formatted release notes cleanly, and recovers safely from interrupted downloads.
+- **Rock-Solid Dynamic Icons:** Prevents icon switches during screen rotation or language changes, alongside sharper high-res Aurora, Sunset, Storm, and Obsidian app icons.

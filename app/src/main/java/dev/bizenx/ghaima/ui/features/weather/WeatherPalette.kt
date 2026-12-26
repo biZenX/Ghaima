@@ -5,22 +5,41 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
 import java.util.Calendar
 
+private const val CARD_SKY_TINT = 0.35f
+private const val CARD_ACCENT_TINT = 0.10f
+private const val CARD_LIFT = 0.07f
+
+private val LIGHT_BASE = Color(0xFFF7F9FC)
+private val LIGHT_SHADE = Color(0xFFE6EBF3)
+private val LIGHT_ON_BASE = Color(0xFF14181F)
+
+internal fun tintedSurface(base: Color, sky: Color, accent: Color, lift: Float, light: Boolean = false): Color {
+    val neutral = if (light) {
+        lerp(LIGHT_SHADE, Color.White, (lift * 8f).coerceIn(0f, 1f))
+    } else {
+        Color.White.copy(alpha = lift).compositeOver(lerp(base, sky, CARD_SKY_TINT))
+    }
+    return accent.copy(alpha = CARD_ACCENT_TINT).compositeOver(neutral)
+}
+
 class WeatherPalette(
     val glow: Color,
     val glowSecondary: Color,
     val accent: Color,
-    val base: Color = Color.Black,
-    val card: Color = Color.White.copy(alpha = 0.09f),
-    val onBase: Color = Color.White,
-    val onBaseMuted: Color = Color.White.copy(alpha = 0.66f),
+    val isLight: Boolean = false,
+    val base: Color = if (isLight) LIGHT_BASE else Color.Black,
+    val card: Color = if (isLight) tintedSurface(base, glowSecondary, accent, CARD_LIFT, light = true) else Color.White.copy(alpha = 0.09f),
+    val onBase: Color = if (isLight) LIGHT_ON_BASE else Color.White,
+    val onBaseMuted: Color = onBase.copy(alpha = 0.66f),
 ) {
     private enum class Phase(val sky: Color, val skyLow: Color, val accent: Color) {
-        NIGHT(Color(0xFF16224A), Color(0xFF0C1734), Color(0xFFB8C4FF)),
+        NIGHT(Color(0xFF0B1230), Color(0xFF070B1C), Color(0xFFB8C4FF)),
         DAWN(Color(0xFF4A3470), Color(0xFF8A4B5E), Color(0xFFFFB38A)),
         DAY(Color(0xFF14609F), Color(0xFF0C3C66), Color(0xFFFFD166)),
         DUSK(Color(0xFF5B2B66), Color(0xFF9A4A3C), Color(0xFFFF9E80)),
@@ -41,7 +60,7 @@ class WeatherPalette(
             solidCards: Boolean = false,
             accentOverride: Color? = null,
         ): WeatherPalette {
-            val basePalette = if (snapshot == null) {
+            val raw = if (snapshot == null) {
                 Neutral
             } else {
                 val phase = when (override) {
@@ -57,41 +76,47 @@ class WeatherPalette(
                 val accent = lerp(phase.accent, tint.accent, tint.amount * 0.7f)
                 WeatherPalette(glow, secondary, accent)
             }
-            val resolvedAccent = accentOverride ?: basePalette.accent
+
             if (lightTheme) {
-                val lightGlow = lerp(basePalette.glow, Color(0xFFD8ECFF), 0.58f)
-                val lightSecondary = lerp(basePalette.glowSecondary, Color(0xFFEFF5FC), 0.72f)
-                val lightBase = Color(0xFFF3F6FB)
-                val lightCard = if (solidCards) Color(0xFFFFFFFF) else Color.White.copy(alpha = 0.76f)
-                val lightOnBase = Color(0xFF101824)
-                val lightOnBaseMuted = Color(0xFF42526B)
-                val lightAccent = accentOverride ?: lerp(basePalette.glow, Color(0xFF0057C2), 0.45f)
+                val lightGlow = lerp(raw.glow, Color.White, 0.55f)
+                val lightSecondary = lerp(raw.glowSecondary, Color.White, 0.75f)
+                val lightAccent = accentOverride ?: lerp(raw.accent, Color.Black, 0.50f)
+                val card = if (solidCards) {
+                    tintedSurface(LIGHT_BASE, lightSecondary, lightAccent, 0.12f, light = true)
+                } else {
+                    tintedSurface(LIGHT_BASE, lightSecondary, lightAccent, CARD_LIFT, light = true).copy(alpha = 0.88f)
+                }
                 return WeatherPalette(
                     glow = lightGlow,
                     glowSecondary = lightSecondary,
                     accent = lightAccent,
-                    base = lightBase,
-                    card = lightCard,
-                    onBase = lightOnBase,
-                    onBaseMuted = lightOnBaseMuted,
+                    isLight = true,
+                    base = LIGHT_BASE,
+                    card = card,
+                    onBase = LIGHT_ON_BASE,
+                    onBaseMuted = LIGHT_ON_BASE.copy(alpha = 0.66f),
                 )
             }
-            val darkCard = if (solidCards) Color(0xFF161C27) else basePalette.card
+
+            val darkAccent = accentOverride ?: raw.accent
+            val darkCard = if (solidCards) {
+                tintedSurface(Color.Black, raw.glowSecondary, darkAccent, CARD_LIFT, light = false)
+            } else {
+                Color.White.copy(alpha = 0.09f)
+            }
             return WeatherPalette(
-                glow = basePalette.glow,
-                glowSecondary = basePalette.glowSecondary,
-                accent = resolvedAccent,
-                base = basePalette.base,
+                glow = raw.glow,
+                glowSecondary = raw.glowSecondary,
+                accent = darkAccent,
+                isLight = false,
+                base = Color.Black,
                 card = darkCard,
-                onBase = basePalette.onBase,
-                onBaseMuted = basePalette.onBaseMuted,
+                onBase = Color.White,
+                onBaseMuted = Color.White.copy(alpha = 0.66f),
             )
         }
 
         private fun phaseFor(snapshot: WeatherSnapshot, now: Long): Phase {
-            // The sky body and this palette have to agree, or the page shows a moon over a daytime
-            // blue. skyState is the same computation the sky itself uses, so the phase comes from it
-            // first and the sun-time guesswork below is only the fallback.
             skyState(snapshot, now)?.let { (t, isSun) ->
                 return when {
                     isSun && t < 0.08f -> Phase.DAWN
@@ -102,8 +127,6 @@ class WeatherPalette(
                     else -> Phase.NIGHT
                 }
             }
-            // The day's own sun times first: extras are not filled by every provider, and the
-            // hour-bucket fallback below reads the phone's clock, not the place's.
             val today = snapshot.daily.orEmpty().lastOrNull { it.dayMillis <= now }
             val rise = today?.sunriseMillis ?: snapshot.extras?.sunriseMillis
             val set = today?.sunsetMillis ?: snapshot.extras?.sunsetMillis
@@ -150,5 +173,7 @@ fun animatedPalette(target: WeatherPalette): WeatherPalette {
     val glow by animateColorAsState(target.glow, tween(900), label = "weatherGlow")
     val secondary by animateColorAsState(target.glowSecondary, tween(900), label = "weatherGlowSecondary")
     val accent by animateColorAsState(target.accent, tween(900), label = "weatherAccent")
-    return WeatherPalette(glow, secondary, accent, target.base, target.card, target.onBase, target.onBaseMuted)
+    val card by animateColorAsState(target.card, tween(500), label = "weatherCard")
+    val base by animateColorAsState(target.base, tween(500), label = "weatherBase")
+    return WeatherPalette(glow, secondary, accent, target.isLight, base, card, target.onBase, target.onBaseMuted)
 }

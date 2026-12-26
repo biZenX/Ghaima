@@ -57,8 +57,8 @@ android {
         applicationId = "dev.bizenx.ghaima"
         minSdk = 26
         targetSdk = 37
-        versionCode = 22
-        versionName = "1.1.0"
+        versionCode = 23
+        versionName = "1.1.1"
         buildConfigField("String", "UNSPLASH_ACCESS_KEY", "\"$unsplashAccessKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

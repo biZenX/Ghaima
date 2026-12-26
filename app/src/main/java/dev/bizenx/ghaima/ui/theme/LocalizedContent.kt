@@ -76,8 +76,9 @@ fun LocalizedContent(content: @Composable () -> Unit) {
     )
 }
 
-/** The app theme with the chosen language in force, for screens that start at the theme. */
+/** The app theme with the chosen language and light/dark mode in force, for screens that start at the theme. */
 @Composable
-fun LocalizedTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
+fun LocalizedTheme(darkTheme: Boolean = isAppInDarkTheme(), content: @Composable () -> Unit) {
+    SystemBarsAppearance(dark = darkTheme)
     LocalizedContent { GhaimaTheme(darkTheme = darkTheme, content = content) }
 }

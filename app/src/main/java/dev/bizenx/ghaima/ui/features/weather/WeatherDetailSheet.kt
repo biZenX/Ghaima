@@ -404,24 +404,37 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val rainSurfaces = remember { androidx.compose.runtime.mutableStateMapOf<String, RainSurfaceSource>() }
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
-    val useSystemFont = remember(settings) { settings.isUseSystemFontEnabled() }
+    val useSystemFont = dev.bizenx.ghaima.ui.theme.isSystemFontEnabled()
     val appTypography = if (useSystemFont) {
         Typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Default)
     } else {
         Typography
     }
     val orderedSections = rememberOrderedSections()
+    dev.bizenx.ghaima.ui.theme.SystemBarsAppearance(dark = !palette.isLight)
 
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = palette.accent,
-            onPrimary = Color.Black,
-            surface = palette.base,
-            onSurface = palette.onBase,
-            onSurfaceVariant = palette.onBaseMuted,
-            background = palette.base,
-            onBackground = palette.onBase,
-        ),
+        colorScheme = if (palette.isLight) {
+            androidx.compose.material3.lightColorScheme(
+                primary = palette.accent,
+                onPrimary = Color.White,
+                surface = palette.base,
+                onSurface = palette.onBase,
+                onSurfaceVariant = palette.onBaseMuted,
+                background = palette.base,
+                onBackground = palette.onBase,
+            )
+        } else {
+            darkColorScheme(
+                primary = palette.accent,
+                onPrimary = Color.Black,
+                surface = palette.base,
+                onSurface = palette.onBase,
+                onSurfaceVariant = palette.onBaseMuted,
+                background = palette.base,
+                onBackground = palette.onBase,
+            )
+        },
         typography = appTypography,
         shapes = Shapes,
     ) {
@@ -1546,7 +1559,7 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                             softWrap = false,
                         )
                         if (showBar) {
-                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(palette.onBase.copy(alpha = 0.14f))) {
                                 val start = ((day.lowC - low) / span).toFloat().coerceIn(0f, 1f)
                                 val end = ((day.highC - low) / span).toFloat().coerceIn(start, 1f)
                                 Row(Modifier.matchParentSize()) {
