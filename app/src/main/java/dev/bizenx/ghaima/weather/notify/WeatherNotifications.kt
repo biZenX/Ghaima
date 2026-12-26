@@ -47,7 +47,10 @@ object WeatherNotifications {
     private const val ID_RAIN = 3102
     private const val ID_HEATWAVE = 3103
     private const val ID_DUST = 3104
+    private const val ID_EVENING_SUMMARY = 3105
+    private const val ID_CUSTOM_ALERT = 3106
     private const val SUMMARY_WORK = "morning_summary"
+    private const val EVENING_SUMMARY_WORK = "evening_summary"
     private const val RAIN_THRESHOLD_MM = 0.1
     private const val RAIN_CHANCE = 60
     private const val RAIN_LOOK_AHEAD_MS = 45 * 60_000L
@@ -273,6 +276,80 @@ object WeatherNotifications {
         val b = Calendar.getInstance().apply { timeInMillis = now }
         return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     }
+
+    fun scheduleEveningSummary(context: Context) {
+        val settings = SettingsRepository(context)
+        val work = WorkManager.getInstance(context)
+        if (!settings.isEveningSummaryEnabled()) {
+            work.cancelUniqueWork(EVENING_SUMMARY_WORK)
+            return
+        }
+        val now = Calendar.getInstance()
+        val target = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, settings.getEveningSummaryHour().coerceIn(16, 23))
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val delayMs = (target.timeInMillis - now.timeInMillis).coerceAtLeast(60_000L)
+        val request = PeriodicWorkRequestBuilder<EveningSummaryWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .build()
+        work.enqueueUniquePeriodicWork(EVENING_SUMMARY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    fun postEveningSummary(context: Context, snapshot: WeatherSnapshot) {
+        val units = WeatherUnits.from(SettingsRepository(context))
+        val tomorrow = snapshot.daily.orEmpty().getOrNull(1) ?: snapshot.daily.orEmpty().firstOrNull()
+        val title = context.getString(R.string.notify_evening_summary_title, snapshot.locationName)
+        val text = if (tomorrow != null) {
+            val high = WeatherFormat.temperature(tomorrow.highC, units.temperature)
+            val low = WeatherFormat.temperature(tomorrow.lowC, units.temperature)
+            val cond = displayCondition(context, tomorrow.condition, "")
+            if (tomorrow.chanceOfRain > 0) {
+                context.getString(R.string.notify_evening_summary_rain_body, cond, high, low, tomorrow.chanceOfRain)
+            } else {
+                context.getString(R.string.notify_evening_summary_body, cond, high, low)
+            }
+        } else {
+            val temp = WeatherFormat.temperature(snapshot.tempC, units.temperature)
+            context.getString(R.string.notify_evening_summary_fallback, temp, displayCondition(context, snapshot.condition, snapshot.conditionText))
+        }
+        post(context, CHANNEL_SUMMARY, ID_EVENING_SUMMARY, title, text)
+    }
+
+    fun checkCustomConditions(context: Context, snapshot: WeatherSnapshot) {
+        val settings = SettingsRepository(context)
+        val now = System.currentTimeMillis()
+        if (now - settings.getLastCustomAlertMillis() < SEVERE_COOLDOWN_MS) return
+        val units = WeatherUnits.from(settings)
+        val reasons = buildList {
+            val maxTemp = settings.getCustomAlertHighTempC()
+            if (maxTemp > 0 && snapshot.tempC >= maxTemp) {
+                add(context.getString(R.string.notify_custom_high_temp, WeatherFormat.temperature(snapshot.tempC, units.temperature)))
+            }
+            val minTemp = settings.getCustomAlertLowTempC()
+            if (minTemp > -900 && snapshot.tempC <= minTemp) {
+                add(context.getString(R.string.notify_custom_low_temp, WeatherFormat.temperature(snapshot.tempC, units.temperature)))
+            }
+            val maxWind = settings.getCustomAlertWindKph()
+            val wind = snapshot.windKph
+            if (maxWind > 0 && wind != null && wind >= maxWind) {
+                add(context.getString(R.string.notify_custom_wind, WeatherFormat.wind(wind, units.wind)))
+            }
+            val maxUv = settings.getCustomAlertUv()
+            val uv = snapshot.extras?.uvIndex
+            if (maxUv > 0 && uv != null && uv >= maxUv) {
+                add(context.getString(R.string.notify_custom_uv, uv.toInt()))
+            }
+        }
+        if (reasons.isEmpty()) return
+        val title = context.getString(R.string.notify_custom_alert_title, snapshot.locationName)
+        if (post(context, CHANNEL_HEATWAVE, ID_CUSTOM_ALERT, title, reasons.joinToString(" · "))) {
+            settings.setLastCustomAlertMillis(now)
+        }
+    }
 }
 
 class MorningSummaryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -280,6 +357,15 @@ class MorningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
         WeatherRepository.refresh(applicationContext, force = true)
         val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
         WeatherNotifications.postSummary(applicationContext, snapshot)
+        return Result.success()
+    }
+}
+
+class EveningSummaryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        WeatherRepository.refresh(applicationContext, force = true)
+        val snapshot = WeatherRepository.state.value.snapshot ?: return Result.retry()
+        WeatherNotifications.postEveningSummary(applicationContext, snapshot)
         return Result.success()
     }
 }

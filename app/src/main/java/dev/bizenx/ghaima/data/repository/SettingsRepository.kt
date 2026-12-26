@@ -20,6 +20,8 @@ class SettingsRepository(
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val secretPrefs: SharedPreferences =
+        context.getSharedPreferences(SECRETS_PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
         const val PREFS_NAME = "ghaima_prefs"
@@ -75,6 +77,30 @@ class SettingsRepository(
         const val KEY_APP_ICON_MODE = "app_icon_mode"
         const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
         const val KEY_SKIPPED_UPDATE_VERSION = "skipped_update_version"
+
+        // Display & Theme v2.0
+        const val KEY_THEME_MODE = "theme_mode" // "dark", "light", "system"
+        const val KEY_SOLID_CARDS = "solid_cards"
+        const val KEY_DYNAMIC_WALLPAPER_ACCENT = "dynamic_wallpaper_accent"
+        const val KEY_USE_SYSTEM_FONT = "use_system_font"
+        const val KEY_MAIN_SECTION_ORDER = "main_section_order"
+        const val KEY_AI_INLINE_CARD = "ai_inline_card"
+
+        // Evening Summary & Custom Condition Alerts
+        const val KEY_EVENING_SUMMARY = "evening_summary"
+        const val KEY_EVENING_SUMMARY_HOUR = "evening_summary_hour"
+        const val KEY_CUSTOM_ALERT_HIGH_TEMP = "custom_alert_high_temp"
+        const val KEY_CUSTOM_ALERT_LOW_TEMP = "custom_alert_low_temp"
+        const val KEY_CUSTOM_ALERT_WIND_KPH = "custom_alert_wind_kph"
+        const val KEY_CUSTOM_ALERT_UV = "custom_alert_uv"
+        const val KEY_LAST_CUSTOM_ALERT = "last_custom_alert"
+
+        // Integrations & Dev Tools
+        const val KEY_GADGETBRIDGE_ENABLED = "gadgetbridge_weather_enabled"
+        const val KEY_DEBUG_FREEZE_APIS = "debug_freeze_apis"
+        const val KEY_DEBUG_DEMO_MODE = "debug_demo_mode"
+
+        const val SECRETS_PREFS_NAME = "ghaima_secrets"
 
         const val WEATHER_UNITS_SYSTEM = "system"
         const val WEATHER_UNITS_SCIENTIFIC = "scientific"
@@ -157,14 +183,26 @@ class SettingsRepository(
     fun getWeatherOpenMeteoModel(): String? = getString(KEY_WEATHER_OPENMETEO_MODEL, null)?.takeIf { it.isNotBlank() }
     fun setWeatherOpenMeteoModel(model: String?) = putString(KEY_WEATHER_OPENMETEO_MODEL, model.orEmpty())
 
-    fun getWeatherApiKey(providerId: String): String? =
-        getString(weatherApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+    fun getWeatherApiKey(providerId: String): String? {
+        val key = weatherApiKeyName(providerId)
+        return (secretPrefs.getString(key, null) ?: getString(key, null))?.takeIf { it.isNotBlank() }
+    }
 
-    fun setWeatherApiKey(providerId: String, key: String?) = putString(weatherApiKeyName(providerId), key?.trim().orEmpty())
+    fun setWeatherApiKey(providerId: String, key: String?) {
+        val name = weatherApiKeyName(providerId)
+        val clean = key?.trim().orEmpty()
+        secretPrefs.edit().putString(name, clean).apply()
+        if (prefs.contains(name)) prefs.edit().remove(name).apply()
+    }
 
-    fun getUnsplashApiKey(): String? = getString(KEY_UNSPLASH_API_KEY, null)?.takeIf { it.isNotBlank() }
+    fun getUnsplashApiKey(): String? =
+        (secretPrefs.getString(KEY_UNSPLASH_API_KEY, null) ?: getString(KEY_UNSPLASH_API_KEY, null))?.takeIf { it.isNotBlank() }
 
-    fun setUnsplashApiKey(key: String?) = putString(KEY_UNSPLASH_API_KEY, key?.trim().orEmpty())
+    fun setUnsplashApiKey(key: String?) {
+        val clean = key?.trim().orEmpty()
+        secretPrefs.edit().putString(KEY_UNSPLASH_API_KEY, clean).apply()
+        if (prefs.contains(KEY_UNSPLASH_API_KEY)) prefs.edit().remove(KEY_UNSPLASH_API_KEY).apply()
+    }
 
     fun getWeatherLocationMode(): String = getString(KEY_WEATHER_LOCATION_MODE, "device") ?: "device"
     fun setWeatherLocationMode(mode: String) = putString(KEY_WEATHER_LOCATION_MODE, mode)
@@ -282,10 +320,17 @@ class SettingsRepository(
         return !provider.isOff && (!provider.requiresApiKey || getAiApiKey(provider.id) != null)
     }
 
-    fun getAiApiKey(providerId: String): String? =
-        getString(aiApiKeyName(providerId), null)?.takeIf { it.isNotBlank() }
+    fun getAiApiKey(providerId: String): String? {
+        val key = aiApiKeyName(providerId)
+        return (secretPrefs.getString(key, null) ?: getString(key, null))?.takeIf { it.isNotBlank() }
+    }
 
-    fun setAiApiKey(providerId: String, key: String?) = putString(aiApiKeyName(providerId), key?.trim().orEmpty())
+    fun setAiApiKey(providerId: String, key: String?) {
+        val name = aiApiKeyName(providerId)
+        val clean = key?.trim().orEmpty()
+        secretPrefs.edit().putString(name, clean).apply()
+        if (prefs.contains(name)) prefs.edit().remove(name).apply()
+    }
 
     fun getAiModel(providerId: String): String? =
         getString("${KEY_AI_MODEL}_$providerId", null)?.takeIf { it.isNotBlank() }
@@ -340,4 +385,62 @@ class SettingsRepository(
 
     fun getSkippedUpdateVersion(): String? = getString(KEY_SKIPPED_UPDATE_VERSION, null)?.takeIf { it.isNotBlank() }
     fun setSkippedUpdateVersion(version: String?) = putString(KEY_SKIPPED_UPDATE_VERSION, version.orEmpty())
+
+    // Display & Theme v2.0
+    fun getThemeMode(): String = getString(KEY_THEME_MODE, "dark") ?: "dark"
+    fun setThemeMode(mode: String) = putString(KEY_THEME_MODE, mode)
+
+    fun isSolidCardsEnabled(): Boolean = getBoolean(KEY_SOLID_CARDS, false)
+    fun setSolidCardsEnabled(enabled: Boolean) = putBoolean(KEY_SOLID_CARDS, enabled)
+
+    fun isDynamicWallpaperAccentEnabled(): Boolean = getBoolean(KEY_DYNAMIC_WALLPAPER_ACCENT, false)
+    fun setDynamicWallpaperAccentEnabled(enabled: Boolean) = putBoolean(KEY_DYNAMIC_WALLPAPER_ACCENT, enabled)
+
+    fun isUseSystemFontEnabled(): Boolean = getBoolean(KEY_USE_SYSTEM_FONT, false)
+    fun setUseSystemFontEnabled(enabled: Boolean) {
+        putBoolean(KEY_USE_SYSTEM_FONT, enabled)
+        WeatherWidgetUpdater.updateAll(appContext)
+    }
+
+    fun isAiInlineCardEnabled(): Boolean = getBoolean(KEY_AI_INLINE_CARD, true)
+    fun setAiInlineCardEnabled(enabled: Boolean) = putBoolean(KEY_AI_INLINE_CARD, enabled)
+
+    fun getMainSectionOrder(): List<MainSection> {
+        val raw = getString(KEY_MAIN_SECTION_ORDER, null)
+        if (raw.isNullOrBlank()) return MainSection.entries.toList()
+        val parsed = raw.split(",").mapNotNull { key -> MainSection.entries.firstOrNull { it.key == key } }
+        val missing = MainSection.entries.filterNot { it in parsed }
+        return parsed + missing
+    }
+
+    fun setMainSectionOrder(order: List<MainSection>) {
+        putString(KEY_MAIN_SECTION_ORDER, order.joinToString(",") { it.key })
+    }
+
+    // Evening Summary & Custom Condition Alerts
+    fun isEveningSummaryEnabled(): Boolean = getBoolean(KEY_EVENING_SUMMARY, false)
+    fun setEveningSummaryEnabled(enabled: Boolean) = putBoolean(KEY_EVENING_SUMMARY, enabled)
+    fun getEveningSummaryHour(): Int = getInt(KEY_EVENING_SUMMARY_HOUR, 20)
+    fun setEveningSummaryHour(hour: Int) = putInt(KEY_EVENING_SUMMARY_HOUR, hour)
+
+    fun getCustomAlertHighTempC(): Int = getInt(KEY_CUSTOM_ALERT_HIGH_TEMP, 0)
+    fun setCustomAlertHighTempC(c: Int) = putInt(KEY_CUSTOM_ALERT_HIGH_TEMP, c)
+    fun getCustomAlertLowTempC(): Int = getInt(KEY_CUSTOM_ALERT_LOW_TEMP, -999)
+    fun setCustomAlertLowTempC(c: Int) = putInt(KEY_CUSTOM_ALERT_LOW_TEMP, c)
+    fun getCustomAlertWindKph(): Int = getInt(KEY_CUSTOM_ALERT_WIND_KPH, 0)
+    fun setCustomAlertWindKph(kph: Int) = putInt(KEY_CUSTOM_ALERT_WIND_KPH, kph)
+    fun getCustomAlertUv(): Int = getInt(KEY_CUSTOM_ALERT_UV, 0)
+    fun setCustomAlertUv(uv: Int) = putInt(KEY_CUSTOM_ALERT_UV, uv)
+    fun getLastCustomAlertMillis(): Long = prefs.getLong(KEY_LAST_CUSTOM_ALERT, 0L)
+    fun setLastCustomAlertMillis(millis: Long) = prefs.edit().putLong(KEY_LAST_CUSTOM_ALERT, millis).apply()
+
+    // Integrations & Developer Options
+    fun isGadgetbridgeEnabled(): Boolean = getBoolean(KEY_GADGETBRIDGE_ENABLED, false)
+    fun setGadgetbridgeEnabled(enabled: Boolean) = putBoolean(KEY_GADGETBRIDGE_ENABLED, enabled)
+
+    fun isFreezeApisEnabled(): Boolean = isDeveloperModeEnabled() && getBoolean(KEY_DEBUG_FREEZE_APIS, false)
+    fun setFreezeApisEnabled(enabled: Boolean) = putBoolean(KEY_DEBUG_FREEZE_APIS, enabled)
+
+    fun isDemoModeEnabled(): Boolean = isDeveloperModeEnabled() && getBoolean(KEY_DEBUG_DEMO_MODE, false)
+    fun setDemoModeEnabled(enabled: Boolean) = putBoolean(KEY_DEBUG_DEMO_MODE, enabled)
 }

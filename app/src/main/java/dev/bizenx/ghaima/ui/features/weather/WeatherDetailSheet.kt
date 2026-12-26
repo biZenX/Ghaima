@@ -90,6 +90,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.theme.Shapes
 import dev.bizenx.ghaima.ui.theme.Typography
+import dev.bizenx.ghaima.ui.theme.withFontFamily
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Button
@@ -246,10 +247,12 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val simulation = remember(settingsVersion) { settings.getSimulatedWeather() }
-    val timeOverride = remember(settingsVersion) { settings.getSimulatedTimeOfDay() }
-    val tempOverride = remember(settingsVersion) { settings.getSimulatedTempC() }
+    val demoMode = remember(settingsVersion) { settings.isDemoModeEnabled() }
+    val timeOverride = remember(settingsVersion) { if (demoMode) "day" else settings.getSimulatedTimeOfDay() }
+    val tempOverride = remember(settingsVersion) { if (demoMode) 24.0 else settings.getSimulatedTempC() }
     val alertOverride = remember(settingsVersion) { settings.getSimulatedAlertId() }
-    val simulated = real?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
+    val demoBase = if (demoMode) real?.copy(locationName = "Cairo", condition = dev.bizenx.ghaima.weather.model.WeatherCondition.PARTLY_CLOUDY, tempC = 24.0, isDay = true) else real
+    val simulated = demoBase?.let { r -> simulation?.let { WeatherSimulation.apply(r, it) } ?: r }
     val baseSnapshot = simulated?.let { WeatherSimulation.withTimeOfDay(it, timeOverride) }?.let { s -> tempOverride?.let { s.copy(tempC = it) } ?: s }
         ?.let { s -> WeatherSimulation.alertsFor(alertOverride, System.currentTimeMillis())?.let { s.copy(alerts = it) } ?: s }
     val units = remember(settingsVersion) { WeatherUnits.from(settings) }
@@ -284,9 +287,24 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         )
     }
     val paletteNow = if (timelineActive && !atNow) virtualQuarterHour * QUARTER_HOUR_MS else now
+    val themeMode = remember(settingsVersion) { settings.getThemeMode() }
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val lightTheme = when (themeMode) {
+        "light" -> true
+        "system" -> !systemDark
+        else -> false
+    }
+    val solidCards = remember(settingsVersion) { settings.isSolidCardsEnabled() }
+    val dynamicAccent = remember(settingsVersion) { settings.isDynamicWallpaperAccentEnabled() }
+    val accentOverride = if (dynamicAccent && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        if (lightTheme) androidx.compose.material3.dynamicLightColorScheme(context).primary
+        else androidx.compose.material3.dynamicDarkColorScheme(context).primary
+    } else {
+        null
+    }
     val palette = animatedPalette(
-        remember(snapshot?.condition, snapshot?.isDayAt(), snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride) {
-            WeatherPalette.from(snapshot, paletteNow, timeOverride)
+        remember(snapshot?.condition, snapshot?.isDayAt(), snapshot?.extras?.sunriseMillis, snapshot?.extras?.sunsetMillis, paletteNow / 60_000L, timeOverride, lightTheme, solidCards, accentOverride) {
+            WeatherPalette.from(snapshot, paletteNow, timeOverride, lightTheme = lightTheme, solidCards = solidCards, accentOverride = accentOverride)
         },
     )
     val effects = remember(settingsVersion) { settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(context) }
@@ -386,6 +404,14 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     val rainSurfaces = remember { androidx.compose.runtime.mutableStateMapOf<String, RainSurfaceSource>() }
     val headerBottom = remember { mutableFloatStateOf(0f) }
 
+    val useSystemFont = remember(settings) { settings.isUseSystemFontEnabled() }
+    val appTypography = if (useSystemFont) {
+        Typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Default)
+    } else {
+        Typography
+    }
+    val orderedSections = rememberOrderedSections()
+
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = palette.accent,
@@ -396,7 +422,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
             background = palette.base,
             onBackground = palette.onBase,
         ),
-        typography = Typography,
+        typography = appTypography,
         shapes = Shapes,
     ) {
         val mapHost = remember { MapFullscreenHost() }
@@ -665,19 +691,26 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                         TimedSection("nowcast") { NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         TimedSection("changes") { ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
-                                        if (MainSection.TREND in visibleSections) TimedSection("trend") { TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                             ?.let { TimedSection("daily") { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) } }
-                                        if (MainSection.DETAILS in visibleSections) TimedSection("details") { DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        if (MainSection.ACTIVITIES in visibleSections) ActivitySection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.RADAR in visibleSections) TimedSection("radar") { RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        if (MainSection.AIR_QUALITY in visibleSections) TimedSection("aqi") { AqiSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        if (MainSection.MARINE in visibleSections) MarineSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.RIVER in visibleSections) RiverSection(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.HISTORY in visibleSections) HistorySection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
-                                        if (MainSection.PLACES in visibleSections) TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                        orderedSections.forEach { section ->
+                                            if (section !in visibleSections) return@forEach
+                                            val live = state.snapshot ?: snapshot
+                                            val pad = Modifier.padding(horizontal = SIDE_PADDING)
+                                            when (section) {
+                                                MainSection.TREND -> TimedSection("trend") { TrendSection(snapshot, units, palette, pad) }
+                                                MainSection.DETAILS -> TimedSection("details") { DetailsSection(snapshot, units, palette, pad) }
+                                                MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, pad)
+                                                MainSection.RADAR -> TimedSection("radar") { RadarSection(live, units, palette, pad) }
+                                                MainSection.AIR_QUALITY -> TimedSection("aqi") { AqiSection(live, palette, pad) }
+                                                MainSection.MARINE -> MarineSection(live, units, palette, pad)
+                                                MainSection.RIVER -> RiverSection(live, palette, pad)
+                                                MainSection.HISTORY -> HistorySection(live, units, palette, pad)
+                                                MainSection.SUN -> SunSection(snapshot, palette, pad)
+                                                MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, pad)
+                                                MainSection.PLACES -> TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, pad) }
+                                            }
+                                        }
                                         ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         Footer(
                                             modifier = Modifier.padding(horizontal = SIDE_PADDING).rainSurface("footer"),
@@ -1466,13 +1499,15 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
     val context = LocalContext.current
     val unit = units.temperature
     var selectedDay by remember { mutableStateOf<Pair<String, DailyForecast>?>(null) }
+    var expandedDays by remember { mutableStateOf(false) }
+    val shownDays = if (expandedDays || days.size <= 7) days else days.take(7)
     val todayLabel = stringResource(R.string.weather_detail_today)
-    val low = days.minOf { it.lowC }
-    val high = days.maxOf { it.highC }
+    val low = shownDays.minOf { it.lowC }
+    val high = shownDays.maxOf { it.highC }
     val span = (high - low).coerceAtLeast(1.0)
     Column(modifier) {
         RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = 28.dp) {
-            days.forEachIndexed { index, day ->
+            shownDays.forEachIndexed { index, day ->
                 Surface(
                     onClick = { selectedDay = (if (index == 0) todayLabel else dayName(day.dayMillis)) to day },
                     color = palette.card,
@@ -1536,6 +1571,26 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                 }
             }
         }
+        if (days.size > 7) {
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                onClick = { expandedDays = !expandedDays },
+                color = palette.card,
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text(
+                    text = if (expandedDays) {
+                        stringResource(R.string.forecast_show_less)
+                    } else {
+                        stringResource(R.string.forecast_show_more_days, days.size)
+                    },
+                    color = palette.accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                )
+            }
+        }
     }
     selectedDay?.let { (title, day) ->
         ForecastDetailSheet(
@@ -1557,7 +1612,7 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
     val details = buildList {
         snapshot.humidity?.let { add(Detail(WeatherDetailSlot.HUMIDITY, R.string.weather_detail_humidity, "$it%")) }
         vsUsualDetail(context, snapshot, units, insight)?.let { add(it) }
-        snapshot.chanceOfRain?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
+        snapshot.chanceOfRain?.takeIf { it > 0 }?.let { add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_rain_chance, "$it%")) }
         (snapshot.upcomingHours().firstOrNull()?.uvIndex ?: extras?.uvIndex)?.let {
             add(Detail(WeatherDetailSlot.UV, R.string.weather_detail_uv, uvText(context, it)))
         }
@@ -1664,7 +1719,89 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
     }
     if (events.isEmpty()) return
     RoundedCardContainer(modifier = modifier.rainSurface("sky_events"), spacing = 2.dp, cornerRadius = 28.dp) {
+        SkyDialCard(snapshot = snapshot, events = events, palette = palette, now = now)
         events.forEach { SkyEventRow(it, palette, now) }
+    }
+}
+
+@Composable
+private fun SkyDialCard(snapshot: WeatherSnapshot, events: List<SkyEvent>, palette: WeatherPalette, now: Long) {
+    val rise = snapshot.extras?.sunriseMillis
+    val set = snapshot.extras?.sunsetMillis
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val nowFrac = (cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)) / 1440f
+    val riseFrac = rise?.let {
+        val c = Calendar.getInstance().apply { timeInMillis = it }
+        (c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)) / 1440f
+    } ?: 0.25f
+    val setFrac = set?.let {
+        val c = Calendar.getInstance().apply { timeInMillis = it }
+        (c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)) / 1440f
+    } ?: 0.75f
+
+    Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.sky_dial_title),
+                color = palette.onBase,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(164.dp)) {
+                val stroke = 10.dp.toPx()
+                val radius = (size.minDimension - stroke * 2f) / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val arcTopLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2f, radius * 2f)
+
+                // Full 24h night ring
+                drawCircle(
+                    color = palette.onBase.copy(alpha = 0.14f),
+                    radius = radius,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+                )
+                // Daylight arc (sunrise -> sunset, 00:00 at bottom = +90deg)
+                val startDeg = 90f + riseFrac * 360f
+                val sweepDeg = ((setFrac - riseFrac).let { if (it <= 0f) it + 1f else it }) * 360f
+                drawArc(
+                    color = palette.accent.copy(alpha = 0.85f),
+                    startAngle = startDeg,
+                    sweepAngle = sweepDeg,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = stroke,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    ),
+                )
+                // Upcoming astro event pins on the 24h dial
+                events.take(4).forEach { ev ->
+                    val c = Calendar.getInstance().apply { timeInMillis = ev.timeMillis }
+                    val f = (c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)) / 1440f
+                    val rad = Math.toRadians((90f + f * 360f).toDouble())
+                    val px = center.x + (radius * kotlin.math.cos(rad)).toFloat()
+                    val py = center.y + (radius * kotlin.math.sin(rad)).toFloat()
+                    drawCircle(color = Color(0xFFFFD54F), radius = 4.5.dp.toPx(), center = Offset(px, py))
+                }
+                // Current time orb
+                val nowRad = Math.toRadians((90f + nowFrac * 360f).toDouble())
+                val nx = center.x + (radius * kotlin.math.cos(nowRad)).toFloat()
+                val ny = center.y + (radius * kotlin.math.sin(nowRad)).toFloat()
+                drawCircle(color = palette.onBase, radius = 7.dp.toPx(), center = Offset(nx, ny))
+                drawCircle(color = palette.accent, radius = 4.dp.toPx(), center = Offset(nx, ny))
+            }
+            Text(
+                text = stringResource(R.string.sky_dial_subtitle, events.size),
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

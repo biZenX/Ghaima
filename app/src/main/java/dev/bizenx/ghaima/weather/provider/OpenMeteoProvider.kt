@@ -58,7 +58,7 @@ class OpenMeteoProvider : WeatherProvider {
             "precipitation_sum,precipitation_hours,snowfall_sum,sunshine_duration,daylight_duration,wind_speed_10m_max," +
             "wind_gusts_10m_max,wind_direction_10m_dominant" +
             "&minutely_15=precipitation&forecast_minutely_15=8" +
-            "&forecast_days=7&timezone=auto&wind_speed_unit=kmh&timeformat=unixtime" +
+            "&forecast_days=16&timezone=auto&wind_speed_unit=kmh&timeformat=unixtime" +
             (OpenMeteoModels.selected()?.let { "&models=$it" } ?: "")
         val (jsonText, place) = coroutineScope {
             val forecastDeferred = async { ProviderHttp.get(url) }

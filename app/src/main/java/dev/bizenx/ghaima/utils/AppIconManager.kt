@@ -31,6 +31,10 @@ enum class AppIconVariant(
     CLOUDY("cloudy", "dev.bizenx.ghaima.LauncherCloudy", R.drawable.app_icon_preview_cloudy),
     RAIN("rain", "dev.bizenx.ghaima.LauncherRain", R.drawable.app_icon_preview_rain),
     NIGHT("night", "dev.bizenx.ghaima.LauncherNight", R.drawable.app_icon_preview_night),
+    AURORA("aurora", "dev.bizenx.ghaima.LauncherAurora", R.drawable.app_icon_preview_aurora),
+    SUNSET("sunset", "dev.bizenx.ghaima.LauncherSunset", R.drawable.app_icon_preview_sunset),
+    STORM("storm", "dev.bizenx.ghaima.LauncherStorm", R.drawable.app_icon_preview_storm),
+    OBSIDIAN("obsidian", "dev.bizenx.ghaima.LauncherObsidian", R.drawable.app_icon_preview_obsidian),
 }
 
 enum class AppIconMode(
@@ -44,6 +48,10 @@ enum class AppIconMode(
     CLOUDY("cloudy", R.string.app_icon_cloudy, AppIconVariant.CLOUDY),
     RAIN("rain", R.string.app_icon_rain, AppIconVariant.RAIN),
     NIGHT("night", R.string.app_icon_night, AppIconVariant.NIGHT),
+    AURORA("aurora", R.string.app_icon_aurora, AppIconVariant.AURORA),
+    SUNSET("sunset", R.string.app_icon_sunset, AppIconVariant.SUNSET),
+    STORM("storm", R.string.app_icon_storm, AppIconVariant.STORM),
+    OBSIDIAN("obsidian", R.string.app_icon_obsidian, AppIconVariant.OBSIDIAN),
     ;
 
     companion object {
@@ -92,12 +100,14 @@ object AppIconManager {
         if (!isDay) return AppIconVariant.NIGHT
 
         return when (snapshot?.condition) {
+            WeatherCondition.THUNDERSTORM,
+            WeatherCondition.HAIL,
+            -> AppIconVariant.STORM
+
             WeatherCondition.DRIZZLE,
             WeatherCondition.RAIN,
             WeatherCondition.HEAVY_RAIN,
             WeatherCondition.SLEET,
-            WeatherCondition.THUNDERSTORM,
-            WeatherCondition.HAIL,
             -> AppIconVariant.RAIN
 
             WeatherCondition.CLOUDY,

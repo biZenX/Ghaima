@@ -636,6 +636,97 @@ fun WeatherSettingsUI(
                     showToggle = false,
                     onClick = { showSections = true },
                 )
+                var themeMode by remember { mutableStateOf(settings.getThemeMode()) }
+                ConfigPickerItem(
+                    title = stringResource(R.string.theme_mode_title),
+                    selectedValue = when (themeMode) {
+                        "light" -> stringResource(R.string.theme_mode_light)
+                        "system" -> stringResource(R.string.theme_mode_system)
+                        else -> stringResource(R.string.theme_mode_dark)
+                    },
+                    iconRes = R.drawable.rounded_tune_24,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(
+                        "dark" to R.string.theme_mode_dark,
+                        "light" to R.string.theme_mode_light,
+                        "system" to R.string.theme_mode_system,
+                    ).forEach { (id, labelRes) ->
+                        SegmentedDropdownMenuItem(
+                            text = { Text(stringResource(labelRes)) },
+                            onClick = {
+                                themeMode = id
+                                settings.setThemeMode(id)
+                            },
+                        )
+                    }
+                }
+                var solidCards by remember { mutableStateOf(settings.isSolidCardsEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_dashboard_24,
+                    title = stringResource(R.string.solid_cards_title),
+                    isChecked = solidCards,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        solidCards = it
+                        settings.setSolidCardsEnabled(it)
+                    },
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    var dynamicAccent by remember { mutableStateOf(settings.isDynamicWallpaperAccentEnabled()) }
+                    IconToggleItem(
+                        iconRes = R.drawable.rounded_auto_awesome_24,
+                        title = stringResource(R.string.dynamic_wallpaper_accent_title),
+                        isChecked = dynamicAccent,
+                        onCheckedChange = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            dynamicAccent = it
+                            settings.setDynamicWallpaperAccentEnabled(it)
+                        },
+                    )
+                }
+                var useSystemFont by remember { mutableStateOf(settings.isUseSystemFontEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_straighten_24,
+                    title = stringResource(R.string.system_font_title),
+                    isChecked = useSystemFont,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        useSystemFont = it
+                        settings.setUseSystemFontEnabled(it)
+                    },
+                )
+                val iconPackLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        val count = dev.bizenx.ghaima.weather.CustomIconPackManager.importZip(context, uri)
+                        val msg = if (count > 0) {
+                            context.getString(R.string.custom_icon_pack_imported, count)
+                        } else {
+                            context.getString(R.string.custom_icon_pack_empty)
+                        }
+                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_apps_24,
+                    title = stringResource(R.string.custom_icon_pack_title),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        iconPackLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                    },
+                )
+                var gadgetbridge by remember { mutableStateOf(settings.isGadgetbridgeEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_globe_24,
+                    title = stringResource(R.string.gadgetbridge_api_title),
+                    isChecked = gadgetbridge,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        gadgetbridge = it
+                        settings.setGadgetbridgeEnabled(it)
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_rainy_24,
                     title = stringResource(R.string.weather_effects_title),
@@ -803,6 +894,75 @@ fun WeatherSettingsUI(
                         if (checked) withPermission(apply) else apply(true)
                     },
                 )
+                var eveningSummary by remember { mutableStateOf(settings.isEveningSummaryEnabled() && WeatherNotifications.canPost(context)) }
+                var eveningHour by remember { mutableIntStateOf(settings.getEveningSummaryHour()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_notifications_24,
+                    title = stringResource(R.string.notify_evening_summary),
+                    isChecked = eveningSummary,
+                    onCheckedChange = { checked ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val apply: (Boolean) -> Unit = { allowed ->
+                            eveningSummary = checked && allowed
+                            settings.setEveningSummaryEnabled(eveningSummary)
+                            WeatherNotifications.scheduleEveningSummary(context)
+                        }
+                        if (checked) withPermission(apply) else apply(true)
+                    },
+                )
+                AnimatedVisibility(visible = eveningSummary) {
+                    ConfigPickerItem(
+                        title = stringResource(R.string.notify_evening_time),
+                        selectedValue = hourLabel(context, eveningHour),
+                        iconRes = R.drawable.rounded_schedule_24,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        (16..23).forEach { hour ->
+                            SegmentedDropdownMenuItem(
+                                text = { Text(hourLabel(context, hour)) },
+                                onClick = {
+                                    eveningHour = hour
+                                    settings.setEveningSummaryHour(hour)
+                                    WeatherNotifications.scheduleEveningSummary(context)
+                                },
+                            )
+                        }
+                    }
+                }
+                var highTempAlert by remember { mutableIntStateOf(settings.getCustomAlertHighTempC()) }
+                ConfigPickerItem(
+                    title = stringResource(R.string.notify_custom_high_temp_setting),
+                    selectedValue = if (highTempAlert > 0) "${highTempAlert}°C" else stringResource(R.string.sim_alert_off),
+                    iconRes = R.drawable.rounded_thermostat_24,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(0, 30, 35, 38, 42).forEach { c ->
+                        SegmentedDropdownMenuItem(
+                            text = { Text(if (c > 0) "${c}°C" else stringResource(R.string.sim_alert_off)) },
+                            onClick = {
+                                highTempAlert = c
+                                settings.setCustomAlertHighTempC(c)
+                            },
+                        )
+                    }
+                }
+                var windAlert by remember { mutableIntStateOf(settings.getCustomAlertWindKph()) }
+                ConfigPickerItem(
+                    title = stringResource(R.string.notify_custom_wind_setting),
+                    selectedValue = if (windAlert > 0) "$windAlert km/h" else stringResource(R.string.sim_alert_off),
+                    iconRes = R.drawable.rounded_air_24,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(0, 35, 50, 70).forEach { kph ->
+                        SegmentedDropdownMenuItem(
+                            text = { Text(if (kph > 0) "$kph km/h" else stringResource(R.string.sim_alert_off)) },
+                            onClick = {
+                                windAlert = kph
+                                settings.setCustomAlertWindKph(kph)
+                            },
+                        )
+                    }
+                }
             }
 
             SectionTitle(R.string.settings_widgets_title)
@@ -908,6 +1068,7 @@ fun WeatherSettingsUI(
 @Composable
 private fun SectionsSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
     val view = LocalView.current
+    var order by remember { mutableStateOf(settings.getMainSectionOrder()) }
     GhaimaBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -919,18 +1080,55 @@ private fun SectionsSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-                MainSection.entries.forEach { section ->
-                    var visible by remember { mutableStateOf(settings.isMainSectionVisible(section)) }
-                    IconToggleItem(
-                        iconRes = section.iconRes,
-                        title = stringResource(section.titleRes),
-                        isChecked = visible,
-                        onCheckedChange = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            visible = it
-                            settings.setMainSectionVisible(section, it)
-                        },
-                    )
+                order.forEachIndexed { index, section ->
+                    var visible by remember(section) { mutableStateOf(settings.isMainSectionVisible(section)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            IconToggleItem(
+                                iconRes = section.iconRes,
+                                title = stringResource(section.titleRes),
+                                isChecked = visible,
+                                onCheckedChange = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    visible = it
+                                    settings.setMainSectionVisible(section, it)
+                                },
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (index > 0) {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    val mutable = order.toMutableList()
+                                    val item = mutable.removeAt(index)
+                                    mutable.add(index - 1, item)
+                                    order = mutable
+                                    settings.setMainSectionOrder(mutable)
+                                }
+                            },
+                            enabled = index > 0,
+                        ) {
+                            Icon(painterResource(R.drawable.rounded_keyboard_arrow_up_24), contentDescription = null)
+                        }
+                        IconButton(
+                            onClick = {
+                                if (index < order.lastIndex) {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    val mutable = order.toMutableList()
+                                    val item = mutable.removeAt(index)
+                                    mutable.add(index + 1, item)
+                                    order = mutable
+                                    settings.setMainSectionOrder(mutable)
+                                }
+                            },
+                            enabled = index < order.lastIndex,
+                        ) {
+                            Icon(painterResource(R.drawable.rounded_keyboard_arrow_down_24), contentDescription = null)
+                        }
+                    }
                 }
             }
             Spacer(Modifier.size(8.dp))

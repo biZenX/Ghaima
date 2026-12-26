@@ -165,5 +165,27 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
                 Toast.makeText(context, R.string.dev_reset_welcome_done, Toast.LENGTH_SHORT).show()
             },
         )
+        var freezeApis by remember { mutableStateOf(settings.isFreezeApisEnabled()) }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_cloud_24,
+            title = stringResource(R.string.dev_freeze_apis_title),
+            isChecked = freezeApis,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                freezeApis = it
+                settings.setFreezeApisEnabled(it)
+            },
+        )
+        var demoMode by remember { mutableStateOf(settings.isDemoModeEnabled()) }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_auto_awesome_24,
+            title = stringResource(R.string.dev_demo_mode_title),
+            isChecked = demoMode,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                demoMode = it
+                settings.setDemoModeEnabled(it)
+            },
+        )
     }
 }

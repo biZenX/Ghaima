@@ -55,6 +55,7 @@ class GhaimaApp : Application() {
             WeatherWidgetUpdater.refreshPreview(applicationContext)
             WeatherScheduler.schedule(applicationContext, WeatherRepository.config(applicationContext).refreshIntervalMinutes)
             WeatherNotifications.scheduleSummary(applicationContext)
+            WeatherNotifications.scheduleEveningSummary(applicationContext)
         }
     }
 }

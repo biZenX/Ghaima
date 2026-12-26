@@ -565,4 +565,40 @@
     <string name="update_download_failed">Download failed. Please try again.</string>
     <string name="update_permission_needed">Allow installing unknown apps, then tap Install again</string>
     <string name="update_size_mb">%1$.1f MB</string>
+
+    <!-- v2.0 App Icons, Theme, Alerts, Sky Dial & Integrations -->
+    <string name="app_icon_aurora">Aurora</string>
+    <string name="app_icon_sunset">Sunset</string>
+    <string name="app_icon_storm">Storm</string>
+    <string name="app_icon_obsidian">Obsidian</string>
+    <string name="theme_mode_title">Theme</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_system">System</string>
+    <string name="solid_cards_title">Solid cards</string>
+    <string name="dynamic_wallpaper_accent_title">Dynamic wallpaper colors</string>
+    <string name="system_font_title">Use system font</string>
+    <string name="custom_icon_pack_title">Import icon pack (.zip)</string>
+    <string name="custom_icon_pack_imported">Imported %1$d custom icons</string>
+    <string name="custom_icon_pack_empty">No matching weather icons found in ZIP</string>
+    <string name="gadgetbridge_api_title">Gadgetbridge weather sharing</string>
+    <string name="forecast_show_more_days">Show %1$d-day forecast</string>
+    <string name="forecast_show_less">Show 7 days</string>
+    <string name="sky_dial_title">Sky Dial</string>
+    <string name="sky_dial_subtitle">24-hour daylight &amp; %1$d upcoming events</string>
+    <string name="notify_evening_summary">Evening summary</string>
+    <string name="notify_evening_time">Evening summary time</string>
+    <string name="notify_evening_summary_title">Tomorrow in %1$s</string>
+    <string name="notify_evening_summary_body">%1$s · High %2$s · Low %3$s</string>
+    <string name="notify_evening_summary_rain_body">%1$s · High %2$s · Low %3$s · %4$d%% rain</string>
+    <string name="notify_evening_summary_fallback">%1$s · %2$s</string>
+    <string name="notify_custom_alert_title">Weather alert in %1$s</string>
+    <string name="notify_custom_high_temp">High temp %1$s</string>
+    <string name="notify_custom_low_temp">Low temp %1$s</string>
+    <string name="notify_custom_wind">Strong wind %1$s</string>
+    <string name="notify_custom_uv">High UV %1$d</string>
+    <string name="notify_custom_high_temp_setting">Alert above temperature</string>
+    <string name="notify_custom_wind_setting">Alert above wind speed</string>
+    <string name="dev_freeze_apis_title">Freeze API requests</string>
+    <string name="dev_demo_mode_title">Demo mode</string>
 </resources>

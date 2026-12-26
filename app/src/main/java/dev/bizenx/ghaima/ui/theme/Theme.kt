@@ -85,11 +85,13 @@ fun GhaimaTheme(
             else -> LightColorScheme
         }
 
-    // One family for the whole app, in both languages: the upstream face first and IBM Plex Sans
-    // Arabic after it, so Latin letters and every numeral render in their face and the Arabic words
-    // fall through to Plex. No branch on the app language, because the family decides per glyph.
-    val typography = Typography
-    val gatedHaptics = HapticUtil.gate(LocalContext.current, LocalHapticFeedback.current)
+    // Honor the user's System Font preference; otherwise use Ghaima's unified font family.
+    val context = LocalContext.current
+    val useSystemFont = androidx.compose.runtime.remember(context) {
+        dev.bizenx.ghaima.data.repository.SettingsRepository(context).isUseSystemFontEnabled()
+    }
+    val typography = if (useSystemFont) Typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Default) else Typography
+    val gatedHaptics = HapticUtil.gate(context, LocalHapticFeedback.current)
     CompositionLocalProvider(LocalHapticFeedback provides gatedHaptics) {
         MaterialTheme(
             colorScheme = colorScheme,

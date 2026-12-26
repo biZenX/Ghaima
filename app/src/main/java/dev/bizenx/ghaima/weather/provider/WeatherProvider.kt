@@ -26,6 +26,7 @@ object WeatherProviders {
     val all: List<WeatherProvider> = listOf(
         OpenMeteoProvider(),
         MetNorwayProvider(),
+        ImgwPibProvider(),
         NwsProvider(),
         PirateWeatherProvider(),
         TomorrowIoProvider(),

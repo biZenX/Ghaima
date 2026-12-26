@@ -42,3 +42,19 @@ internal fun rememberVisibleSections(): Set<MainSection> {
     }
     return visible
 }
+
+@Composable
+internal fun rememberOrderedSections(): List<MainSection> {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    var order by remember { mutableStateOf(settings.getMainSectionOrder()) }
+    DisposableEffect(context) {
+        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SettingsRepository.KEY_MAIN_SECTION_ORDER) order = settings.getMainSectionOrder()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return order
+}

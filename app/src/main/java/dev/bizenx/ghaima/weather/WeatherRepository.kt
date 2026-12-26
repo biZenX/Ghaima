@@ -118,6 +118,10 @@ object WeatherRepository {
         ensureLoaded(app)
         return mutex.withLock {
             val current = _state.value.snapshot
+            if (SettingsRepository(app).isFreezeApisEnabled() && current != null) {
+                _state.update { it.copy(loading = false) }
+                return@withLock false
+            }
             if (!force && current != null && System.currentTimeMillis() - current.updatedAt < MIN_INTERVAL_MS) {
                 return@withLock false
             }
@@ -158,6 +162,7 @@ object WeatherRepository {
                 _state.value = WeatherState(snapshot = snapshot)
                 WeatherWidgetUpdater.updateAll(app)
                 dev.bizenx.ghaima.utils.AppIconManager.syncForWeather(app, snapshot)
+                GadgetbridgeWeatherBroadcaster.broadcastIfEnabled(app, snapshot)
                 true
             } catch (e: WeatherProviderException) {
                 val error = when (e.reason) {

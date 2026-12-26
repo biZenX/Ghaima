@@ -23,6 +23,7 @@ class WeatherRefreshWorker(context: Context, params: WorkerParameters) : Corouti
             WeatherNotifications.checkHeatwave(applicationContext, it)
             WeatherNotifications.checkDustStorm(applicationContext, it)
             WeatherNotifications.checkSkyEvents(applicationContext, it)
+            WeatherNotifications.checkCustomConditions(applicationContext, it)
             AppIconManager.syncForWeather(applicationContext, it)
         }
         return Result.success()

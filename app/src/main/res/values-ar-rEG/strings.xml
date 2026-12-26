@@ -578,6 +578,42 @@
     <string name="update_download_failed">فشل التحميل، حاول مرة أخرى</string>
     <string name="update_permission_needed">اسمح بتثبيت التطبيقات غير المعروفة ثم اضغط تثبيت مجدداً</string>
     <string name="update_size_mb">%1$.1f م.ب</string>
+
+    <!-- v2.0 App Icons, Theme, Alerts, Sky Dial & Integrations -->
+    <string name="app_icon_aurora">شفق قطبي</string>
+    <string name="app_icon_sunset">غروب</string>
+    <string name="app_icon_storm">عاصفة</string>
+    <string name="app_icon_obsidian">أوبسيديان</string>
+    <string name="theme_mode_title">المظهر</string>
+    <string name="theme_mode_dark">داكن</string>
+    <string name="theme_mode_light">فاتح</string>
+    <string name="theme_mode_system">النظام</string>
+    <string name="solid_cards_title">بطاقات معتمة لوضوح أعلى</string>
+    <string name="dynamic_wallpaper_accent_title">ألوان الخلفية الديناميكية</string>
+    <string name="system_font_title">استخدام خط النظام</string>
+    <string name="custom_icon_pack_title">استيراد باقة أيقونات مضغوطة</string>
+    <string name="custom_icon_pack_imported">تم استيراد %1$d أيقونة مخصصة</string>
+    <string name="custom_icon_pack_empty">لم يتم العثور على أيقونات طقس مطابقة داخل الملف</string>
+    <string name="gadgetbridge_api_title">مشاركة الطقس مع الساعات الذكية</string>
+    <string name="forecast_show_more_days">عرض توقعات %1$d يوماً</string>
+    <string name="forecast_show_less">عرض 7 أيام فقط</string>
+    <string name="sky_dial_title">قرص السماء</string>
+    <string name="sky_dial_subtitle">مسار النهار و%1$d أحداث فلكية قادمة</string>
+    <string name="notify_evening_summary">ملخص الطقس المسائي</string>
+    <string name="notify_evening_time">وقت الملخص المسائي</string>
+    <string name="notify_evening_summary_title">طقس الغد في %1$s</string>
+    <string name="notify_evening_summary_body">%1$s · العظمى %2$s · الصغرى %3$s</string>
+    <string name="notify_evening_summary_rain_body">%1$s · العظمى %2$s · الصغرى %3$s · أمطار %4$d%%</string>
+    <string name="notify_evening_summary_fallback">%1$s · %2$s</string>
+    <string name="notify_custom_alert_title">تنبيه طقس مخصص في %1$s</string>
+    <string name="notify_custom_high_temp">حرارة مرتفعة %1$s</string>
+    <string name="notify_custom_low_temp">حرارة منخفضة %1$s</string>
+    <string name="notify_custom_wind">رياح قوية %1$s</string>
+    <string name="notify_custom_uv">أشعة فوق بنفسجية مرتفعة %1$d</string>
+    <string name="notify_custom_high_temp_setting">تنبيه عند تجاوز حرارة</string>
+    <string name="notify_custom_wind_setting">تنبيه عند تجاوز سرعة الرياح</string>
+    <string name="dev_freeze_apis_title">تجميد طلبات الشبكة</string>
+    <string name="dev_demo_mode_title">وضع العرض التجريبي</string>
 </resources>
 
 

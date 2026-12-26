@@ -33,20 +33,59 @@ class WeatherPalette(
 
         private const val TWILIGHT_MS = 50 * 60_000L
 
-        fun from(snapshot: WeatherSnapshot?, now: Long, override: String? = null): WeatherPalette {
-            if (snapshot == null) return Neutral
-            val phase = when (override) {
-                "dawn" -> Phase.DAWN
-                "day" -> Phase.DAY
-                "dusk" -> Phase.DUSK
-                "night" -> Phase.NIGHT
-                else -> phaseFor(snapshot, now)
+        fun from(
+            snapshot: WeatherSnapshot?,
+            now: Long,
+            override: String? = null,
+            lightTheme: Boolean = false,
+            solidCards: Boolean = false,
+            accentOverride: Color? = null,
+        ): WeatherPalette {
+            val basePalette = if (snapshot == null) {
+                Neutral
+            } else {
+                val phase = when (override) {
+                    "dawn" -> Phase.DAWN
+                    "day" -> Phase.DAY
+                    "dusk" -> Phase.DUSK
+                    "night" -> Phase.NIGHT
+                    else -> phaseFor(snapshot, now)
+                }
+                val tint = tintFor(snapshot.condition)
+                val glow = lerp(phase.sky, tint.color, tint.amount)
+                val secondary = lerp(phase.skyLow, lerp(tint.color, Color.Black, 0.45f), tint.amount)
+                val accent = lerp(phase.accent, tint.accent, tint.amount * 0.7f)
+                WeatherPalette(glow, secondary, accent)
             }
-            val tint = tintFor(snapshot.condition)
-            val glow = lerp(phase.sky, tint.color, tint.amount)
-            val secondary = lerp(phase.skyLow, lerp(tint.color, Color.Black, 0.45f), tint.amount)
-            val accent = lerp(phase.accent, tint.accent, tint.amount * 0.7f)
-            return WeatherPalette(glow, secondary, accent)
+            val resolvedAccent = accentOverride ?: basePalette.accent
+            if (lightTheme) {
+                val lightGlow = lerp(basePalette.glow, Color(0xFFD8ECFF), 0.58f)
+                val lightSecondary = lerp(basePalette.glowSecondary, Color(0xFFEFF5FC), 0.72f)
+                val lightBase = Color(0xFFF3F6FB)
+                val lightCard = if (solidCards) Color(0xFFFFFFFF) else Color.White.copy(alpha = 0.76f)
+                val lightOnBase = Color(0xFF101824)
+                val lightOnBaseMuted = Color(0xFF42526B)
+                val lightAccent = accentOverride ?: lerp(basePalette.glow, Color(0xFF0057C2), 0.45f)
+                return WeatherPalette(
+                    glow = lightGlow,
+                    glowSecondary = lightSecondary,
+                    accent = lightAccent,
+                    base = lightBase,
+                    card = lightCard,
+                    onBase = lightOnBase,
+                    onBaseMuted = lightOnBaseMuted,
+                )
+            }
+            val darkCard = if (solidCards) Color(0xFF161C27) else basePalette.card
+            return WeatherPalette(
+                glow = basePalette.glow,
+                glowSecondary = basePalette.glowSecondary,
+                accent = resolvedAccent,
+                base = basePalette.base,
+                card = darkCard,
+                onBase = basePalette.onBase,
+                onBaseMuted = basePalette.onBaseMuted,
+            )
         }
 
         private fun phaseFor(snapshot: WeatherSnapshot, now: Long): Phase {
