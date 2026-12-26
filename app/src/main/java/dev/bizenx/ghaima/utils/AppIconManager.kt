@@ -95,34 +95,65 @@ object AppIconManager {
 
     fun isInForeground(): Boolean = startedActivities.get() > 0
 
+    private const val GOLDEN_HOUR_MS = 65 * 60_000L
+
     fun resolveVariant(snapshot: WeatherSnapshot?, nowMillis: Long = System.currentTimeMillis()): AppIconVariant {
+        val cond = snapshot?.condition
+        // Active severe storms take priority day or night
+        if (cond == WeatherCondition.THUNDERSTORM || cond == WeatherCondition.HAIL) {
+            return AppIconVariant.STORM
+        }
+        // Active rain / drizzle / sleet
+        if (cond == WeatherCondition.DRIZZLE || cond == WeatherCondition.RAIN ||
+            cond == WeatherCondition.HEAVY_RAIN || cond == WeatherCondition.SLEET
+        ) {
+            return AppIconVariant.RAIN
+        }
+
+        // Golden hour (sunrise / sunset window) -> Sunset icon
+        val rise = snapshot?.extras?.sunriseMillis
+        val set = snapshot?.extras?.sunsetMillis
+        if (rise != null && set != null) {
+            val dayMs = 24 * 60 * 60_000L
+            val shift = Math.floorDiv(nowMillis - rise, dayMs) * dayMs
+            val r = rise + shift
+            val s = set + shift
+            val nearSunrise = kotlin.math.abs(nowMillis - r) <= GOLDEN_HOUR_MS
+            val nearSunset = kotlin.math.abs(nowMillis - s) <= GOLDEN_HOUR_MS
+            if ((nearSunrise || nearSunset) && (cond == WeatherCondition.CLEAR || cond == WeatherCondition.PARTLY_CLOUDY || cond == null)) {
+                return AppIconVariant.SUNSET
+            }
+        }
+
         val isDay = snapshot?.isDay ?: run {
             val hour = Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY)
             hour in 6..18
         }
-        if (!isDay) return AppIconVariant.NIGHT
+        if (!isDay) {
+            val lat = WeatherRepository.lastFetchLocation()?.latitude ?: 0.0
+            if (kotlin.math.abs(lat) >= 58.0 && (cond == WeatherCondition.CLEAR || cond == WeatherCondition.PARTLY_CLOUDY)) {
+                return AppIconVariant.AURORA
+            }
+            return AppIconVariant.NIGHT
+        }
 
-        return when (snapshot?.condition) {
-            WeatherCondition.THUNDERSTORM,
-            WeatherCondition.HAIL,
-            -> AppIconVariant.STORM
-
-            WeatherCondition.DRIZZLE,
-            WeatherCondition.RAIN,
-            WeatherCondition.HEAVY_RAIN,
-            WeatherCondition.SLEET,
-            -> AppIconVariant.RAIN
-
+        return when (cond) {
+            // Heavy overcast / fog -> sleek Obsidian twin-cloud glass
             WeatherCondition.CLOUDY,
             WeatherCondition.FOG,
             WeatherCondition.SNOW,
-            -> AppIconVariant.CLOUDY
+            -> AppIconVariant.OBSIDIAN
 
+            // Partly cloudy -> bright blue-sky Cloudy glass
+            WeatherCondition.PARTLY_CLOUDY -> AppIconVariant.CLOUDY
+
+            // Clear day -> luminous Day glass
             WeatherCondition.CLEAR,
-            WeatherCondition.PARTLY_CLOUDY,
             WeatherCondition.UNKNOWN,
             null,
             -> AppIconVariant.DAY
+
+            else -> AppIconVariant.DAY
         }
     }
 
