@@ -93,4 +93,26 @@ class AppUpdaterTest {
         assertEquals(body, release.notesForLanguage("ar"))
         assertEquals(body, release.notesForLanguage("en"))
     }
+
+    @Test
+    fun autoPromptHandles12HourReminderAlreadyUpdatedClockSkewAndNewerRelease() {
+        val hour = 60 * 60_000L
+        val t0 = 1_700_000_000_000L
+
+        // Already on latest or newer -> never prompt
+        assertFalse(AppUpdater.shouldAutoPrompt("1.1.0", "1.1.0", null, 0L, t0))
+        assertFalse(AppUpdater.shouldAutoPrompt("1.1.0", "1.2.0", "1.1.0", t0 - 24 * hour, t0))
+
+        // Dismissed same version < 12h ago -> suppress
+        assertFalse(AppUpdater.shouldAutoPrompt("1.1.0", "1.0.0", "1.1.0", t0, t0 + 11 * hour))
+
+        // Dismissed same version >= 12h ago -> remind again
+        assertTrue(AppUpdater.shouldAutoPrompt("1.1.0", "1.0.0", "1.1.0", t0, t0 + 12 * hour))
+
+        // Newer version released after dismissing older update -> prompt immediately
+        assertTrue(AppUpdater.shouldAutoPrompt("1.2.0", "1.0.0", "1.1.0", t0, t0 + 1 * hour))
+
+        // Phone clock jumped backwards (now < dismissedAt) -> never stay stuck suppressed
+        assertTrue(AppUpdater.shouldAutoPrompt("1.1.0", "1.0.0", "1.1.0", t0, t0 - 2 * hour))
+    }
 }

@@ -77,7 +77,10 @@ object AppIconManager {
                     val remaining = startedActivities.decrementAndGet().coerceAtLeast(0)
                     if (remaining == 0) {
                         startedActivities.set(0)
-                        flushPending(application)
+                        // Never switch launcher aliases during rotation/locale recreation.
+                        if (!activity.isChangingConfigurations) {
+                            flushPending(application)
+                        }
                     }
                 }
 

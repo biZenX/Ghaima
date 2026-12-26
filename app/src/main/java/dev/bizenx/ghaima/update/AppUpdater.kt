@@ -70,6 +70,30 @@ object AppUpdater {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
+    private val downloadInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Pure decision helper for whether an automatic update prompt should be shown.
+     * Handles:
+     * - Already on latest (or newer) version -> never prompt
+     * - Dismissed same version within 12h -> suppress
+     * - Dismissed same version >= 12h ago -> re-remind
+     * - Phone clock jumped backwards (now < dismissedAtMs) -> do not stay stuck suppressed
+     * - A newer version released after dismissal -> prompt immediately
+     */
+    internal fun shouldAutoPrompt(
+        remoteVersion: String,
+        localVersion: String,
+        skippedVersion: String?,
+        dismissedAtMs: Long,
+        nowMs: Long,
+    ): Boolean {
+        if (!isNewerVersion(remoteVersion, localVersion)) return false
+        if (skippedVersion.isNullOrBlank() || remoteVersion != skippedVersion) return true
+        if (dismissedAtMs <= 0L || nowMs < dismissedAtMs) return true
+        return (nowMs - dismissedAtMs) >= REMIND_INTERVAL_MS
+    }
+
     internal fun isNewerVersion(remote: String, local: String): Boolean {
         val remoteParts = parseVersionParts(remote)
         val localParts = parseVersionParts(local)
@@ -137,6 +161,11 @@ object AppUpdater {
 
     suspend fun checkForUpdate(context: Context, manual: Boolean = false): UpdateState {
         if (BuildConfig.PLAY_BUILD) return UpdateState.UpToDate
+        // Never clobber an active download or a ready-to-install APK.
+        val current = _state.value
+        if (current is UpdateState.Downloading || current is UpdateState.ReadyToInstall) {
+            return current
+        }
         val appContext = context.applicationContext
         val settings = SettingsRepository(appContext)
         val now = System.currentTimeMillis()
@@ -151,8 +180,9 @@ object AppUpdater {
         if (!manual) {
             val lastCheck = settings.getLastUpdateCheckMs()
             val dismissedAt = settings.getUpdateDismissedAtMs()
+            val clockRolledBack = now < lastCheck || (dismissedAt > 0L && now < dismissedAt)
             val reminderDue = dismissedAt > 0L && now - dismissedAt >= REMIND_INTERVAL_MS
-            if (!reminderDue && now - lastCheck < CHECK_INTERVAL_MS) return _state.value
+            if (!clockRolledBack && !reminderDue && now - lastCheck < CHECK_INTERVAL_MS) return _state.value
         }
 
         _state.value = UpdateState.Checking
@@ -164,13 +194,14 @@ object AppUpdater {
             onSuccess = { release ->
                 settings.setLastUpdateCheckMs(now)
                 if (release != null && isNewerVersion(release.versionName, BuildConfig.VERSION_NAME)) {
-                    val sameVersionDismissed = release.versionName == settings.getSkippedUpdateVersion()
-                    val withinCooldown = now - settings.getUpdateDismissedAtMs() < REMIND_INTERVAL_MS
-                    if (!manual && sameVersionDismissed && withinCooldown) {
-                        UpdateState.Idle
-                    } else {
-                        UpdateState.Available(release)
-                    }
+                    val prompt = manual || shouldAutoPrompt(
+                        remoteVersion = release.versionName,
+                        localVersion = BuildConfig.VERSION_NAME,
+                        skippedVersion = settings.getSkippedUpdateVersion(),
+                        dismissedAtMs = settings.getUpdateDismissedAtMs(),
+                        nowMs = now,
+                    )
+                    if (prompt) UpdateState.Available(release) else UpdateState.Idle
                 } else {
                     settings.setSkippedUpdateVersion(null)
                     settings.setUpdateDismissedAtMs(0L)
@@ -251,31 +282,58 @@ object AppUpdater {
     }
 
     suspend fun downloadUpdate(context: Context, release: ReleaseInfo) {
+        if (!downloadInFlight.compareAndSet(false, true)) return
         val appContext = context.applicationContext
         _state.value = UpdateState.Downloading(release, 0f, 0L, release.apkSizeBytes)
 
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                val dir = File(appContext.cacheDir, UPDATES_DIR).apply { mkdirs() }
-                // Clean old files before downloading
-                dir.listFiles()?.forEach { it.delete() }
-                val targetFile = File(dir, "Ghaima-${release.versionName}.apk")
-                downloadWithRedirects(release.apkUrl, targetFile, release.apkSizeBytes) { progress, downloaded, total ->
-                    _state.value = UpdateState.Downloading(release, progress, downloaded, total)
+        try {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(appContext.cacheDir, UPDATES_DIR).apply { mkdirs() }
+                    val targetFile = File(dir, "Ghaima-${release.versionName}.apk")
+                    // Reuse already-downloaded intact APK instead of re-downloading
+                    if (targetFile.isFile && targetFile.length() > 0L &&
+                        (release.apkSizeBytes <= 0L || targetFile.length() == release.apkSizeBytes)
+                    ) {
+                        return@runCatching targetFile
+                    }
+                    // Clean old files and download atomically into a .part file
+                    dir.listFiles()?.forEach { it.delete() }
+                    val partFile = File(dir, "Ghaima-${release.versionName}.apk.part")
+                    try {
+                        downloadWithRedirects(release.apkUrl, partFile, release.apkSizeBytes) { progress, downloaded, total ->
+                            _state.value = UpdateState.Downloading(release, progress, downloaded, total)
+                        }
+                        if (!partFile.isFile || partFile.length() <= 0L ||
+                            (release.apkSizeBytes > 0L && partFile.length() != release.apkSizeBytes)
+                        ) {
+                            partFile.delete()
+                            throw IllegalStateException("Incomplete APK download")
+                        }
+                        if (!partFile.renameTo(targetFile)) {
+                            partFile.copyTo(targetFile, overwrite = true)
+                            partFile.delete()
+                        }
+                        targetFile
+                    } catch (e: Exception) {
+                        partFile.delete()
+                        throw e
+                    }
                 }
-                targetFile
             }
-        }
 
-        result.fold(
-            onSuccess = { apkFile ->
-                val launched = installApk(appContext, apkFile)
-                _state.value = UpdateState.ReadyToInstall(release, apkFile, needsPermission = !launched)
-            },
-            onFailure = {
-                _state.value = UpdateState.Error(R.string.update_download_failed, release = release)
-            },
-        )
+            result.fold(
+                onSuccess = { apkFile ->
+                    val launched = installApk(appContext, apkFile)
+                    _state.value = UpdateState.ReadyToInstall(release, apkFile, needsPermission = !launched)
+                },
+                onFailure = {
+                    _state.value = UpdateState.Error(R.string.update_download_failed, release = release)
+                },
+            )
+        } finally {
+            downloadInFlight.set(false)
+        }
     }
 
     private fun downloadWithRedirects(

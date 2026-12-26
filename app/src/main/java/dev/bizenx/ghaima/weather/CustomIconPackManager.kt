@@ -19,6 +19,8 @@ import java.util.zip.ZipInputStream
  */
 object CustomIconPackManager {
     private const val DIR_NAME = "custom_icons"
+    private const val MAX_ENTRY_BYTES = 2 * 1024 * 1024L // 2 MB cap per icon
+    private const val MAX_ICONS = 32
     private val ALLOWED_NAMES = WeatherIconSlot.entries.map { it.name.lowercase() }.toSet()
     private val cache = HashMap<WeatherIconSlot, Bitmap>()
 
@@ -35,21 +37,41 @@ object CustomIconPackManager {
         dir.mkdirs()
         cache.clear()
         var imported = 0
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            ZipInputStream(input).use { zip ->
-                var entry = zip.nextEntry
-                while (entry != null) {
-                    if (!entry.isDirectory) {
-                        val baseName = File(entry.name).nameWithoutExtension.lowercase()
-                        val ext = File(entry.name).extension.lowercase()
-                        if (baseName in ALLOWED_NAMES && ext in setOf("png", "webp", "jpg", "jpeg")) {
-                            val outFile = File(dir, "$baseName.$ext")
-                            outFile.outputStream().use { out -> zip.copyTo(out) }
-                            imported++
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                ZipInputStream(input).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null && imported < MAX_ICONS) {
+                        if (!entry.isDirectory) {
+                            val baseName = File(entry.name).nameWithoutExtension.lowercase()
+                            val ext = File(entry.name).extension.lowercase()
+                            if (baseName in ALLOWED_NAMES && ext in setOf("png", "webp", "jpg", "jpeg")) {
+                                val outFile = File(dir, "$baseName.$ext")
+                                var written = 0L
+                                val buf = ByteArray(8 * 1024)
+                                var overflow = false
+                                outFile.outputStream().use { out ->
+                                    while (true) {
+                                        val read = zip.read(buf)
+                                        if (read == -1) break
+                                        written += read
+                                        if (written > MAX_ENTRY_BYTES) {
+                                            overflow = true
+                                            break
+                                        }
+                                        out.write(buf, 0, read)
+                                    }
+                                }
+                                if (overflow || written == 0L) {
+                                    outFile.delete()
+                                } else {
+                                    imported++
+                                }
+                            }
                         }
+                        zip.closeEntry()
+                        entry = zip.nextEntry
                     }
-                    zip.closeEntry()
-                    entry = zip.nextEntry
                 }
             }
         }
@@ -69,7 +91,14 @@ object CustomIconPackManager {
         val file = listOf("webp", "png", "jpg", "jpeg")
             .map { File(dir, "$key.$it") }
             .firstOrNull { it.isFile } ?: return null
-        return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()?.also {
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+            var sample = 1
+            while (maxDim / sample > 256) sample *= 2
+            BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+        }.getOrNull()?.also {
             cache[slot] = it
         }
     }
