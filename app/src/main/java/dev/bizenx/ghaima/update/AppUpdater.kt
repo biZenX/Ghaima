@@ -141,6 +141,13 @@ object AppUpdater {
         val settings = SettingsRepository(appContext)
         val now = System.currentTimeMillis()
 
+        // If the user already updated to (or past) a previously dismissed version, clear stale reminder state.
+        val skipped = settings.getSkippedUpdateVersion()
+        if (skipped != null && !isNewerVersion(skipped, BuildConfig.VERSION_NAME)) {
+            settings.setSkippedUpdateVersion(null)
+            settings.setUpdateDismissedAtMs(0L)
+        }
+
         if (!manual) {
             val lastCheck = settings.getLastUpdateCheckMs()
             val dismissedAt = settings.getUpdateDismissedAtMs()
@@ -165,6 +172,8 @@ object AppUpdater {
                         UpdateState.Available(release)
                     }
                 } else {
+                    settings.setSkippedUpdateVersion(null)
+                    settings.setUpdateDismissedAtMs(0L)
                     UpdateState.UpToDate
                 }
             },
