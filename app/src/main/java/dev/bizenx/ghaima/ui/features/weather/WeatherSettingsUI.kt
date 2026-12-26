@@ -738,6 +738,30 @@ fun WeatherSettingsUI(
                         settings.setShapedDetailsEnabled(it)
                     },
                 )
+                var showTabOrder by remember { mutableStateOf(false) }
+                if (showTabOrder) {
+                    TabOrderSheet(settings = settings, onDismiss = { showTabOrder = false })
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_tune_24,
+                    title = stringResource(R.string.tab_order_title),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        showTabOrder = true
+                    },
+                )
+                var shakeToRefresh by remember { mutableStateOf(settings.isShakeToRefreshEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_vibration_24,
+                    title = stringResource(R.string.shake_to_refresh_title),
+                    isChecked = shakeToRefresh,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        shakeToRefresh = it
+                        settings.setShakeToRefreshEnabled(it)
+                    },
+                )
                 var immersiveNav by remember { mutableStateOf(settings.isImmersiveNavEnabled()) }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_visibility_24,
@@ -1149,6 +1173,75 @@ fun WeatherSettingsUI(
     }
     if (showSections) {
         SectionsSheet(settings, onDismiss = { showSections = false })
+    }
+}
+
+@Composable
+private fun TabOrderSheet(settings: SettingsRepository, onDismiss: () -> Unit) {
+    val view = LocalView.current
+    var order by remember { mutableStateOf(GhaimaTab.parseOrder(settings.getTabOrder())) }
+    GhaimaBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.tab_order_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                order.forEachIndexed { index, tab ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                        shape = MaterialTheme.shapes.extraSmall,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(tab.titleRes),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(
+                                onClick = {
+                                    if (index > 0) {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        val next = order.toMutableList()
+                                        val item = next.removeAt(index)
+                                        next.add(index - 1, item)
+                                        order = next
+                                        settings.setTabOrder(next.joinToString(",") { it.id })
+                                    }
+                                },
+                                enabled = index > 0,
+                            ) {
+                                Icon(painterResource(R.drawable.rounded_keyboard_arrow_up_24), contentDescription = null)
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (index < order.lastIndex) {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        val next = order.toMutableList()
+                                        val item = next.removeAt(index)
+                                        next.add(index + 1, item)
+                                        order = next
+                                        settings.setTabOrder(next.joinToString(",") { it.id })
+                                    }
+                                },
+                                enabled = index < order.lastIndex,
+                            ) {
+                                Icon(painterResource(R.drawable.rounded_keyboard_arrow_down_24), contentDescription = null)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+        }
     }
 }
 

@@ -168,20 +168,55 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
     }
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = palette.onBaseMuted)
+    val upcoming = remember(snapshot) { snapshot.upcomingDays().take(7) }
+    var showForecast by remember { mutableStateOf(false) }
     WeatherCard("history", R.drawable.rounded_history_24, stringResource(R.string.history_title), palette, modifier, trailing) {
+        if (upcoming.size >= 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Surface(
+                    onClick = { showForecast = false },
+                    color = if (!showForecast) palette.accent.copy(alpha = 0.24f) else palette.onBase.copy(alpha = 0.08f),
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                ) {
+                    Text(
+                        text = stringResource(R.string.history_tab_past),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (!showForecast) palette.accent else palette.onBaseMuted,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+                androidx.compose.material3.Surface(
+                    onClick = { showForecast = true },
+                    color = if (showForecast) palette.accent.copy(alpha = 0.24f) else palette.onBase.copy(alpha = 0.08f),
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                ) {
+                    Text(
+                        text = stringResource(R.string.history_tab_forecast),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (showForecast) palette.accent else palette.onBaseMuted,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+        val plotDays = if (showForecast && upcoming.size >= 2) {
+            upcoming.map { HistoryDay(it.dayMillis, it.highC, it.lowC) }
+        } else {
+            history
+        }
         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
             val labelBand = 18.dp.toPx()
             val top = 6.dp.toPx()
             val bottom = size.height - labelBand
-            val values = history.map { it.highC } + history.mapNotNull { it.normalHighC }
+            val values = plotDays.map { it.highC } + plotDays.mapNotNull { it.normalHighC }
             val low = values.min()
             val span = (values.max() - low).coerceAtLeast(1.0)
-            val step = size.width / (history.size - 1).coerceAtLeast(1)
+            val step = size.width / (plotDays.size - 1).coerceAtLeast(1)
             fun y(temp: Double) = (bottom - (temp - low) / span * (bottom - top)).toFloat()
             fun line(selector: (HistoryDay) -> Double?): Path {
                 val path = Path()
                 var started = false
-                history.forEachIndexed { index, day ->
+                plotDays.forEachIndexed { index, day ->
                     val value = selector(day) ?: return@forEachIndexed
                     if (!started) path.moveTo(index * step, y(value)) else path.lineTo(index * step, y(value))
                     started = true
@@ -194,14 +229,14 @@ fun HistorySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weat
                 style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
             )
             drawPath(line { it.highC }, palette.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-            listOf(0, history.lastIndex).forEach { index ->
-                val layout = measurer.measure(dayName(history[index].dayMillis), labelStyle)
+            listOf(0, plotDays.lastIndex).forEach { index ->
+                val layout = measurer.measure(dayName(plotDays[index].dayMillis), labelStyle)
                 drawText(layout, topLeft = Offset((index * step - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Legend(palette.accent, stringResource(R.string.history_actual), palette)
-            Legend(palette.onBaseMuted, stringResource(R.string.history_usual), palette)
+            Legend(palette.accent, stringResource(if (showForecast) R.string.history_forecast_high else R.string.history_actual), palette)
+            Legend(palette.onBaseMuted, stringResource(if (showForecast) R.string.history_forecast_low else R.string.history_usual), palette)
         }
     }
 }

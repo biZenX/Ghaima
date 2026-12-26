@@ -106,6 +106,7 @@ class SettingsRepository(
         const val KEY_TAB_ORDER = "toolbar_tab_order"
         const val KEY_SHAPED_DETAILS = "shaped_details"
         const val KEY_SEARCH_ENGINE = "search_engine"
+        const val KEY_SHAKE_TO_REFRESH = "shake_to_refresh"
 
         const val SECRETS_PREFS_NAME = "ghaima_secrets"
 
@@ -466,4 +467,7 @@ class SettingsRepository(
 
     fun getSearchEngine(): String = getString(KEY_SEARCH_ENGINE, "google") ?: "google"
     fun setSearchEngine(engine: String) = putString(KEY_SEARCH_ENGINE, engine)
+
+    fun isShakeToRefreshEnabled(): Boolean = getBoolean(KEY_SHAKE_TO_REFRESH, false)
+    fun setShakeToRefreshEnabled(enabled: Boolean) = putBoolean(KEY_SHAKE_TO_REFRESH, enabled)
 }

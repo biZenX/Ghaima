@@ -652,4 +652,12 @@
     <string name="widget_pill_description">Compact rounded weather pill with live icon and temperature</string>
     <string name="widget_card_label">Weather Card</string>
     <string name="widget_card_description">Expressive card with current conditions and upcoming hours</string>
+    <string name="sky_viewfinder_camera_toggle">Toggle live camera sky overlay</string>
+    <string name="tab_order_title">Reorder bottom bar tabs</string>
+    <string name="shake_to_refresh_title">Shake phone to refresh</string>
+    <string name="activity_collapse">Collapse</string>
+    <string name="history_tab_past">Past</string>
+    <string name="history_tab_forecast">Forecast</string>
+    <string name="history_forecast_high">High</string>
+    <string name="history_forecast_low">Low</string>
 </resources>

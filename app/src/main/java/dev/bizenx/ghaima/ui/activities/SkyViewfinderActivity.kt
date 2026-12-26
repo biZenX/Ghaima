@@ -5,17 +5,32 @@
 
 package dev.bizenx.ghaima.ui.activities
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.graphics.SurfaceTexture
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraDevice
+import android.hardware.camera2.CameraManager
 import android.os.Bundle
+import android.view.Surface as AndroidSurface
+import android.view.TextureView
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -120,6 +135,14 @@ private fun SkyViewfinderScreen(onClose: () -> Unit) {
     var altitude by remember { mutableFloatStateOf(32f) }
     var manualOffsetAz by remember { mutableFloatStateOf(0f) }
     var manualOffsetAlt by remember { mutableFloatStateOf(0f) }
+    var cameraEnabled by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        cameraEnabled = granted
+    }
 
     DisposableEffect(context) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -182,6 +205,10 @@ private fun SkyViewfinderScreen(onClose: () -> Unit) {
                 }
             },
     ) {
+        if (cameraEnabled) {
+            Camera2SkyPreview(modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Color(0x55040814)))
+        }
         Canvas(Modifier.fillMaxSize()) {
             val fovX = 72f
             val fovY = fovX * (size.height / size.width.coerceAtLeast(1f))
@@ -300,7 +327,25 @@ private fun SkyViewfinderScreen(onClose: () -> Unit) {
                     )
                 }
             }
-            Box(Modifier.size(48.dp))
+            Surface(color = if (cameraEnabled) Color(0xCC2E7DFF) else Color(0x88101828), shape = CircleShape) {
+                IconButton(
+                    onClick = {
+                        if (cameraEnabled) {
+                            cameraEnabled = false
+                        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            cameraEnabled = true
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(if (cameraEnabled) R.drawable.rounded_visibility_24 else R.drawable.rounded_visibility_off_24),
+                        contentDescription = stringResource(R.string.sky_viewfinder_camera_toggle),
+                        tint = Color.White,
+                    )
+                }
+            }
         }
 
         // Bottom hint pill
@@ -320,4 +365,80 @@ private fun SkyViewfinderScreen(onClose: () -> Unit) {
             )
         }
     }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+private fun Camera2SkyPreview(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var cameraDevice by remember { mutableStateOf<CameraDevice?>(null) }
+    var captureSession by remember { mutableStateOf<CameraCaptureSession?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { captureSession?.close() }
+            runCatching { cameraDevice?.close() }
+        }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            TextureView(ctx).apply {
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+                        runCatching {
+                            val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
+                            val backId = manager.cameraIdList.firstOrNull { id ->
+                                manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) ==
+                                    CameraCharacteristics.LENS_FACING_BACK
+                            } ?: manager.cameraIdList.firstOrNull() ?: return
+
+                            manager.openCamera(
+                                backId,
+                                object : CameraDevice.StateCallback() {
+                                    override fun onOpened(camera: CameraDevice) {
+                                        cameraDevice = camera
+                                        val surface = AndroidSurface(st)
+                                        val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                                            addTarget(surface)
+                                        }
+                                        @Suppress("DEPRECATION")
+                                        camera.createCaptureSession(
+                                            listOf(surface),
+                                            object : CameraCaptureSession.StateCallback() {
+                                                override fun onConfigured(session: CameraCaptureSession) {
+                                                    captureSession = session
+                                                    runCatching { session.setRepeatingRequest(req.build(), null, null) }
+                                                }
+                                                override fun onConfigureFailed(session: CameraCaptureSession) = Unit
+                                            },
+                                            null,
+                                        )
+                                    }
+
+                                    override fun onDisconnected(camera: CameraDevice) {
+                                        camera.close()
+                                    }
+
+                                    override fun onError(camera: CameraDevice, error: Int) {
+                                        camera.close()
+                                    }
+                                },
+                                null,
+                            )
+                        }
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
+                    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                        runCatching { captureSession?.close() }
+                        runCatching { cameraDevice?.close() }
+                        return true
+                    }
+                    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                }
+            }
+        },
+    )
 }

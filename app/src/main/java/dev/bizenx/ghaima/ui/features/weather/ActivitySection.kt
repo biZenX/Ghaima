@@ -233,6 +233,7 @@ fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Wea
     var expanded by rememberSaveable { mutableStateOf(false) }
     var listLayout by remember { mutableStateOf(expanded) }
     var detailsShown by remember { mutableStateOf(expanded) }
+    var breakdownItem by remember { mutableStateOf<Guidance?>(null) }
     LaunchedEffect(expanded) {
         if (expanded) {
             listLayout = true
@@ -267,7 +268,7 @@ fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Wea
                             detailsShown = detailsShown,
                             palette = currentPalette,
                             lookahead = this@LookaheadScope,
-                            onClick = toggle,
+                            onClick = if (inList) { { breakdownItem = item } } else toggle,
                             modifier = tileModifier.animateBounds(this@LookaheadScope, boundsTransform = GuidanceBounds),
                         )
                     }
@@ -281,6 +282,59 @@ fun ActivitySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Wea
                 Row(Modifier.fillMaxWidth().height(COLLAPSED_HEIGHT), horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) {
                     tiles.forEach { it(Modifier.weight(1f).fillMaxHeight(), false) }
                 }
+            }
+        }
+    }
+    breakdownItem?.let { item ->
+        ActivityBreakdownSheet(
+            item = item,
+            snapshot = snapshot,
+            units = units,
+            onCollapse = {
+                breakdownItem = null
+                expanded = false
+            },
+            onDismiss = { breakdownItem = null },
+        )
+    }
+}
+
+@Composable
+private fun ActivityBreakdownSheet(
+    item: Guidance,
+    snapshot: WeatherSnapshot,
+    units: WeatherUnits,
+    onCollapse: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GuidanceIcon(item, Modifier)
+                Column {
+                    Text(stringResource(item.questionRes), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(item.rating.labelRes), style = MaterialTheme.typography.labelLarge, color = item.rating.color)
+                }
+            }
+            Text(item.answer, style = MaterialTheme.typography.bodyLarge)
+            val rows = buildList {
+                add(stringResource(R.string.weather_detail_feels_like) to WeatherFormat.temperature(snapshot.feelsLikeC, units.temperature))
+                add(stringResource(R.string.weather_detail_wind) to WeatherFormat.wind(snapshot.windKph, units.wind))
+                snapshot.humidity?.let { add(stringResource(R.string.weather_detail_humidity) to "$it%") }
+                snapshot.chanceOfRain?.let { add(stringResource(R.string.weather_detail_rain_chance) to "$it%") }
+                snapshot.extras?.uvIndex?.let { add(stringResource(R.string.weather_detail_uv) to "${it.toInt()}") }
+            }
+            rows.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+            androidx.compose.material3.TextButton(onClick = onCollapse, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.activity_collapse))
             }
         }
     }

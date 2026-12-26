@@ -68,8 +68,22 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putFloat("spacing_$appWidgetId", spacing).apply()
     }
 
+    fun locationName(appWidgetId: Int): String? =
+        prefs.getString("location_$appWidgetId", null)?.takeIf { it.isNotBlank() }
+
+    fun setLocationName(appWidgetId: Int, name: String?) {
+        val editor = prefs.edit()
+        if (name.isNullOrBlank()) editor.remove("location_$appWidgetId") else editor.putString("location_$appWidgetId", name)
+        editor.apply()
+    }
+
     fun remove(appWidgetId: Int) {
-        prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").apply()
+        prefs.edit()
+            .remove(key(appWidgetId))
+            .remove("forecast_$appWidgetId")
+            .remove("spacing_$appWidgetId")
+            .remove("location_$appWidgetId")
+            .apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

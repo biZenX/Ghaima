@@ -443,8 +443,22 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         var showAsk by remember { mutableStateOf(false) }
         val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
         val immersiveNav = remember(settings) { settings.isImmersiveNavEnabled() }
-        val toolbarTabs = remember(settings) { GhaimaTab.parseOrder(settings.getTabOrder()) }
+        val shakeEnabled = remember(settings) { settings.isShakeToRefreshEnabled() }
+        var tabOrderVersion by remember { mutableIntStateOf(0) }
+        DisposableEffect(context) {
+            val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == SettingsRepository.KEY_TAB_ORDER) tabOrderVersion++
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+        val toolbarTabs = remember(tabOrderVersion) { GhaimaTab.parseOrder(settings.getTabOrder()) }
         var selectedTab by remember { mutableStateOf(toolbarTabs.firstOrNull() ?: GhaimaTab.HOME) }
+        ShakeEffect(enabled = shakeEnabled && !sheetOpen && !mapHost.active) {
+            HapticUtil.performConfirmHaptic(view)
+            scope.launch { WeatherRepository.refresh(context, force = true) }
+        }
         CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost) {
         if (showLocations) {
             LocationPickerSheet(
@@ -739,7 +753,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             TimedSection("changes") { ChangesBanner(units, palette, pad) }
                                             TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
                                             snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                                ?.let { TimedSection("daily") { DailySection(it, units, palette, pad) } }
+                                                ?.let { TimedSection("daily") { DailySection(it, snapshot.hourly, units, palette, pad) } }
                                             orderedSections.forEach { section ->
                                                 if (section !in visibleSections) return@forEach
                                                 when (section) {
@@ -765,7 +779,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
                                                     if (MainSection.TREND in visibleSections) TimedSection("trend") { TrendSection(snapshot, units, palette, pad) }
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                                        ?.let { TimedSection("daily") { DailySection(it, units, palette, pad) } }
+                                                        ?.let { TimedSection("daily") { DailySection(it, snapshot.hourly, units, palette, pad) } }
                                                 }
                                                 GhaimaTab.CONDITIONS -> {
                                                     if (MainSection.DETAILS in visibleSections) TimedSection("details") { DetailsSection(snapshot, units, palette, pad) }
@@ -862,7 +876,7 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                                        ?.let { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
+                                                        ?.let { DailySection(it, snapshot.hourly, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
                                                 }
                                                 leftSections.forEach { section -> key(section) { balancedSection(section) } }
                                             }
@@ -1585,12 +1599,29 @@ internal fun HourlySection(
 }
 
 @Composable
-private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier) {
+private fun DailySection(
+    days: List<DailyForecast>,
+    hourly: List<HourlyForecast>,
+    units: WeatherUnits,
+    palette: WeatherPalette,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val unit = units.temperature
     var selectedDay by remember { mutableStateOf<Pair<String, DailyForecast>?>(null) }
     var expandedDays by remember { mutableStateOf(false) }
     val shownDays = if (expandedDays || days.size <= 7) days else days.take(7)
+    val nightByDay = remember(hourly) {
+        val cal = Calendar.getInstance()
+        hourly.filter { !it.isDay }
+            .groupBy {
+                cal.timeInMillis = it.timeMillis
+                cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+            }
+            .mapValues { (_, list) ->
+                list.groupingBy { it.condition }.eachCount().maxByOrNull { it.value }?.key
+            }
+    }
     val todayLabel = stringResource(R.string.weather_detail_today)
     val low = shownDays.minOf { it.lowC }
     val high = shownDays.maxOf { it.highC }
@@ -1598,6 +1629,10 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
     Column(modifier) {
         RoundedCardContainer(modifier = Modifier.rainSurface("daily"), spacing = 2.dp, cornerRadius = 28.dp) {
             shownDays.forEachIndexed { index, day ->
+                val nightCond = remember(day.dayMillis, nightByDay) {
+                    val cal = Calendar.getInstance().apply { timeInMillis = day.dayMillis }
+                    nightByDay[cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)]
+                }
                 Surface(
                     onClick = { selectedDay = (if (index == 0) todayLabel else dayName(day.dayMillis)) to day },
                     color = palette.card,
@@ -1619,7 +1654,15 @@ private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette
                             modifier = Modifier.width(64.dp),
                             maxLines = 1,
                         )
-                        WeatherIcon(day.condition, true, palette.accent, Modifier.size(26.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            WeatherIcon(day.condition, true, palette.accent, Modifier.size(24.dp))
+                            if (nightCond != null && nightCond != day.condition) {
+                                WeatherIcon(nightCond, false, palette.onBaseMuted, Modifier.size(18.dp).graphicsLayer { alpha = 0.78f })
+                            }
+                        }
                         Text(
                             if (day.chanceOfRain > 0) "${day.chanceOfRain}%" else "",
                             color = palette.accent,

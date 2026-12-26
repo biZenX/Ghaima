@@ -27,6 +27,7 @@ object WeatherProviders {
         OpenMeteoProvider(),
         MetNorwayProvider(),
         ImgwPibProvider(),
+        WeatherChannelProvider(),
         NwsProvider(),
         PirateWeatherProvider(),
         TomorrowIoProvider(),

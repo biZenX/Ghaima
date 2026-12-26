@@ -69,13 +69,14 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
         val supportsForecast = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)
             ?.provider?.className == WeatherWidgetReceiver::class.java.name
         setContent {
-            GhaimaTheme {
+            dev.bizenx.ghaima.ui.theme.LocalizedTheme {
                 val context = LocalContext.current
                 val view = LocalView.current
                 val store = remember { WidgetConfigStore(context) }
+                val savedPlaces = remember { dev.bizenx.ghaima.weather.location.WeatherPlaces(context).saved() }
                 var selected by remember { mutableStateOf(store.background(appWidgetId)) }
                 var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
-                
+                var selectedPlace by remember { mutableStateOf(store.locationName(appWidgetId)) }
                 var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 Scaffold(
@@ -92,6 +93,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                         HapticUtil.performVirtualKeyHaptic(view)
                                         store.setBackground(appWidgetId, selected)
                                         if (supportsForecast) store.setForecast(appWidgetId, forecast)
+                                        store.setLocationName(appWidgetId, selectedPlace)
                                         spacing?.let { store.setSpacing(appWidgetId, it) }
                                         WeatherWidgetUpdater.updateAll(context)
                                         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
@@ -116,6 +118,19 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                             .padding(horizontal = 16.dp, vertical = 16.dp),
                     ) {
                         SectionTitle(R.string.widget_config_section_background)
+                        if (savedPlaces.isNotEmpty()) {
+                            val options = listOf<String?>(null) + savedPlaces.map { it.name }
+                            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                                SegmentedPicker(
+                                    items = options,
+                                    selectedItem = selectedPlace,
+                                    onItemSelected = { selectedPlace = it },
+                                    labelProvider = { it ?: context.getString(R.string.weather_location_device) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            Spacer(Modifier.height(14.dp))
+                        }
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
                             SegmentedPicker(
                                 items = WidgetBackground.entries.toList(),

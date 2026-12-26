@@ -665,6 +665,14 @@
     <string name="widget_pill_description">ويدجت مدمج يعرض حالة الجو ودرجة الحرارة بشكل أنيق</string>
     <string name="widget_card_label">ويدجت البطاقة</string>
     <string name="widget_card_description">بطاقة عصرية تعرض الطقس الحالي وتوقعات الساعات الجاية</string>
+    <string name="sky_viewfinder_camera_toggle">تبديل خلفية الكاميرا الحية</string>
+    <string name="tab_order_title">إعادة ترتيب تبويبات الشريط السفلي</string>
+    <string name="shake_to_refresh_title">هزّ الموبايل لتحديث الطقس</string>
+    <string name="activity_collapse">طي</string>
+    <string name="history_tab_past">السابق</string>
+    <string name="history_tab_forecast">التوقعات</string>
+    <string name="history_forecast_high">العظمى</string>
+    <string name="history_forecast_low">الصغرى</string>
 </resources>
 
 
