@@ -601,4 +601,40 @@
     <string name="notify_custom_wind_setting">Alert above wind speed</string>
     <string name="dev_freeze_apis_title">Freeze API requests</string>
     <string name="dev_demo_mode_title">Demo mode</string>
+
+    <!-- v2.0 Toolbar, Locations Drawer, Shaped Details, Ask Ghaima & Backup -->
+    <string name="tab_home">Home</string>
+    <string name="tab_conditions">Conditions</string>
+    <string name="tab_activities">Activities</string>
+    <string name="tab_sky">Sky</string>
+    <string name="drawer_locations_title">Locations</string>
+    <string name="ask_ghaima_title">Ask Ghaima</string>
+    <string name="ask_ghaima_hint">Ask about rain, outfit, tomorrow…</string>
+    <string name="ask_ghaima_send">Ask</string>
+    <string name="ask_prompt_wear">What should I wear?</string>
+    <string name="ask_prompt_rain">Will it rain today?</string>
+    <string name="ask_prompt_tomorrow">How is tomorrow?</string>
+    <string name="ask_prompt_uv">Do I need sunscreen?</string>
+    <string name="ask_answer_rain_yes">Yes, rain is likely in the next 12 hours (up to %1$d%%). Better take an umbrella.</string>
+    <string name="ask_answer_rain_no">Rain looks unlikely over the next 12 hours (max %1$d%%).</string>
+    <string name="ask_answer_tomorrow">Tomorrow looks %1$s with a high of %2$s and a low of %3$s.</string>
+    <string name="ask_answer_uv_high">UV index is high (%1$d). Sunscreen and sunglasses are recommended.</string>
+    <string name="ask_answer_uv_low">UV index is low (%1$d) right now — no special sun protection needed.</string>
+    <string name="ask_answer_wear_cold">It feels cold (%1$s). Wear a warm coat or layered jacket.</string>
+    <string name="ask_answer_wear_mild">It feels mild (%1$s). A light jacket or long sleeves will be comfortable.</string>
+    <string name="ask_answer_wear_warm">It feels warm (%1$s). Light, breathable clothes are best.</string>
+    <string name="ask_answer_summary">In %1$s it is currently %2$s (feels like %3$s) with wind at %4$s.</string>
+    <string name="shaped_details_title">Expressive shaped tiles</string>
+    <string name="immersive_nav_title">Immersive mode (hide bottom bar)</string>
+    <string name="search_engine_title">Search engine</string>
+    <string name="backup_export_title">Export settings backup</string>
+    <string name="backup_import_title">Import settings backup</string>
+    <string name="backup_export_done">Settings exported</string>
+    <string name="backup_export_failed">Could not export settings</string>
+    <string name="backup_import_done">Restored %1$d settings</string>
+    <string name="backup_import_failed">Could not import settings</string>
+    <string name="ask_keywords_rain">rain,umbrella,wet,shower</string>
+    <string name="ask_keywords_tomorrow">tomorrow,next day</string>
+    <string name="ask_keywords_uv">uv,sun,sunscreen,burn</string>
+    <string name="ask_keywords_wear">wear,jacket,coat,clothes,outfit</string>
 </resources>

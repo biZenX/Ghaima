@@ -101,6 +101,12 @@ class SettingsRepository(
         const val KEY_DEBUG_FREEZE_APIS = "debug_freeze_apis"
         const val KEY_DEBUG_DEMO_MODE = "debug_demo_mode"
 
+        // Toolbar Navigation, Shaped Details & Search Engine (v2.0)
+        const val KEY_IMMERSIVE_NAV = "immersive_nav"
+        const val KEY_TAB_ORDER = "toolbar_tab_order"
+        const val KEY_SHAPED_DETAILS = "shaped_details"
+        const val KEY_SEARCH_ENGINE = "search_engine"
+
         const val SECRETS_PREFS_NAME = "ghaima_secrets"
 
         const val WEATHER_UNITS_SYSTEM = "system"
@@ -447,4 +453,17 @@ class SettingsRepository(
 
     fun isDemoModeEnabled(): Boolean = isDeveloperModeEnabled() && getBoolean(KEY_DEBUG_DEMO_MODE, false)
     fun setDemoModeEnabled(enabled: Boolean) = putBoolean(KEY_DEBUG_DEMO_MODE, enabled)
+
+    // Toolbar Navigation, Shaped Details & Search Engine (v2.0)
+    fun isImmersiveNavEnabled(): Boolean = getBoolean(KEY_IMMERSIVE_NAV, false)
+    fun setImmersiveNavEnabled(enabled: Boolean) = putBoolean(KEY_IMMERSIVE_NAV, enabled)
+
+    fun getTabOrder(): String = getString(KEY_TAB_ORDER, "home,conditions,activities,sky") ?: "home,conditions,activities,sky"
+    fun setTabOrder(order: String) = putString(KEY_TAB_ORDER, order)
+
+    fun isShapedDetailsEnabled(): Boolean = getBoolean(KEY_SHAPED_DETAILS, true)
+    fun setShapedDetailsEnabled(enabled: Boolean) = putBoolean(KEY_SHAPED_DETAILS, enabled)
+
+    fun getSearchEngine(): String = getString(KEY_SEARCH_ENGINE, "google") ?: "google"
+    fun setSearchEngine(engine: String) = putString(KEY_SEARCH_ENGINE, engine)
 }

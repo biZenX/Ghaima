@@ -614,6 +614,42 @@
     <string name="notify_custom_wind_setting">تنبيه عند تجاوز سرعة الرياح</string>
     <string name="dev_freeze_apis_title">تجميد طلبات الشبكة</string>
     <string name="dev_demo_mode_title">وضع العرض التجريبي</string>
+
+    <!-- v2.0 Toolbar, Locations Drawer, Shaped Details, Ask Ghaima & Backup -->
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_conditions">التفاصيل</string>
+    <string name="tab_activities">الأنشطة</string>
+    <string name="tab_sky">السماء</string>
+    <string name="drawer_locations_title">الأماكن</string>
+    <string name="ask_ghaima_title">اسأل غيمة</string>
+    <string name="ask_ghaima_hint">اسأل عن المطر أو اللبس أو طقس بكرة…</string>
+    <string name="ask_ghaima_send">اسأل</string>
+    <string name="ask_prompt_wear">ألبس إيه النهاردة؟</string>
+    <string name="ask_prompt_rain">هل في مطر اليوم؟</string>
+    <string name="ask_prompt_tomorrow">الجو إيه بكرة؟</string>
+    <string name="ask_prompt_uv">أحتاج واقي شمس؟</string>
+    <string name="ask_answer_rain_yes">أيوه، في احتمال أمطار خلال الساعات الجاية بنسبة تصل إلى %1$d%%، يفضل تاخد شمسية.</string>
+    <string name="ask_answer_rain_no">احتمال المطر ضعيف جداً خلال الـ 12 ساعة الجاية (بحد أقصى %1$d%%).</string>
+    <string name="ask_answer_tomorrow">بكرة الجو %1$s، العظمى %2$s والصغرى %3$s.</string>
+    <string name="ask_answer_uv_high">مؤشر الأشعة فوق البنفسجية مرتفع (%1$d)، يُنصح بواقي شمس ونظارة شمسية.</string>
+    <string name="ask_answer_uv_low">مؤشر الأشعة فوق البنفسجية منخفض حالياً (%1$d)، مفيش حاجة لحماية إضافية.</string>
+    <string name="ask_answer_wear_cold">الإحساس بالجو بارد (%1$s)، يفضل لبس جاكيت ثقيل أو طبقات دافية.</string>
+    <string name="ask_answer_wear_mild">الجو معتدل (%1$s)، جاكيت خفيف أو ملابس بأكمام طويلة هتكون مريحة جداً.</string>
+    <string name="ask_answer_wear_warm">الجو دافئ (%1$s)، الأفضل ملابس خفيفة ومريحة.</string>
+    <string name="ask_answer_summary">الطقس حالياً في %1$s هو %2$s (الإحساس %3$s) وسرعة الرياح %4$s.</string>
+    <string name="shaped_details_title">بطاقات تفاصيل بأشكال تعبيرية</string>
+    <string name="immersive_nav_title">وضع التصفح الكامل (إخفاء الشريط السفلي)</string>
+    <string name="search_engine_title">محرك البحث</string>
+    <string name="backup_export_title">تصدير نسخة من الإعدادات</string>
+    <string name="backup_import_title">استيراد نسخة من الإعدادات</string>
+    <string name="backup_export_done">تم تصدير الإعدادات بنجاح</string>
+    <string name="backup_export_failed">تعذّر تصدير الإعدادات</string>
+    <string name="backup_import_done">تم استعادة %1$d إعداد</string>
+    <string name="backup_import_failed">تعذّر استيراد الإعدادات</string>
+    <string name="ask_keywords_rain">مطر,شتا,شمسية,أمطار</string>
+    <string name="ask_keywords_tomorrow">بكرة,غد,غداً</string>
+    <string name="ask_keywords_uv">شمس,واقي,أشعة</string>
+    <string name="ask_keywords_wear">ألبس,لبس,جاكيت,ملابس</string>
 </resources>
 
 

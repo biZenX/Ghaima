@@ -1,13 +1,15 @@
 ## العربية
-- **تحسين كامل للمظهر الفاتح:** ألوان سماوية هادئة ومتناسقة في الشاشة الرئيسية، مع تحوّل شاشة الإعدادات وشريط الحالة والتنقل تلقائياً للوضع الفاتح فور اختياره.
-- **بطاقات أوضح وأجمل:** تحسين تدرّج البطاقات المعتمة في الوضعين الفاتح والداكن، وظهور أوضح لمشاهد المدن والطبيعة وأشرطة التوقعات اليومية في الوضع الفاتح.
-- **تطبيق خط النظام فوراً:** عند تفعيل أو إيقاف خيار خط النظام يتغيّر الخط في التطبيق والإعدادات مباشرة بدون إعادة تشغيل.
-- **تحديثات داخلية أذكى:** تذكير تلقائي كل 12 ساعة لو أجّلت التحديث ولسه محدثش، وعرض مرتّب للتغييرات، مع حماية كاملة ضد انقطاع الإنترنت أثناء التحميل.
-- **تبديل أيقونة أكثر ثباتاً:** منع تغيير الأيقونة أثناء دوران الشاشة أو تغيير اللغة، مع تحسين جودة أيقونات التطبيق الأربعة الجديدة (شفق قطبي، غروب، عاصفة، أوبسيديان).
+- **شريط تنقّل سفلي عائم بتصميم جديد كلياً:** تنقّل بسلاسة بين الرئيسية، التفاصيل، الأنشطة، والسماء من شريط عائم أنيق، مع خيار إخفائه للتصفح الكامل في صفحة واحدة.
+- **قائمة جانبية سريعة للأماكن:** اسحب من جانب الشاشة أو اضغط زر الأماكن في الشريط السفلي للتبديل الفوري بين موقعك الحالي ومدنك المحفوظة.
+- **بطاقات تفاصيل بأشكال تعبيرية جديدة:** بطاقات بتصميم عصري ومؤشرات بصرية مدمجة للأشعة فوق البنفسجية والضغط الجوي والرطوبة.
+- **اسأل غيمة:** زر مخصص في الشريط السفلي تسأله مباشرة عن اللبس المناسب، احتمال المطر، أو طقس بكرة ويجاوبك فوراً.
+- **مظهر فاتح متكامل:** تحسين شامل للألوان الفاتحة في الشاشة الرئيسية وشاشة الإعدادات وشريط الحالة، مع تطبيق خط النظام لحظياً.
+- **تصدير واستيراد الإعدادات ومحرك البحث:** احفظ نسخة من إعداداتك واسترجعها بضغطة زر (بدون مفاتيحك الخاصة)، واختر محرك البحث المفضل لك.
 
 ## English
-- **Refined Light Theme Everywhere:** Harmonious airy sky palette on the home screen, plus Settings and system status/navigation bars now switch cleanly to Light Mode the moment you select it.
-- **Better Card & Scene Contrast:** Sky-tinted solid cards in both Light and Dark modes, clearer daily range tracks, and soft horizon silhouettes in Light Mode.
-- **Instant System Font Switching:** Toggling System Font now applies immediately across both the weather screen and Settings without restarting.
-- **Smarter In-App Updates:** Re-reminds every 12 hours if an update is still pending, renders formatted release notes cleanly, and recovers safely from interrupted downloads.
-- **Rock-Solid Dynamic Icons:** Prevents icon switches during screen rotation or language changes, alongside sharper high-res Aurora, Sunset, Storm, and Obsidian app icons.
+- **All-New Floating Bottom Toolbar:** Jump smoothly between Home, Conditions, Activities, and Sky from an expressive floating bar — or switch to Immersive Mode to hide it for classic single-page scrolling.
+- **Quick Locations Side Drawer:** Swipe from the edge or tap the locations button to switch instantly between your current location and saved cities.
+- **Expressive Shaped Detail Tiles:** Fresh Material You shaped tiles with built-in visual gauges for UV, pressure, and humidity.
+- **Ask Ghaima:** Tap the sparkle button to ask quick questions about outfits, rain chances, or tomorrow's forecast and get instant answers.
+- **Complete Light Theme & Instant System Font:** Refined airy Light Mode across the weather screen, Settings, and system bars, plus live System Font switching.
+- **Settings Backup & Search Engine Picker:** Export and restore your preferences anytime (excluding private API keys) and pick your preferred search engine.

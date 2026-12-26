@@ -440,6 +440,11 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
     ) {
         val mapHost = remember { MapFullscreenHost() }
         var showShare by remember { mutableStateOf(false) }
+        var showAsk by remember { mutableStateOf(false) }
+        val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+        val immersiveNav = remember(settings) { settings.isImmersiveNavEnabled() }
+        val toolbarTabs = remember(settings) { GhaimaTab.parseOrder(settings.getTabOrder()) }
+        var selectedTab by remember { mutableStateOf(toolbarTabs.firstOrNull() ?: GhaimaTab.HOME) }
         CompositionLocalProvider(LocalRainSurfaces provides rainSurfaces, LocalWeatherIconStyle provides presentation.iconStyle, LocalMapFullscreenHost provides mapHost) {
         if (showLocations) {
             LocationPickerSheet(
@@ -447,6 +452,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                 onDismissRequest = { showLocations = false },
                 onTopChanged = { sheetTop.floatValue = it },
             )
+        }
+        if (showAsk && snapshot != null) {
+            AskGhaimaSheet(snapshot = snapshot, units = units, onDismiss = { showAsk = false })
         }
         val density = LocalDensity.current
         val collapse = remember { mutableFloatStateOf(0f) }
@@ -479,6 +487,26 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
         DisposableEffect(Unit) {
             onDispose { window?.let { WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars()) } }
         }
+        androidx.compose.material3.ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = !sheetOpen && !mapHost.active && !immersive,
+            drawerContent = {
+                LocationsDrawerSheet(
+                    currentName = snapshot?.locationName,
+                    palette = palette,
+                    onUseDeviceLocation = {
+                        settings.setWeatherLocationMode("device")
+                        scope.launch { WeatherRepository.refresh(context, force = true) }
+                    },
+                    onSelectPlace = { place ->
+                        selectPlace(place)
+                    },
+                    onManageLocations = { showLocations = true },
+                    onOpenSettings = onOpenSettings,
+                    onClose = { scope.launch { drawerState.close() } },
+                )
+            },
+        ) {
         Box(Modifier.fillMaxSize().onSizeChanged { rootHeightPx.intValue = it.height; rootWidthPx.intValue = it.width }.weatherGlass(effectSpec, snapshot, presentation.clock, { collapse.floatValue }, effectRamp, !sheetOpen && !mapHost.active)) {
                 WeatherSkyBackground(snapshot, presentation.clock, palette, collapse = { collapse.floatValue })
                 val headerFeatherPx = with(density) { 40.dp.toPx() }
@@ -690,6 +718,9 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                     ),
                             ) {
                                 if (!wide) {
+                                    LaunchedEffect(selectedTab) {
+                                        if (!immersiveNav) scrollState.scrollTo(0)
+                                    }
                                     Column(
                                         Modifier
                                             .fillMaxSize()
@@ -697,34 +728,64 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                                             .perfSection("page")
                                             .padding(top = with(density) { topPx.toDp() } + 47.dp)
                                             .navigationBarsPadding()
-                                            .padding(bottom = if (advice != null) 96.dp else 40.dp),
+                                            .padding(bottom = if (!immersiveNav) 108.dp else if (advice != null) 96.dp else 40.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
-                                        TimedSection("alerts") { AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette) }
-                                        TimedSection("nowcast") { NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        TimedSection("changes") { ChangesBanner(units, palette, Modifier.padding(horizontal = SIDE_PADDING)) }
-                                        TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
-                                        snapshot.upcomingDays().takeIf { it.isNotEmpty() }
-                                            ?.let { TimedSection("daily") { DailySection(it, units, palette, Modifier.padding(horizontal = SIDE_PADDING)) } }
-                                        orderedSections.forEach { section ->
-                                            if (section !in visibleSections) return@forEach
-                                            val live = state.snapshot ?: snapshot
-                                            val pad = Modifier.padding(horizontal = SIDE_PADDING)
-                                            when (section) {
-                                                MainSection.TREND -> TimedSection("trend") { TrendSection(snapshot, units, palette, pad) }
-                                                MainSection.DETAILS -> TimedSection("details") { DetailsSection(snapshot, units, palette, pad) }
-                                                MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, pad)
-                                                MainSection.RADAR -> TimedSection("radar") { RadarSection(live, units, palette, pad) }
-                                                MainSection.AIR_QUALITY -> TimedSection("aqi") { AqiSection(live, palette, pad) }
-                                                MainSection.MARINE -> MarineSection(live, units, palette, pad)
-                                                MainSection.RIVER -> RiverSection(live, palette, pad)
-                                                MainSection.HISTORY -> HistorySection(live, units, palette, pad)
-                                                MainSection.SUN -> SunSection(snapshot, palette, pad)
-                                                MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, pad)
-                                                MainSection.PLACES -> TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, pad) }
+                                        val live = state.snapshot ?: snapshot
+                                        val pad = Modifier.padding(horizontal = SIDE_PADDING)
+                                        if (immersiveNav) {
+                                            TimedSection("alerts") { AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette) }
+                                            TimedSection("nowcast") { NowcastBanner(snapshot, palette, pad) }
+                                            TimedSection("changes") { ChangesBanner(units, palette, pad) }
+                                            TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
+                                            snapshot.upcomingDays().takeIf { it.isNotEmpty() }
+                                                ?.let { TimedSection("daily") { DailySection(it, units, palette, pad) } }
+                                            orderedSections.forEach { section ->
+                                                if (section !in visibleSections) return@forEach
+                                                when (section) {
+                                                    MainSection.TREND -> TimedSection("trend") { TrendSection(snapshot, units, palette, pad) }
+                                                    MainSection.DETAILS -> TimedSection("details") { DetailsSection(snapshot, units, palette, pad) }
+                                                    MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, pad)
+                                                    MainSection.RADAR -> TimedSection("radar") { RadarSection(live, units, palette, pad) }
+                                                    MainSection.AIR_QUALITY -> TimedSection("aqi") { AqiSection(live, palette, pad) }
+                                                    MainSection.MARINE -> MarineSection(live, units, palette, pad)
+                                                    MainSection.RIVER -> RiverSection(live, palette, pad)
+                                                    MainSection.HISTORY -> HistorySection(live, units, palette, pad)
+                                                    MainSection.SUN -> SunSection(snapshot, palette, pad)
+                                                    MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, pad)
+                                                    MainSection.PLACES -> TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, pad) }
+                                                }
+                                            }
+                                        } else {
+                                            when (selectedTab) {
+                                                GhaimaTab.HOME -> {
+                                                    TimedSection("alerts") { AlertsSection(snapshot.activeAlerts().sortedByDescending { it.severity.ordinal }, palette) }
+                                                    TimedSection("nowcast") { NowcastBanner(snapshot, palette, pad) }
+                                                    TimedSection("changes") { ChangesBanner(units, palette, pad) }
+                                                    TimedSection("hourly") { HourlySection(snapshot, units.temperature, palette, units = units) }
+                                                    if (MainSection.TREND in visibleSections) TimedSection("trend") { TrendSection(snapshot, units, palette, pad) }
+                                                    snapshot.upcomingDays().takeIf { it.isNotEmpty() }
+                                                        ?.let { TimedSection("daily") { DailySection(it, units, palette, pad) } }
+                                                }
+                                                GhaimaTab.CONDITIONS -> {
+                                                    if (MainSection.DETAILS in visibleSections) TimedSection("details") { DetailsSection(snapshot, units, palette, pad) }
+                                                    if (MainSection.RADAR in visibleSections) TimedSection("radar") { RadarSection(live, units, palette, pad) }
+                                                    if (MainSection.AIR_QUALITY in visibleSections) TimedSection("aqi") { AqiSection(live, palette, pad) }
+                                                    if (MainSection.MARINE in visibleSections) MarineSection(live, units, palette, pad)
+                                                    if (MainSection.RIVER in visibleSections) RiverSection(live, palette, pad)
+                                                    if (MainSection.HISTORY in visibleSections) HistorySection(live, units, palette, pad)
+                                                }
+                                                GhaimaTab.ACTIVITIES -> {
+                                                    if (MainSection.ACTIVITIES in visibleSections) ActivitySection(snapshot, units, palette, pad)
+                                                    if (MainSection.PLACES in visibleSections) TimedSection("places") { PlacesSection(snapshot, units, palette, ::selectPlace, pad) }
+                                                }
+                                                GhaimaTab.SKY -> {
+                                                    if (MainSection.SUN in visibleSections) SunSection(snapshot, palette, pad)
+                                                    if (MainSection.SKY_EVENTS in visibleSections) SkyEventsSection(snapshot, palette, pad)
+                                                }
                                             }
                                         }
-                                        ConfidencePill(state.snapshot ?: snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
+                                        ConfidencePill(live, palette, pad)
                                         Footer(
                                             modifier = Modifier.padding(horizontal = SIDE_PADDING).rainSurface("footer"),
                                             snapshot = snapshot,
@@ -927,11 +988,27 @@ fun WeatherScreen(onOpenSettings: () -> Unit = {}) {
                         }
                     }
                 }
-            AiAdviceFab(advice, visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active, palette = palette)
+            if (immersiveNav) {
+                AiAdviceFab(advice, visible = snapshot != null && !immersive && !sheetOpen && !mapHost.active, palette = palette)
+            } else if (snapshot != null) {
+                GhaimaBottomToolbar(
+                    tabs = toolbarTabs,
+                    selected = selectedTab,
+                    condition = snapshot.condition,
+                    isDay = snapshot.isDay,
+                    palette = palette,
+                    visible = !immersive && !sheetOpen && !mapHost.active,
+                    onSelect = { selectedTab = it },
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    onOpenAsk = { showAsk = true },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
             mapHost.content?.invoke()
             if (showShare && snapshot != null) {
                 ShareSheet(snapshot, units, palette, effectSpec, onDismiss = { showShare = false })
             }
+        }
         }
         }
     }
@@ -1652,13 +1729,18 @@ private fun DetailsSection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
             add(Detail(WeatherDetailSlot.RAIN_CHANCE, R.string.weather_detail_storm_risk, context.getString(stormRiskLabel(it))))
         }
     }
+    val shaped = remember(context) { SettingsRepository(context).isShapedDetailsEnabled() }
     Column(modifier) {
-        Surface(color = palette.card, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.rainSurface("details").fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {
-                details.chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth()) {
-                        row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
+        if (shaped) {
+            ShapedDetailsGrid(items = details, snapshot = snapshot, palette = palette, modifier = Modifier.rainSurface("details"))
+        } else {
+            Surface(color = palette.card, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.rainSurface("details").fillMaxWidth()) {
+                Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {
+                    details.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth()) {
+                            row.forEach { DetailTile(it, palette, Modifier.weight(1f)) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -1845,8 +1927,8 @@ private fun SkyEventRow(event: SkyEvent, palette: WeatherPalette, now: Long) {
                     if (event.searchable) {
                         Modifier.clickable {
                             HapticUtil.performVirtualKeyHaptic(view)
-                            val query = Uri.encode("$title $year")
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query")))
+                            val engine = dev.bizenx.ghaima.utils.SearchEngine.fromId(SettingsRepository(context).getSearchEngine())
+                            context.startActivity(Intent(Intent.ACTION_VIEW, engine.buildUri("$title $year")))
                         }
                     } else {
                         Modifier

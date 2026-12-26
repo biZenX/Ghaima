@@ -727,6 +727,80 @@ fun WeatherSettingsUI(
                         settings.setGadgetbridgeEnabled(it)
                     },
                 )
+                var shapedDetails by remember { mutableStateOf(settings.isShapedDetailsEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_dashboard_24,
+                    title = stringResource(R.string.shaped_details_title),
+                    isChecked = shapedDetails,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        shapedDetails = it
+                        settings.setShapedDetailsEnabled(it)
+                    },
+                )
+                var immersiveNav by remember { mutableStateOf(settings.isImmersiveNavEnabled()) }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_visibility_24,
+                    title = stringResource(R.string.immersive_nav_title),
+                    isChecked = immersiveNav,
+                    onCheckedChange = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        immersiveNav = it
+                        settings.setImmersiveNavEnabled(it)
+                    },
+                )
+                var searchEngine by remember { mutableStateOf(dev.bizenx.ghaima.utils.SearchEngine.fromId(settings.getSearchEngine())) }
+                ConfigPickerItem(
+                    title = stringResource(R.string.search_engine_title),
+                    selectedValue = searchEngine.label,
+                    iconRes = R.drawable.rounded_globe_24,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    dev.bizenx.ghaima.utils.SearchEngine.entries.forEach { engine ->
+                        SegmentedDropdownMenuItem(
+                            text = { Text(engine.label) },
+                            onClick = {
+                                searchEngine = engine
+                                settings.setSearchEngine(engine.id)
+                            },
+                        )
+                    }
+                }
+                val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                    if (uri != null) {
+                        val ok = dev.bizenx.ghaima.data.repository.SettingsBackup.exportToUri(context, uri)
+                        android.widget.Toast.makeText(
+                            context,
+                            if (ok) R.string.backup_export_done else R.string.backup_export_failed,
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+                val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        val count = dev.bizenx.ghaima.data.repository.SettingsBackup.importFromUri(context, uri)
+                        val msg = if (count > 0) context.getString(R.string.backup_import_done, count) else context.getString(R.string.backup_import_failed)
+                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_history_24,
+                    title = stringResource(R.string.backup_export_title),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        exportLauncher.launch("ghaima-settings.json")
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_refresh_24,
+                    title = stringResource(R.string.backup_import_title),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    },
+                )
                 IconToggleItem(
                     iconRes = R.drawable.rounded_rainy_24,
                     title = stringResource(R.string.weather_effects_title),
