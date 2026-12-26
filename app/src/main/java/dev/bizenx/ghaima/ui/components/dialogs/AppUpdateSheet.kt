@@ -36,7 +36,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.BuildConfig
 import dev.bizenx.ghaima.R
@@ -75,7 +81,10 @@ fun AppUpdateSheet(
 
     GhaimaBottomSheet(
         onDismissRequest = {
-            if (!isDownloading) onDismiss()
+            if (!isDownloading) {
+                if (autoPrompted) AppUpdater.dismiss(context, versionToSkip = release.versionName)
+                onDismiss()
+            }
         },
     ) {
         Column(
@@ -142,10 +151,8 @@ fun AppUpdateSheet(
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = notes,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        MarkdownReleaseNotes(
+                            markdown = notes,
                             modifier = Modifier
                                 .heightIn(max = 260.dp)
                                 .verticalScroll(rememberScrollState())
@@ -230,6 +237,92 @@ fun AppUpdateSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MarkdownReleaseNotes(
+    markdown: String,
+    modifier: Modifier = Modifier,
+) {
+    val lines = markdown.replace("\r\n", "\n").lines()
+    val codeBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        lines.forEach { rawLine ->
+            val line = rawLine.trim()
+            if (line.isEmpty()) return@forEach
+
+            when {
+                line.startsWith("### ") || line.startsWith("## ") || line.startsWith("# ") -> {
+                    val heading = line.trimStart('#').trim()
+                    androidx.compose.material3.Text(
+                        text = parseInlineMarkdown(heading, codeBg),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                line.startsWith("- ") || line.startsWith("* ") || line.startsWith("• ") -> {
+                    val itemText = line.drop(2).trim()
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        androidx.compose.material3.Text(
+                            text = "•",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryColor,
+                        )
+                        androidx.compose.material3.Text(
+                            text = parseInlineMarkdown(itemText, codeBg),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = textColor,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                else -> {
+                    androidx.compose.material3.Text(
+                        text = parseInlineMarkdown(line, codeBg),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = textColor,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun parseInlineMarkdown(text: String, codeBg: androidx.compose.ui.graphics.Color): AnnotatedString {
+    val tokenRegex = Regex("(\\*\\*(.+?)\\*\\*|`([^`]+)`|\\*(?!\\s)(.+?)(?<!\\s)\\*)")
+    return buildAnnotatedString {
+        var cursor = 0
+        for (match in tokenRegex.findAll(text)) {
+            if (match.range.first > cursor) {
+                append(text.substring(cursor, match.range.first))
+            }
+            val bold = match.groups[2]?.value
+            val code = match.groups[3]?.value
+            val italic = match.groups[4]?.value
+            when {
+                bold != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
+                code != null -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBg)) { append(" $code ") }
+                italic != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(italic) }
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < text.length) {
+            append(text.substring(cursor))
         }
     }
 }

@@ -77,6 +77,7 @@ class SettingsRepository(
         const val KEY_APP_ICON_MODE = "app_icon_mode"
         const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
         const val KEY_SKIPPED_UPDATE_VERSION = "skipped_update_version"
+        const val KEY_UPDATE_DISMISSED_AT_MS = "update_dismissed_at_ms"
 
         // Display & Theme v2.0
         const val KEY_THEME_MODE = "theme_mode" // "dark", "light", "system"
@@ -385,6 +386,9 @@ class SettingsRepository(
 
     fun getSkippedUpdateVersion(): String? = getString(KEY_SKIPPED_UPDATE_VERSION, null)?.takeIf { it.isNotBlank() }
     fun setSkippedUpdateVersion(version: String?) = putString(KEY_SKIPPED_UPDATE_VERSION, version.orEmpty())
+
+    fun getUpdateDismissedAtMs(): Long = prefs.getLong(KEY_UPDATE_DISMISSED_AT_MS, 0L)
+    fun setUpdateDismissedAtMs(millis: Long) = prefs.edit().putLong(KEY_UPDATE_DISMISSED_AT_MS, millis).apply()
 
     // Display & Theme v2.0
     fun getThemeMode(): String = getString(KEY_THEME_MODE, "dark") ?: "dark"

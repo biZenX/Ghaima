@@ -62,6 +62,7 @@ sealed interface UpdateState {
 object AppUpdater {
     private const val RELEASES_API = "https://api.github.com/repos/biZenX/Ghaima/releases/latest"
     private const val CHECK_INTERVAL_MS = 6 * 60 * 60_000L
+    private const val REMIND_INTERVAL_MS = 12 * 60 * 60_000L
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val UPDATES_DIR = "updates"
@@ -142,7 +143,9 @@ object AppUpdater {
 
         if (!manual) {
             val lastCheck = settings.getLastUpdateCheckMs()
-            if (now - lastCheck < CHECK_INTERVAL_MS) return _state.value
+            val dismissedAt = settings.getUpdateDismissedAtMs()
+            val reminderDue = dismissedAt > 0L && now - dismissedAt >= REMIND_INTERVAL_MS
+            if (!reminderDue && now - lastCheck < CHECK_INTERVAL_MS) return _state.value
         }
 
         _state.value = UpdateState.Checking
@@ -154,7 +157,9 @@ object AppUpdater {
             onSuccess = { release ->
                 settings.setLastUpdateCheckMs(now)
                 if (release != null && isNewerVersion(release.versionName, BuildConfig.VERSION_NAME)) {
-                    if (!manual && release.versionName == settings.getSkippedUpdateVersion()) {
+                    val sameVersionDismissed = release.versionName == settings.getSkippedUpdateVersion()
+                    val withinCooldown = now - settings.getUpdateDismissedAtMs() < REMIND_INTERVAL_MS
+                    if (!manual && sameVersionDismissed && withinCooldown) {
                         UpdateState.Idle
                     } else {
                         UpdateState.Available(release)
@@ -173,7 +178,9 @@ object AppUpdater {
 
     fun dismiss(context: Context, versionToSkip: String? = null) {
         if (!versionToSkip.isNullOrBlank()) {
-            SettingsRepository(context).setSkippedUpdateVersion(versionToSkip)
+            val settings = SettingsRepository(context)
+            settings.setSkippedUpdateVersion(versionToSkip)
+            settings.setUpdateDismissedAtMs(System.currentTimeMillis())
         }
         _state.value = UpdateState.Idle
     }

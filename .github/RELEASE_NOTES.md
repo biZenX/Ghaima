@@ -1,19 +1,19 @@
 ## العربية
-- **4 أيقونات تطبيق جديدة بأسلوب Liquid Glass:** شفق قطبي (Aurora)، غروب (Sunset)، عاصفة (Storm)، وأوبسيديان داكن (Obsidian) بدقة عالية، مع تبديل تلقائي سلس في الخلفية بدون إغلاق التطبيق.
-- **المظهر الفاتح، البطاقات المعتمة، وألوان الخلفية الديناميكية:** دعم كامل للوضع الفاتح والداكن والتلقائي حسب النظام، وخيار البطاقات المعتمة لوضوح أعلى، وألوان Material You من خلفية جهازك، بالإضافة لخيار استخدام خط النظام.
-- **إعادة ترتيب أقسام الصفحة الرئيسية:** رتّب بطاقات الطقس بالترتيب الذي يناسبك مباشرة من شاشة "ما الذي يُعرض".
-- **توقعات ممتدة لـ 16 يوماً ومزوّد IMGW-PIB:** توسعة توقعات Open-Meteo حتى 16 يوماً، وإضافة مزوّد IMGW-PIB المفتوح، وإخفاء نسبة الأمطار عند 0%.
-- **قرص السماء (Sky Dial):** عرض فلكي دائري لمسار النهار وموقع الشمس/القمر والأحداث الفلكية القادمة على مدار 24 ساعة.
-- **الملخص المسائي والتنبيهات المخصصة:** إشعار مسائي يومي لطقس الغد، وتنبيهات مخصصة عند تجاوز درجة حرارة أو سرعة رياح تحددها بنفسك.
-- **استيراد باقات الأيقونات (ZIP) ومشاركة Gadgetbridge:** استورد أي باقة أيقونات طقس مخصصة، وشارك حالة الطقس مباشرة مع الساعات الذكية عبر Gadgetbridge، مع حماية مفاتيح الـ API واستثنائها من النسخ الاحتياطي السحابي.
-- **أداء أسرع وجلب لحظي للطقس:** تسريع تحديد الموقع وجلب البيانات بالتوازي، وتحسين سلاسة التمرير مع الحفاظ على التمويه المتدرج.
+- **أيقونات تطبيق جديدة:** أضفنا 4 أشكال زجاجية جديدة للأيقونة (**شفق قطبي**، **غروب**، **عاصفة**، و**أوبسيديان داكن**)، مع تبديل تلقائي ناعم في الخلفية بدون ما يخرجك من التطبيق.
+- **المظهر الفاتح ووضوح أعلى:** تقدر دلوقتي تختار بين المظهر الداكن أو الفاتح أو حسب جهازك، مع خيار البطاقات المعتمة لوضوح أكبر، وألوان متناسقة مع خلفية موبايلك، وخيار استخدام خط جهازك.
+- **رتّب صفحتك على مزاجك:** تقدر تعيد ترتيب بطاقات الطقس في الصفحة الرئيسية بالترتيب اللي يريحك من الإعدادات.
+- **توقعات أطول لحد 16 يوم:** وسّعنا التوقعات اليومية مع إمكانية إظهار الأيام الإضافية بضغطة واحدة، وشيلنا عرض نسبة المطر لما تكون 0%.
+- **قرص السماء:** عرض دائري جميل لمسار الشمس والنهار والأحداث الفلكية القادمة على مدار اليوم.
+- **ملخص مسائي وتنبيهات على مقاسك:** استقبل ملخص يومي بالليل لطقس بكرة، وحدّد تنبيهات خاصة بيك لو الحرارة أو الرياح زادت عن الحد اللي تختاره.
+- **دعم الساعات الذكية وباقات الأيقونات:** شارك حالة الطقس مع ساعتك الذكية بسهولة، أو استورد أي باقة أيقونات طقس تحبها من جهازك.
+- **أسرع وأسلس بكتير:** تحديث لحظي لحالة الجو بدون انتظار طويل، وحركة أنعم وأخف أثناء التصفح.
 
 ## English
-- **4 New Liquid Glass App Icons:** Exclusive high-res Aurora, Sunset, Storm, and Obsidian frosted glass icons, with seamless background icon switching that never kicks you out of the app.
-- **Light Theme, Solid Cards & Dynamic Accent:** Full Dark/Light/System theme modes, Solid Cards for crisp readability, Material You wallpaper accent colors, and an optional System Font toggle.
-- **Reorderable Weather Sections:** Arrange home screen weather cards in your preferred order directly inside "What to show".
-- **16-Day Extended Forecast & IMGW-PIB Provider:** Open-Meteo expanded to 16-day forecasts, new free IMGW-PIB weather provider, and clean hiding of 0% rain chance badges.
-- **Sky Dial:** 24-hour circular astronomical dial showing daylight arc, current sun/moon position, and upcoming sky events.
-- **Evening Summary & Custom Condition Alerts:** Daily evening forecast summary for tomorrow, plus custom alerts for temperature and wind speed thresholds.
-- **Custom ZIP Icon Packs & Gadgetbridge API:** Import your own weather icon packs from ZIP archives, broadcast live weather to smartwatches via Gadgetbridge, and exclude API keys from cloud backups.
-- **Faster Performance & Instant Weather Fetch:** Instant fused location lookup, parallel reverse geocoding, and smoother scrolling while keeping top/bottom progressive blur.
+- **4 New App Icons:** Added four fresh frosted glass icons (**Aurora**, **Sunset**, **Storm**, and **Obsidian**), with smooth background switching that never closes the app.
+- **Light Mode & Better Readability:** Switch between Dark, Light, or System theme, enable Solid Cards for higher contrast, match your wallpaper's colors, or use your phone's system font.
+- **Reorder Your Home Screen:** Arrange weather cards in the order you prefer directly from Settings.
+- **Extended 16-Day Forecast:** Expand the daily forecast up to 16 days with one tap, and enjoy cleaner rows without 0% rain clutter.
+- **Sky Dial:** A clean 24-hour visual dial showing daylight, sun and moon position, and upcoming sky events.
+- **Evening Summary & Custom Alerts:** Get an evening heads-up for tomorrow's weather, plus custom alerts when temperature or wind crosses your chosen threshold.
+- **Smartwatch Sharing & Custom Icon Packs:** Share live weather with compatible smartwatches or import your own custom weather icon packs.
+- **Faster & Smoother:** Near-instant weather loading and noticeably smoother scrolling across the app.
