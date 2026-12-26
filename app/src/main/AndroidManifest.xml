@@ -177,6 +177,12 @@
             android:label="@string/settings_activity_label"
             android:theme="@style/Theme.Ghaima" />
 
+        <activity
+            android:name=".ui.activities.SkyViewfinderActivity"
+            android:exported="false"
+            android:label="@string/sky_viewfinder_title"
+            android:theme="@style/Theme.Ghaima" />
+
         <receiver
             android:name=".weather.widget.WeatherWidgetReceiver"
             android:exported="true"
@@ -307,6 +313,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/full_7day_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.PillWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_pill_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pill_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.CardWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_card_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/card_widget_info" />
         </receiver>
 
         <service

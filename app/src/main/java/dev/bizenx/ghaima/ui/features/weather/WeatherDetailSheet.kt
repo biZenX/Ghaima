@@ -1896,6 +1896,32 @@ private fun SkyDialCard(snapshot: WeatherSnapshot, events: List<SkyEvent>, palet
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
+            val ctx = LocalContext.current
+            Surface(
+                onClick = {
+                    ctx.startActivity(Intent(ctx, dev.bizenx.ghaima.ui.activities.SkyViewfinderActivity::class.java))
+                },
+                color = palette.accent.copy(alpha = 0.20f),
+                shape = CircleShape,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_auto_awesome_24),
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.sky_viewfinder_open),
+                        color = palette.accent,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
     }
 }

@@ -650,6 +650,21 @@
     <string name="ask_keywords_tomorrow">بكرة,غد,غداً</string>
     <string name="ask_keywords_uv">شمس,واقي,أشعة</string>
     <string name="ask_keywords_wear">ألبس,لبس,جاكيت,ملابس</string>
+    <string name="sky_viewfinder_title">عارض السماء والنجوم</string>
+    <string name="sky_viewfinder_open">افتح عارض السماء</string>
+    <string name="sky_viewfinder_hint">وجّه موبايلك للسماء أو اسحب عشان تستكشف النجوم والكواكب</string>
+    <string name="sky_body_sun">الشمس</string>
+    <string name="sky_body_moon">القمر</string>
+    <string name="compass_n">ش</string>
+    <string name="compass_e">ق</string>
+    <string name="compass_s">ج</string>
+    <string name="compass_w">غ</string>
+    <string name="scene_globe_title">الكرة الأرضية لمشاهد المدن</string>
+    <string name="scene_globe_hint">اسحب الكرة الأرضية ولفّها لاستكشاف مشاهد المواقع حول العالم</string>
+    <string name="widget_pill_label">ويدجت الكبسولة</string>
+    <string name="widget_pill_description">ويدجت مدمج يعرض حالة الجو ودرجة الحرارة بشكل أنيق</string>
+    <string name="widget_card_label">ويدجت البطاقة</string>
+    <string name="widget_card_description">بطاقة عصرية تعرض الطقس الحالي وتوقعات الساعات الجاية</string>
 </resources>
 
 

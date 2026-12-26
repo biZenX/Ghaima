@@ -811,6 +811,10 @@ fun WeatherSettingsUI(
                         settings.setWeatherEffectsEnabled(it)
                     },
                 )
+                var showSceneGlobe by remember { mutableStateOf(false) }
+                if (showSceneGlobe) {
+                    SceneGlobeSheet(onDismiss = { showSceneGlobe = false })
+                }
                 IconToggleItem(
                     iconRes = R.drawable.rounded_landscape_24,
                     title = stringResource(R.string.location_visualization_title),
@@ -819,6 +823,15 @@ fun WeatherSettingsUI(
                         HapticUtil.performVirtualKeyHaptic(view)
                         locationScene = it
                         settings.setLocationSceneEnabled(it)
+                    },
+                )
+                IconToggleItem(
+                    iconRes = R.drawable.rounded_globe_24,
+                    title = stringResource(R.string.scene_globe_title),
+                    showToggle = false,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        showSceneGlobe = true
                     },
                 )
                 IconToggleItem(

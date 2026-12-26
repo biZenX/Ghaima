@@ -637,4 +637,19 @@
     <string name="ask_keywords_tomorrow">tomorrow,next day</string>
     <string name="ask_keywords_uv">uv,sun,sunscreen,burn</string>
     <string name="ask_keywords_wear">wear,jacket,coat,clothes,outfit</string>
+    <string name="sky_viewfinder_title">Sky Viewfinder</string>
+    <string name="sky_viewfinder_open">Open Sky Viewfinder</string>
+    <string name="sky_viewfinder_hint">Point your phone at the sky or drag to explore stars</string>
+    <string name="sky_body_sun">Sun</string>
+    <string name="sky_body_moon">Moon</string>
+    <string name="compass_n">N</string>
+    <string name="compass_e">E</string>
+    <string name="compass_s">S</string>
+    <string name="compass_w">W</string>
+    <string name="scene_globe_title">Location Scenes Globe</string>
+    <string name="scene_globe_hint">Drag the globe to spin and explore location scenes around the world</string>
+    <string name="widget_pill_label">Weather Pill</string>
+    <string name="widget_pill_description">Compact rounded weather pill with live icon and temperature</string>
+    <string name="widget_card_label">Weather Card</string>
+    <string name="widget_card_description">Expressive card with current conditions and upcoming hours</string>
 </resources>

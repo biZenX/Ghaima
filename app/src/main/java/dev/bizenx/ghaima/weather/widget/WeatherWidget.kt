@@ -253,6 +253,8 @@ object WeatherWidgetUpdater {
             DotMatrixWidgetReceiver::class.java to DotMatrixWidget(),
             AsciiWeatherWidgetReceiver::class.java to AsciiWeatherWidget(),
             FullForecastWidgetReceiver::class.java to FullForecastWidget(),
+            PillWidgetReceiver::class.java to PillWidget(),
+            CardWidgetReceiver::class.java to CardWidget(),
         )
         hosts.forEach { (receiver, widget) ->
             appWidgets.getAppWidgetIds(ComponentName(app, receiver)).forEach { appWidgetId ->
