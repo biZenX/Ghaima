@@ -12,18 +12,24 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import kotlinx.coroutines.launch
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.components.dialogs.AppUpdateSheet
 import dev.bizenx.ghaima.ui.features.globe.SceneGlobeScreen
@@ -93,13 +99,22 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val updateState by AppUpdater.state.collectAsState()
-            var showUpdatePrompt by remember { mutableStateOf(false) }
+            var showUpdatePrompt by rememberSaveable { mutableStateOf(false) }
+            val lifecycleOwner = LocalLifecycleOwner.current
 
-            LaunchedEffect(Unit) {
-                val result = AppUpdater.checkForUpdate(this@MainActivity, manual = false)
-                if (result is UpdateState.Available || result is UpdateState.ReadyToInstall) {
-                    showUpdatePrompt = true
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        lifecycleScope.launch {
+                            val result = AppUpdater.checkForUpdate(this@MainActivity, manual = false)
+                            if (result is UpdateState.Available || result is UpdateState.ReadyToInstall) {
+                                showUpdatePrompt = true
+                            }
+                        }
+                    }
                 }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
             LocalizedContent {

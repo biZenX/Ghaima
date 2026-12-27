@@ -12,7 +12,7 @@ package dev.bizenx.ghaima.ui.features.weather
 import dev.bizenx.ghaima.weather.WeatherFormat
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
+import dev.bizenx.ghaima.ui.theme.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

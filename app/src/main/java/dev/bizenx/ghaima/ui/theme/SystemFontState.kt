@@ -27,7 +27,7 @@ object SystemFontState {
 }
 
 val AppFontFamily: FontFamily
-    get() = if (SystemFontState.enabled) FontFamily.Default else GhaimaFontFamily
+    get() = if (SystemFontState.enabled) FontFamily.Default else GoogleSansFlexRounded
 
 internal fun systemTypeface(weight: Int): Typeface = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> Typeface.create(Typeface.DEFAULT, weight.coerceIn(1, 1000), false)

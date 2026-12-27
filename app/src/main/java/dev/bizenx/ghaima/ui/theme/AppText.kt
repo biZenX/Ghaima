@@ -10,7 +10,8 @@
 
 package dev.bizenx.ghaima.ui.theme
 
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
@@ -73,6 +74,7 @@ fun Text(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    autoSize: TextAutoSize? = null,
     fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     fontStyle: androidx.compose.ui.text.font.FontStyle? = null,
     fontWeight: FontWeight? = null,
@@ -88,25 +90,49 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    MaterialText(
-        text = arabicInPlex(text),
-        modifier = modifier,
-        color = color,
-        fontSize = fontSize,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        onTextLayout = { r -> onTextLayout?.invoke(r) },
-        style = style,
-    )
+    if (SystemFontState.enabled) {
+        MaterialText(
+            text = text,
+            modifier = modifier,
+            color = color,
+            autoSize = autoSize,
+            fontSize = fontSize,
+            fontStyle = fontStyle,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            letterSpacing = letterSpacing,
+            textDecoration = textDecoration,
+            textAlign = textAlign,
+            lineHeight = lineHeight,
+            overflow = overflow,
+            softWrap = softWrap,
+            maxLines = maxLines,
+            minLines = minLines,
+            onTextLayout = { r -> onTextLayout?.invoke(r) },
+            style = style,
+        )
+    } else {
+        MaterialText(
+            text = arabicInPlex(text),
+            modifier = modifier,
+            color = color,
+            autoSize = autoSize,
+            fontSize = fontSize,
+            fontStyle = fontStyle,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            letterSpacing = letterSpacing,
+            textDecoration = textDecoration,
+            textAlign = textAlign,
+            lineHeight = lineHeight,
+            overflow = overflow,
+            softWrap = softWrap,
+            maxLines = maxLines,
+            minLines = minLines,
+            onTextLayout = { r -> onTextLayout?.invoke(r) },
+            style = style,
+        )
+    }
 }
 
 @Composable
@@ -114,6 +140,7 @@ fun Text(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    autoSize: TextAutoSize? = null,
     fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     fontStyle: androidx.compose.ui.text.font.FontStyle? = null,
     fontWeight: FontWeight? = null,
@@ -126,13 +153,15 @@ fun Text(
     softWrap: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
-    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+    inlineContent: Map<String, InlineTextContent> = mapOf(),
+    onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = LocalTextStyle.current,
 ) {
     MaterialText(
-        text = arabicInPlex(text),
+        text = if (SystemFontState.enabled) text else arabicInPlex(text),
         modifier = modifier,
         color = color,
+        autoSize = autoSize,
         fontSize = fontSize,
         fontStyle = fontStyle,
         fontWeight = fontWeight,
@@ -145,7 +174,8 @@ fun Text(
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        onTextLayout = { r -> onTextLayout?.invoke(r) },
+        inlineContent = inlineContent,
+        onTextLayout = onTextLayout,
         style = style,
     )
 }

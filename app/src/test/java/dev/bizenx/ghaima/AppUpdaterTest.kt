@@ -115,4 +115,15 @@ class AppUpdaterTest {
         // Phone clock jumped backwards (now < dismissedAt) -> never stay stuck suppressed
         assertTrue(AppUpdater.shouldAutoPrompt("1.1.0", "1.0.0", "1.1.0", t0, t0 - 2 * hour))
     }
+
+    @Test
+    fun autoPromptTriggersImmediatelyForNewPatchReleaseAndRespects12HourSnooze() {
+        val hour = 60 * 60_000L
+        val t0 = 1_700_000_000_000L
+
+        assertTrue(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", null, 0L, t0))
+        assertTrue(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", "2.0.1", t0 - 1 * hour, t0))
+        assertFalse(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", "2.0.2", t0, t0 + 11 * hour))
+        assertTrue(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", "2.0.2", t0, t0 + 12 * hour))
+    }
 }

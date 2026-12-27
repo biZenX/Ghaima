@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
@@ -61,7 +62,7 @@ sealed interface UpdateState {
 
 object AppUpdater {
     private const val RELEASES_API = "https://api.github.com/repos/biZenX/Ghaima/releases/latest"
-    private const val CHECK_INTERVAL_MS = 6 * 60 * 60_000L
+    private const val AUTO_CHECK_COOLDOWN_MS = 90_000L
     private const val REMIND_INTERVAL_MS = 12 * 60 * 60_000L
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 20_000
@@ -69,6 +70,9 @@ object AppUpdater {
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    @Volatile
+    private var lastAutoCheckElapsedMs = 0L
 
     private val downloadInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -169,6 +173,7 @@ object AppUpdater {
         val appContext = context.applicationContext
         val settings = SettingsRepository(appContext)
         val now = System.currentTimeMillis()
+        val elapsedNow = SystemClock.elapsedRealtime()
 
         // If the user already updated to (or past) a previously dismissed version, clear stale reminder state.
         val skipped = settings.getSkippedUpdateVersion()
@@ -178,11 +183,12 @@ object AppUpdater {
         }
 
         if (!manual) {
-            val lastCheck = settings.getLastUpdateCheckMs()
             val dismissedAt = settings.getUpdateDismissedAtMs()
-            val clockRolledBack = now < lastCheck || (dismissedAt > 0L && now < dismissedAt)
-            val reminderDue = dismissedAt > 0L && now - dismissedAt >= REMIND_INTERVAL_MS
-            if (!clockRolledBack && !reminderDue && now - lastCheck < CHECK_INTERVAL_MS) return _state.value
+            val reminderDue = dismissedAt > 0L && (now < dismissedAt || now - dismissedAt >= REMIND_INTERVAL_MS)
+            val checkedRecently = lastAutoCheckElapsedMs > 0L &&
+                elapsedNow >= lastAutoCheckElapsedMs &&
+                (elapsedNow - lastAutoCheckElapsedMs) < AUTO_CHECK_COOLDOWN_MS
+            if (!reminderDue && checkedRecently) return _state.value
         }
 
         _state.value = UpdateState.Checking
@@ -193,6 +199,7 @@ object AppUpdater {
         val next = result.fold(
             onSuccess = { release ->
                 settings.setLastUpdateCheckMs(now)
+                lastAutoCheckElapsedMs = elapsedNow
                 if (release != null && isNewerVersion(release.versionName, BuildConfig.VERSION_NAME)) {
                     val prompt = manual || shouldAutoPrompt(
                         remoteVersion = release.versionName,
@@ -209,7 +216,7 @@ object AppUpdater {
                 }
             },
             onFailure = {
-                UpdateState.Error(R.string.update_check_failed)
+                if (manual) UpdateState.Error(R.string.update_check_failed) else UpdateState.Idle
             },
         )
         _state.value = next

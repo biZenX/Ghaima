@@ -262,7 +262,7 @@ private fun MarkdownReleaseNotes(
             when {
                 line.startsWith("### ") || line.startsWith("## ") || line.startsWith("# ") -> {
                     val heading = line.trimStart('#').trim()
-                    androidx.compose.material3.Text(
+                    Text(
                         text = parseInlineMarkdown(heading, codeBg),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
@@ -277,13 +277,13 @@ private fun MarkdownReleaseNotes(
                         verticalAlignment = Alignment.Top,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        androidx.compose.material3.Text(
+                        Text(
                             text = "•",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor,
                         )
-                        androidx.compose.material3.Text(
+                        Text(
                             text = parseInlineMarkdown(itemText, codeBg),
                             style = MaterialTheme.typography.bodyMedium,
                             color = textColor,
@@ -292,7 +292,7 @@ private fun MarkdownReleaseNotes(
                     }
                 }
                 else -> {
-                    androidx.compose.material3.Text(
+                    Text(
                         text = parseInlineMarkdown(line, codeBg),
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor,
