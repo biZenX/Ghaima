@@ -1,25 +1,24 @@
 package dev.bizenx.ghaima.weather.provider
 
-import dev.bizenx.ghaima.BuildConfig
-
 import dev.bizenx.ghaima.weather.model.CityResult
-import dev.bizenx.ghaima.weather.location.PlaceNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.util.Locale
 import java.net.URL
 import java.net.URLEncoder
 
 internal object ProviderHttp {
-    val USER_AGENT = "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME} github.com/biZenX/Ghaima"
+    const val USER_AGENT = "Ghaima/2.0 github.com/biZenX/Ghaima"
     private const val TIMEOUT_MS = 15_000
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
-    suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, null)
+    suspend fun get(url: String, headers: Map<String, String> = emptyMap(), fresh: Boolean = false): String =
+        HttpCache.get(url, headers, fresh) { request(url, headers, null) }
 
     suspend fun post(url: String, body: String, headers: Map<String, String> = emptyMap()): String = request(url, headers, body)
 
@@ -67,13 +66,12 @@ internal object ProviderHttp {
         }
     }
 
+    fun language(): String = Locale.getDefault().language.ifBlank { "en" }
+
     suspend fun searchCities(query: String): List<CityResult> {
         if (query.isBlank()) return emptyList()
         val json = try {
-            // Ask for place names in the app's own language, so an Arabic build shows القاهرة
-            // and not Cairo.
-            val language = dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value).language.ifBlank { "en" }
-            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=$language&format=json"))
+            JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=${encode(query.trim())}&count=8&language=${encode(language())}&format=json"))
         } catch (e: JSONException) {
             throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
         }
@@ -84,23 +82,17 @@ internal object ProviderHttp {
                 name = o.optString("name"),
                 region = o.optString("admin1"),
                 country = o.optString("country"),
+                countryCode = o.optString("country_code"),
                 latitude = o.optDouble("latitude"),
                 longitude = o.optDouble("longitude"),
             )
         }
     }
 
-    // The name for a coordinate, shared by every provider: the remembered answer, then the
-    // platform geocoder, then the online lookup below. PlaceNames holds the order and the reasons.
-    suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? =
-        PlaceNames.resolve(latitude, longitude)
-
-    // The online reverse geocoder on its own. Best effort by design: it is the last resort, so a
-    // failure returns null rather than failing a forecast that is otherwise fine.
-    suspend fun networkReverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
-        val language = dev.bizenx.ghaima.data.repository.AppLanguage.locale(dev.bizenx.ghaima.data.repository.AppLanguage.state.value).language.ifBlank { "en" }
+    // Best effort; providers without their own geocoder fall back to an empty name when this fails.
+    suspend fun reverseGeocode(latitude: Double, longitude: Double): Pair<String, String>? = try {
         val json = JSONObject(
-            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=$language"),
+            get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=${encode(language())}"),
         )
         val name = json.optString("city").ifBlank { json.optString("locality") }
         val region = json.optString("principalSubdivision").ifBlank { json.optString("countryName") }

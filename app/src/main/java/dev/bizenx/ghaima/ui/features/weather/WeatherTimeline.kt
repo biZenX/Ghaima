@@ -1,7 +1,23 @@
 package dev.bizenx.ghaima.ui.features.weather
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import dev.bizenx.ghaima.weather.TemperatureUnit
+import dev.bizenx.ghaima.R
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -18,10 +34,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.width
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
@@ -40,9 +53,12 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.WeatherFormat
+import dev.bizenx.ghaima.weather.isRtlLocale
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.rtlSign
+import dev.bizenx.ghaima.weather.usesNativeDigits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -142,15 +158,44 @@ internal fun Modifier.timelineGestures(
         } ?: return@awaitEachGesture
         tracker.addPosition(first.uptimeMillis, first.position)
         val firstDelta = first.positionChange()
-        if (horizontal) timeline.dragBy(-firstDelta.x / stepPx) else onVerticalDrag(firstDelta.y)
+        if (horizontal) timeline.dragBy(-rtlSign * firstDelta.x / stepPx) else onVerticalDrag(firstDelta.y)
         drag(first.id) { change ->
             tracker.addPosition(change.uptimeMillis, change.position)
             val delta = change.positionChange()
-            if (horizontal) timeline.dragBy(-delta.x / stepPx) else onVerticalDrag(delta.y)
+            if (horizontal) timeline.dragBy(-rtlSign * delta.x / stepPx) else onVerticalDrag(delta.y)
             change.consume()
         }
-        if (horizontal) timeline.settle(scope, tracker.calculateVelocity().x, stepPx) else onVerticalEnd()
+        if (horizontal) timeline.settle(scope, rtlSign * tracker.calculateVelocity().x, stepPx) else onVerticalEnd()
     }
+}
+
+@Composable
+internal fun Modifier.timelineSlider(timeline: WeatherTimeline, unit: TemperatureUnit): Modifier {
+    val context = LocalContext.current
+    val title = stringResource(R.string.timeline_mode)
+    val step by remember(timeline) { derivedStateOf { timeline.value.roundToInt() } }
+    val shown = timeline.points.getOrNull(step)?.let { point ->
+        listOf(
+            timelineDayLabel(context, point.timeMillis, System.currentTimeMillis()),
+            formatTime(context, point.timeMillis),
+            conditionLabel(context, point.condition),
+            WeatherFormat.temperature(point.tempC, unit),
+        ).joinToString(", ")
+    }.orEmpty()
+    return semantics {
+        contentDescription = title
+        stateDescription = shown
+        progressBarRangeInfo = ProgressBarRangeInfo(step.toFloat(), 0f..timeline.maxPosition.coerceAtLeast(1f), (timeline.points.size - 2).coerceAtLeast(0))
+        setProgress { target ->
+            timeline.cancelAnimation()
+            timeline.set(target.roundToInt().toFloat())
+            true
+        }
+    }
+}
+
+private fun Modifier.clipVertically(): Modifier = drawWithContent {
+    clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
 }
 
 @Composable
@@ -164,40 +209,37 @@ internal fun RollingClock(
     val tracker = remember { DirectionTracker() }
     val tracked = tracker.update(text)
     val rising = forward ?: tracked
-    // Each digit sits in a slot as wide as the widest digit, so a roll from 1 to 8 cannot change the
-    // row's width and push the last character outside it. That clipping is what showed a time as
-    // "23:4": the row was measured on the digits already on screen.
-    // A digit is about 0.62 em wide in the clock's face, and giving every digit that slot keeps the
-    // row's width constant while a digit rolls.
-    val slotWidth = with(LocalDensity.current) { (style.fontSize.value * 0.62f).sp.toDp() }
-    Row(modifier) {
-        text.forEachIndexed { index, char ->
-            key(text.length - index) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    Row(modifier.clipVertically().spoken(text)) {
+        val cells = clockCells(text)
+        cells.forEachIndexed { index, cell ->
+            key(cells.size - index) {
                 AnimatedContent(
-                    targetState = char,
+                    targetState = cell,
                     transitionSpec = {
                         val slide = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 500f)
                         val sign = if (rising) 1 else -1
                         (slideInVertically(slide) { sign * it } + fadeIn())
                             .togetherWith(slideOutVertically(slide) { -sign * it } + fadeOut())
-                            .using(SizeTransform(clip = true))
+                            .using(SizeTransform(clip = false))
                     },
                     label = "timelineDigit",
-                    modifier = Modifier.width(slotWidth),
                 ) { digit ->
-                    Text(
-                        digit.toString(),
-                        color = color,
-                        style = style,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.width(slotWidth),
-                        textAlign = TextAlign.Center,
-                    )
+                    Text(digit, color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
                 }
             }
         }
     }
+    }
+}
+
+private fun clockCells(text: String): List<String> {
+    val joined = text.any { it.isLetter() && Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
+    if (joined) return listOf(text)
+    val cells = text.map { it.toString() }
+    val suffix = cells.lastOrNull()
+    val suffixFirst = usesNativeDigits() && isRtlLocale() && (suffix == "°" || suffix == "\u066A")
+    return if (suffixFirst) listOf(suffix!!) + cells.dropLast(1) else cells
 }
 
 @Composable
@@ -253,30 +295,4 @@ internal fun rememberAnimatedAvailable(target: Int): () -> Int {
     return { animated.value.roundToInt() }
 }
 
-@StringRes
-internal fun conditionLabelRes(condition: WeatherCondition): Int = when (condition) {
-    WeatherCondition.CLEAR -> R.string.condition_clear
-    WeatherCondition.PARTLY_CLOUDY -> R.string.condition_partly_cloudy
-    WeatherCondition.CLOUDY -> R.string.condition_cloudy
-    WeatherCondition.FOG -> R.string.condition_fog
-    WeatherCondition.DRIZZLE -> R.string.condition_drizzle
-    WeatherCondition.RAIN -> R.string.condition_rain
-    WeatherCondition.HEAVY_RAIN -> R.string.condition_heavy_rain
-    WeatherCondition.SLEET -> R.string.condition_sleet
-    WeatherCondition.SNOW -> R.string.condition_snow
-    WeatherCondition.HAIL -> R.string.condition_hail
-    WeatherCondition.THUNDERSTORM -> R.string.condition_thunderstorm
-    WeatherCondition.UNKNOWN -> R.string.condition_unknown
-}
-
-internal fun conditionLabel(context: Context, condition: WeatherCondition): String = context.getString(conditionLabelRes(condition))
-
-/**
- * The words the app shows for the sky. The providers hand back their own English ("Overcast",
- * "Mainly clear"), which is the wrong language in an Arabic build and is the upstream app's name in
- * one case; the app's own translated label wins, and the provider's text is kept only where the
- * provider knows something the app has no label for.
- */
-internal fun displayCondition(context: Context, condition: WeatherCondition, providerText: String?): String =
-    if (condition == WeatherCondition.UNKNOWN && !providerText.isNullOrBlank()) providerText
-    else conditionLabel(context, condition)
+internal fun conditionLabel(context: Context, condition: WeatherCondition): String = WeatherFormat.conditionLabel(context, condition)

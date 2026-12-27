@@ -1,6 +1,7 @@
 package dev.bizenx.ghaima.weather.notify
 
-import dev.bizenx.ghaima.ui.features.weather.displayCondition
+import dev.bizenx.ghaima.weather.DemoMode
+import dev.bizenx.ghaima.weather.WeatherTime
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -10,16 +11,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
-import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.features.weather.WeatherPalette
+import dev.bizenx.ghaima.weather.localizedConditionText
 import dev.bizenx.ghaima.weather.WeatherFormat
-import dev.bizenx.ghaima.weather.WeatherIconStyle
+import dev.bizenx.ghaima.weather.icons.WeatherIconPacks
 import dev.bizenx.ghaima.weather.WeatherUnits
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
 import dev.bizenx.ghaima.weather.widget.WidgetTemperatureRenderer
@@ -39,7 +37,7 @@ object DayPreviewRenderer {
         if (hours.size < 4) return null
         val settings = SettingsRepository(context)
         val units = WeatherUnits.from(settings)
-        val iconStyle = WeatherIconStyle.fromId(settings.getWeatherIconStyle())
+        val iconStyle = WeatherIconPacks.resolve(context, settings.getWeatherIconStyle())
         val palette = WeatherPalette.from(snapshot, now)
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -51,25 +49,15 @@ object DayPreviewRenderer {
         canvas.drawRoundRect(RectF(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat()), radius, radius, background)
 
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        // The picture is drawn, not laid out, so the Arabic face has to be chosen here too.
-        val arabic = context.resources.configuration.locales[0]?.language == "ar"
-        val regular = if (arabic) {
-            ResourcesCompat.getFont(context, R.font.ibm_plex_sans_arabic_regular) ?: Typeface.DEFAULT
-        } else {
-            WidgetTemperatureRenderer.typeface(context, 100, 400)
-        }
-        val bold = if (arabic) {
-            ResourcesCompat.getFont(context, R.font.ibm_plex_sans_arabic_bold) ?: Typeface.DEFAULT
-        } else {
-            WidgetTemperatureRenderer.typeface(context, 100, 700)
-        }
+        val regular = WidgetTemperatureRenderer.typeface(context, 100, 400)
+        val bold = WidgetTemperatureRenderer.typeface(context, 100, 700)
         text.typeface = bold
         text.textSize = 44f
-        canvas.drawText(snapshot.locationName, 56f, 84f, text)
+        canvas.drawText(DemoMode.name(snapshot.locationName), 56f, 84f, text)
         text.typeface = regular
         text.textSize = 34f
         text.color = ColorUtils.setAlphaComponent(Color.WHITE, 200)
-        val range = "${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)} · ${displayCondition(context, snapshot.condition, snapshot.conditionText)}"
+        val range = "${WeatherFormat.temperature(snapshot.todayHighC(now), units.temperature)} / ${WeatherFormat.temperature(snapshot.todayLowC(now), units.temperature)} · ${localizedConditionText(context, snapshot)}"
         canvas.drawText(range, 56f, 132f, text)
 
         val left = 80f
@@ -108,7 +96,7 @@ object DayPreviewRenderer {
             strokeCap = Paint.Cap.ROUND
         })
 
-        val hourFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
+        val hourFormat = DateFormat.getTimeInstance(DateFormat.SHORT).apply { timeZone = WeatherTime.timeZone }
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         text.textAlign = Paint.Align.CENTER
         hours.forEachIndexed { index, hour ->
@@ -120,8 +108,9 @@ object DayPreviewRenderer {
             text.typeface = bold
             text.textSize = 32f
             canvas.drawText(WeatherFormat.temperature(hour.tempC, units.temperature), cx, cy - 22f, text)
-            ContextCompat.getDrawable(context, iconStyle.icon(hour.condition, hour.isDay))?.mutate()?.let { icon ->
-                if (iconStyle.tintable) icon.setTint(Color.WHITE)
+            val art = iconStyle.art(hour.condition, hour.isDay)
+            WeatherIconPacks.drawable(context, art)?.let { icon ->
+                if (art.tintable) icon.setTint(Color.WHITE)
                 icon.setBounds((cx - 26).toInt(), ICON_TOP, (cx + 26).toInt(), ICON_TOP + 52)
                 icon.draw(canvas)
             }

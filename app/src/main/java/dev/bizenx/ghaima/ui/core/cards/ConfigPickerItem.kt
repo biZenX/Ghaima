@@ -18,15 +18,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -37,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.ui.components.menus.LocalDropdownMenuDismiss
 import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenu
@@ -61,7 +58,7 @@ fun ConfigPickerItem(
     var isMenuExpanded by remember { mutableStateOf(false) }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
-    val valueMaxWidth = maxWidth * 0.45f
+    val valueMaxWidth = maxWidth * VALUE_MAX_WIDTH_FRACTION
     ListItem(
         onClick = {
             if (isEnabled) {
@@ -78,12 +75,7 @@ fun ConfigPickerItem(
         leadingContent =
             if (iconRes != null && iconRes != 0) {
                 {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = title,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                    SettingIcon(iconRes, contentDescription = title)
                 }
             } else {
                 null
@@ -149,10 +141,12 @@ fun ConfigPickerItem(
         content = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = settingTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
     )
     }
 }
+
+private const val VALUE_MAX_WIDTH_FRACTION = 0.45f

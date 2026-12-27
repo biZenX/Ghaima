@@ -10,23 +10,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -55,24 +54,8 @@ interface WeatherEffectHaptics {
 object EffectQuality {
     var level by mutableIntStateOf(2)
 
-    // Cap background particle redraws to 60fps (and lower under load) so scrolling & UI stay silky smooth.
-    const val MIN_FRAME_NS = 16_000_000L
-
-    internal val targetFrameNs: Long get() = when (level) {
-        0 -> 33_000_000L // ~30fps on struggling GPUs
-        1 -> 22_000_000L // ~45fps
-        else -> MIN_FRAME_NS // 60fps
-    }
-
-    /**
-     * The static glass and the header blur are drawn once, not per frame, so a slow window is no
-     * reason to switch them off. They were tied to [level] until it turned out that the watchdog
-     * below walks the level down to zero on a slow device and takes the blur with it: the page goes
-     * flat and stays flat until the process restarts, which is exactly the "clearing the cache
-     * brings the blur back" the owner reports. Only the per-frame particles scale with the level.
-     */
-    val glassEnabled: Boolean get() = true
-    val blurEnabled: Boolean get() = true
+    val glassEnabled: Boolean get() = level >= 1
+    val blurEnabled: Boolean get() = level >= 1
 
     internal val particleScale: Float get() = when (level) {
         0 -> 0.35f
@@ -101,13 +84,25 @@ private class LayerState(var layer: WeatherEffectLayer, val field: ParticleField
     var intensity = layer.intensity
     var slant = (layer as? WeatherEffectLayer.Rain)?.slant ?: 0f
     val dropPath = Path()
-    val scratchFall = Fall()
-    val scratchLanding = Landing()
-    val scratchLandingPrev = Landing()
     var brushes: Array<Brush>? = null
     var brushWidth = 0f
     var glow: Brush? = null
     var glowWidth = 0f
+    var starGlows: Array<Brush?>? = null
+    var rays: Brush? = null
+    var raysWidth = 0f
+    var starGlowDensity = 0f
+
+    fun current(): WeatherEffectLayer = when (layer) {
+        is WeatherEffectLayer.Rain -> WeatherEffectLayer.Rain(intensity, slant)
+        is WeatherEffectLayer.Snow -> WeatherEffectLayer.Snow(intensity)
+        is WeatherEffectLayer.Hail -> WeatherEffectLayer.Hail(intensity)
+        is WeatherEffectLayer.Clouds -> WeatherEffectLayer.Clouds(intensity)
+        is WeatherEffectLayer.Fog -> WeatherEffectLayer.Fog(intensity)
+        is WeatherEffectLayer.SunGlow -> WeatherEffectLayer.SunGlow(intensity)
+        is WeatherEffectLayer.Stars -> WeatherEffectLayer.Stars(intensity)
+        is WeatherEffectLayer.Lightning -> WeatherEffectLayer.Lightning(intensity)
+    }
 
     val falling: Boolean get() = layer is WeatherEffectLayer.Rain || layer is WeatherEffectLayer.Snow || layer is WeatherEffectLayer.Hail
 }
@@ -168,7 +163,7 @@ private fun advance(states: MutableList<LayerState>, dt: Float) {
             val rain = state.layer as? WeatherEffectLayer.Rain
             if (rain != null) state.slant += (rain.slant - state.slant) * ease
         }
-        val wanted = particleCount(state.layer, state.intensity)
+        val wanted = particleCount(state.current())
         val scaled = if (state.layer is WeatherEffectLayer.Clouds || state.layer is WeatherEffectLayer.Fog) wanted else (wanted * scale).toInt().coerceAtLeast(4)
         state.field.count = scaled.coerceIn(0, state.field.capacity)
     }
@@ -182,12 +177,13 @@ fun WeatherEffects(
     strength: Float = 1f,
     clearTop: Dp = 0.dp,
     haptics: WeatherEffectHaptics? = null,
+    sunAnchor: DrawScope.() -> SunAnchor? = { null },
     surfaces: () -> List<RainSurface> = { emptyList() },
-    cover: () -> List<RainSurface> = surfaces,
     scrollTick: () -> Int = { 0 },
+    ink: Color = Color.White,
 ) {
     if (CompatibilityMode.stillEffects) {
-        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, cover, scrollTick)
+        if (!spec.isEmpty) StillWeatherEffects(spec, modifier, strength, clearTop, sunAnchor)
         return
     }
     val density = LocalDensity.current
@@ -195,11 +191,9 @@ fun WeatherEffects(
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val currentHaptics by rememberUpdatedState(haptics)
     val currentSurfaces by rememberUpdatedState(surfaces)
-    val currentCover by rememberUpdatedState(cover)
     val currentScrollTick by rememberUpdatedState(scrollTick)
     val snowState = remember { SnowState() }
     val states = remember { mutableListOf<LayerState>() }
-    val coverPath = remember { Path() }
     var layerTick by remember { mutableIntStateOf(0) }
     val first = remember { booleanArrayOf(true) }
     val clock = remember { floatArrayOf(0f) }
@@ -211,36 +205,35 @@ fun WeatherEffects(
     if (states.isEmpty()) return
 
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        var previousFrame = start
-        var previous = 0f
-        var windowStart = start
+        var previous = clock[0]
+        var windowStart = 0L
+        var lastFrame = 0L
         var windowFrames = 0
         var slowWindows = 0
-        var fastWindows = 0
         var lastTick = currentScrollTick()
-        while (true) {
-            val frame = withFrameNanos { it }
-            val scrolling = currentScrollTick() != lastTick
-            val minStepNs = if (scrolling) maxOf(EffectQuality.targetFrameNs, 32_000_000L) else EffectQuality.targetFrameNs
-            if (frame - previousFrame < minStepNs) continue
-            val now = (frame - start) / 1_000_000_000f
-            val dt = ((frame - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.1f)
-            previousFrame = frame
+        val fps = {
+            when {
+                states.any { it.falling && it.layer !is WeatherEffectLayer.Snow } -> FPS_MAX
+                snowState.falling.isNotEmpty() -> FPS_MAX
+                states.any { it.layer is WeatherEffectLayer.Stars } && meteorProgress(clock[0]) != null -> FPS_MAX
+                states.any { it.falling } -> FPS_CALM
+                else -> FPS_SKY
+            }
+        }
+        ambientTicks(fps, previous) { now, dt, frame ->
+            if (frame - lastFrame > QUALITY_GAP_NS) {
+                windowStart = frame
+                windowFrames = 0
+            }
+            lastFrame = frame
             windowFrames++
             if (frame - windowStart >= QUALITY_WINDOW_NS) {
                 val averageMs = (frame - windowStart) / 1_000_000f / windowFrames
-                slowWindows = if (averageMs > SLOW_FRAME_MS && now > QUALITY_GRACE_S) slowWindows + 1 else 0
-                fastWindows = if (averageMs < FAST_FRAME_MS) fastWindows + 1 else 0
+                val slowMs = maxOf(SLOW_FRAME_MS, 1000f / fps() * SLOW_FRAME_RATIO)
+                slowWindows = if (averageMs > slowMs && now > QUALITY_GRACE_S) slowWindows + 1 else 0
                 if (slowWindows >= SLOW_WINDOWS_TO_DOWNGRADE && EffectQuality.level > 0) {
                     EffectQuality.level--
                     slowWindows = 0
-                }
-                // A downgrade used to be permanent: one slow stretch and the effects stayed cheap
-                // for the rest of the process. Fast windows give the level back.
-                if (averageMs < FAST_FRAME_MS && fastWindows >= FAST_WINDOWS_TO_UPGRADE && EffectQuality.level < 2) {
-                    EffectQuality.level++
-                    fastWindows = 0
                 }
                 windowStart = frame
                 windowFrames = 0
@@ -281,41 +274,38 @@ fun WeatherEffects(
             .clearTopMask(clearTop),
     ) {
         val t = time.floatValue
+        precipitationInk = ink
+        currentScrollTick()
+        val anchor = sunAnchor()
         val needsSurfaces = states.any { it.falling }
         val all = if (needsSurfaces) currentSurfaces() else emptyList()
         val settledSurfaces = if (snowState.settled) all else emptyList()
-        val cards = if (cover !== surfaces) currentCover() else if (needsSurfaces) all else currentSurfaces()
-        coverPath.rewind()
-        cards.forEach { surface ->
-            val r = min(surface.cornerRadius, min(surface.rect.width, surface.rect.height) / 2f)
-            coverPath.addRoundRect(RoundRect(surface.rect, CornerRadius(r, r)))
-        }
-        clipPath(coverPath, ClipOp.Difference) {
-            states.forEach { state ->
-                if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
-                val fade = strength * state.level
-                when (state.layer) {
-                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, state.intensity, fade, fog = false)
-                    is WeatherEffectLayer.Fog -> drawClouds(state, t, state.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, state.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, state.intensity, fade)
-                    else -> Unit
-                }
+        states.forEach { state ->
+            if (state.falling) return@forEach
+            val layer = state.current()
+            val fade = strength * state.level
+            when (layer) {
+                is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
+                is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
+                is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
+                is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
+                is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
+                else -> Unit
             }
         }
         if (needsSurfaces) {
-            clipPath(coverPath, ClipOp.Difference) {
-                states.forEach { state ->
-                    val fade = strength * state.level
-                    when (val target = state.layer) {
-                        is WeatherEffectLayer.Rain -> {
-                            val ratio = (0.12f + 0.2f * state.intensity) / (0.12f + 0.2f * target.intensity)
-                            drawRain(state, target.intensity, state.slant, t + state.timeOffset, fade * ratio, settledSurfaces)
-                        }
-                        is WeatherEffectLayer.Snow -> drawSnow(state.field, t, state.intensity, fade, settledSurfaces, snowState)
-                        is WeatherEffectLayer.Hail -> drawHail(state, state.intensity, t, fade)
-                        else -> Unit
+            states.forEach { state ->
+                val layer = state.current()
+                val fade = strength * state.level
+                when (layer) {
+                    is WeatherEffectLayer.Rain -> {
+                        val target = state.layer as WeatherEffectLayer.Rain
+                        val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
+                        drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, settledSurfaces)
                     }
+                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, settledSurfaces, snowState)
+                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
+                    else -> Unit
                 }
             }
         }
@@ -337,30 +327,35 @@ class WeatherEffectsRenderer {
         spec = next
     }
 
-    fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float) {
+    fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
         clock = t
+        precipitationInk = Color.White
         advance(states, dt)
         with(scope) {
             states.forEach { state ->
-                if (state.falling || state.layer is WeatherEffectLayer.Lightning) return@forEach
+                if (state.falling) return@forEach
+                val layer = state.current()
                 val fade = strength * state.level
-                when (state.layer) {
-                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, state.intensity, fade, fog = false)
-                    is WeatherEffectLayer.Fog -> drawClouds(state, t, state.intensity, fade, fog = true)
-                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, state.intensity, fade)
-                    is WeatherEffectLayer.Stars -> drawStars(state.field, t, state.intensity, fade)
+                when (layer) {
+                    is WeatherEffectLayer.Lightning -> drawLightningBolt(t, layer.intensity, fade)
+                    is WeatherEffectLayer.Clouds -> drawClouds(state, t, layer.intensity, fade, fog = false)
+                    is WeatherEffectLayer.Fog -> drawClouds(state, t, layer.intensity, fade, fog = true)
+                    is WeatherEffectLayer.SunGlow -> drawSunGlow(state, t, layer.intensity, fade, anchor)
+                    is WeatherEffectLayer.Stars -> drawStars(state, t, layer.intensity, fade)
                     else -> Unit
                 }
             }
             states.forEach { state ->
+                val layer = state.current()
                 val fade = strength * state.level
-                when (val target = state.layer) {
+                when (layer) {
                     is WeatherEffectLayer.Rain -> {
-                        val ratio = (0.12f + 0.2f * state.intensity) / (0.12f + 0.2f * target.intensity)
-                        drawRain(state, target.intensity, state.slant, t + state.timeOffset, fade * ratio, emptyList())
+                        val target = state.layer as WeatherEffectLayer.Rain
+                        val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
+                        drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, emptyList())
                     }
-                    is WeatherEffectLayer.Snow -> drawSnow(state.field, t, state.intensity, fade, emptyList(), snowState)
-                    is WeatherEffectLayer.Hail -> drawHail(state, state.intensity, t, fade)
+                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, emptyList(), snowState)
+                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
                     else -> Unit
                 }
             }
@@ -392,26 +387,19 @@ private fun StillWeatherEffects(
     modifier: Modifier,
     strength: Float,
     clearTop: Dp,
-    cover: () -> List<RainSurface>,
-    scrollTick: () -> Int,
+    sunAnchor: DrawScope.() -> SunAnchor? = { null },
 ) {
-    val coverPath = remember { Path() }
     Canvas(
         modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .clearTopMask(clearTop),
     ) {
-        scrollTick()
-        coverPath.rewind()
-        cover().forEach { surface ->
-            val r = min(surface.cornerRadius, min(surface.rect.width, surface.rect.height) / 2f)
-            coverPath.addRoundRect(RoundRect(surface.rect, CornerRadius(r, r)))
-        }
-        drawWeatherEffectsStill(spec, strength, areaScale = 1f, cover = coverPath)
+        drawWeatherEffectsStill(spec, strength, areaScale = 1f, anchor = sunAnchor())
     }
 }
 
-internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, cover: Path? = null) {
+internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength: Float, areaScale: Float, anchor: SunAnchor? = null) {
+    precipitationInk = Color.White
     val snowState = SnowState()
     spec.layers.forEachIndexed { index, layer ->
         val count = when (layer) {
@@ -421,13 +409,13 @@ internal fun DrawScope.drawWeatherEffectsStill(spec: WeatherEffectSpec, strength
         }
         val state = LayerState(layer, ParticleField.create(count, seed = index * 7919 + 17))
         when (layer) {
-            is WeatherEffectLayer.Rain -> behindCards(cover) { drawRain(state, layer.intensity, layer.slant, STILL_TIME_S, strength, emptyList()) }
-            is WeatherEffectLayer.Snow -> behindCards(cover) { drawSnow(state.field, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState) }
-            is WeatherEffectLayer.Hail -> behindCards(cover) { drawHail(state, layer.intensity, STILL_TIME_S, strength) }
-            is WeatherEffectLayer.Clouds -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false) }
-            is WeatherEffectLayer.Fog -> behindCards(cover) { drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true) }
-            is WeatherEffectLayer.SunGlow -> behindCards(cover) { drawSunGlow(state, STILL_TIME_S, layer.intensity, strength) }
-            is WeatherEffectLayer.Stars -> behindCards(cover) { drawStars(state.field, STILL_TIME_S, layer.intensity, strength) }
+            is WeatherEffectLayer.Rain -> drawRain(state, layer, STILL_TIME_S, strength, emptyList())
+            is WeatherEffectLayer.Snow -> drawSnow(state, STILL_TIME_S, layer.intensity, strength, emptyList(), snowState)
+            is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, STILL_TIME_S, strength)
+            is WeatherEffectLayer.Clouds -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = false)
+            is WeatherEffectLayer.Fog -> drawClouds(state, STILL_TIME_S, layer.intensity, strength, fog = true)
+            is WeatherEffectLayer.SunGlow -> drawSunGlow(state, STILL_TIME_S, layer.intensity, strength, anchor)
+            is WeatherEffectLayer.Stars -> drawStars(state, STILL_TIME_S, layer.intensity, strength)
             // A full-strength flash would wash the whole widget out, so the frozen frame is the flash at a gentle strength.
             is WeatherEffectLayer.Lightning -> drawLightning(lightningStrike(0) + 0.05f, layer.intensity, strength * 0.35f)
         }
@@ -439,49 +427,40 @@ private const val FADE_S = 1.4f
 private const val INTENSITY_EASE = 2.5f
 private const val QUALITY_WINDOW_NS = 1_500_000_000L
 private const val SLOW_FRAME_MS = 21f
+private const val SLOW_FRAME_RATIO = 1.35f
+private const val QUALITY_GAP_NS = 500_000_000L
 private const val QUALITY_GRACE_S = 4f
 private const val SLOW_WINDOWS_TO_DOWNGRADE = 3
-private const val FAST_FRAME_MS = 12f
-private const val FAST_WINDOWS_TO_UPGRADE = 6
 
-private fun DrawScope.behindCards(cover: Path?, block: DrawScope.() -> Unit) {
-    if (cover == null) block() else clipPath(cover, ClipOp.Difference, block)
-}
-
-private fun particleCount(layer: WeatherEffectLayer, intensity: Float = layer.intensity): Int = when (layer) {
-    is WeatherEffectLayer.Rain -> (6 + 55 * intensity.pow(1.3f)).toInt()
-    is WeatherEffectLayer.Snow -> (20 + 60 * intensity).toInt()
-    is WeatherEffectLayer.Hail -> (20 + 50 * intensity).toInt()
-    is WeatherEffectLayer.Stars -> (50 + 90 * intensity).toInt()
+private fun particleCount(layer: WeatherEffectLayer): Int = when (layer) {
+    is WeatherEffectLayer.Rain -> (6 + 55 * layer.intensity.pow(1.3f)).toInt()
+    is WeatherEffectLayer.Snow -> (20 + 60 * layer.intensity).toInt()
+    is WeatherEffectLayer.Hail -> (20 + 50 * layer.intensity).toInt()
+    is WeatherEffectLayer.Stars -> (50 + 90 * layer.intensity).toInt()
     is WeatherEffectLayer.Clouds, is WeatherEffectLayer.Fog -> 5
     is WeatherEffectLayer.SunGlow, is WeatherEffectLayer.Lightning -> 0
 }
 
 // Shared geometry: the draw pass and the haptic pass must agree on exactly when a drop lands.
-private class Fall(var cyclesPerSecond: Float = 0f, var span: Float = 0f, var impact: Float = 0f)
+private class Fall(val cyclesPerSecond: Float, val span: Float, val impact: Float)
 
 private fun rainLength(field: ParticleField, i: Int, intensity: Float, density: Density): Float =
     with(density) { (8.dp.toPx() + 10.dp.toPx() * intensity) * (0.6f + 0.4f * field.size[i]) }
 
-private fun rainFall(field: ParticleField, i: Int, intensity: Float, h: Float, density: Density, out: Fall = Fall()): Fall {
+private fun rainFall(field: ParticleField, i: Int, intensity: Float, h: Float, density: Density): Fall {
     val length = rainLength(field, i, intensity, density)
     val span = h + length
-    out.cyclesPerSecond = RAIN_SPEED * (1.4f + 0.9f * field.speed[i]) * (0.8f + 0.4f * intensity) * h / span
-    out.span = span
-    out.impact = h / span
-    return out
+    val cycles = RAIN_SPEED * (1.4f + 0.9f * field.speed[i]) * (0.8f + 0.4f * intensity) * h / span
+    return Fall(cycles, span, h / span)
 }
 
 private fun hailRadius(field: ParticleField, i: Int, density: Density): Float =
     with(density) { 1.6.dp.toPx() * (0.8f + 0.5f * field.size[i]) }
 
-private fun hailFall(field: ParticleField, i: Int, h: Float, density: Density, out: Fall = Fall()): Fall {
+private fun hailFall(field: ParticleField, i: Int, h: Float, density: Density): Fall {
     val radius = hailRadius(field, i, density)
     val span = h + radius * 2
-    out.cyclesPerSecond = 1.8f + field.speed[i]
-    out.span = span
-    out.impact = h / span
-    return out
+    return Fall(1.8f + field.speed[i], span, h / span)
 }
 
 private fun progress(field: ParticleField, i: Int, fall: Fall, t: Float): Float = (field.phase[i] + t * fall.cyclesPerSecond) % 1f
@@ -512,7 +491,7 @@ private fun emitHaptics(
         val offset = state.timeOffset
         when (val layer = state.layer) {
             is WeatherEffectLayer.Rain -> for (i in 0 until state.field.count) {
-                val fall = rainFall(state.field, i, layer.intensity, h, density, state.scratchFall)
+                val fall = rainFall(state.field, i, layer.intensity, h, density)
                 val before = progress(state.field, i, fall, previous + offset)
                 val after = progress(state.field, i, fall, now + offset)
                 if (crossed(before, after, fall.impact)) {
@@ -521,7 +500,7 @@ private fun emitHaptics(
                 }
             }
             is WeatherEffectLayer.Hail -> for (i in 0 until state.field.count) {
-                val fall = hailFall(state.field, i, h, density, state.scratchFall)
+                val fall = hailFall(state.field, i, h, density)
                 val before = progress(state.field, i, fall, previous)
                 val after = progress(state.field, i, fall, now)
                 if (crossed(before, after, fall.impact)) {
@@ -542,6 +521,12 @@ private fun emitHaptics(
     }
 }
 
+private var precipitationInk = Color.White
+
+val LIGHT_EFFECT_INK = Color(0xFF4A6785)
+
+fun WeatherEffectSpec.withoutStars(): WeatherEffectSpec = WeatherEffectSpec(layers.filterNot { it is WeatherEffectLayer.Stars })
+
 class RainSurface(val key: String, val rect: Rect, val cornerRadius: Float, val anchorLeft: Float = rect.left, val anchorWidth: Float = rect.width) {
     fun topAt(x: Float): Float {
         if (x < rect.left || x > rect.right) return Float.MAX_VALUE
@@ -551,7 +536,7 @@ class RainSurface(val key: String, val rect: Rect, val cornerRadius: Float, val 
     }
 }
 
-private class Landing(var ledge: Float = 0f, var x: Float = 0f)
+private class Landing(val ledge: Float, val x: Float)
 
 private fun landingFor(
     surfaces: List<RainSurface>,
@@ -561,31 +546,26 @@ private fun landingFor(
     slant: Float,
     w: Float,
     h: Float,
-    out: Landing,
 ): Landing? {
     if (surfaces.isEmpty() || roll(i, cycle, SURFACE_SALT) >= SURFACE_DROP_SHARE) return null
     val depth = surfaceDepth(i, cycle)
     val fx = cycleX(i, cycle)
+    fun headX(at: Float) = wrap(fx * w + slant * (at - length), w) + slant * length
     var probe = h / 2f
     var ledge = Float.MAX_VALUE
     repeat(3) {
-        val hx = wrap(fx * w + slant * (probe - length), w) + slant * length
-        ledge = ledgeFor(surfaces, hx, depth)
+        ledge = ledgeFor(surfaces, headX(probe), depth)
         if (ledge == Float.MAX_VALUE) return null
         probe = ledge
     }
-    val x = wrap(fx * w + slant * (ledge - length), w) + slant * length
+    val x = headX(ledge)
     ledge = ledgeFor(surfaces, x, depth)
-    if (ledge == Float.MAX_VALUE) return null
-    out.ledge = ledge
-    out.x = x
-    return out
+    return if (ledge == Float.MAX_VALUE) null else Landing(ledge, x)
 }
 
 private fun DrawScope.drawRain(
     state: LayerState,
-    intensity: Float,
-    slant: Float,
+    layer: WeatherEffectLayer.Rain,
     t: Float,
     strength: Float,
     surfaces: List<RainSurface>,
@@ -594,47 +574,49 @@ private fun DrawScope.drawRain(
     val w = size.width
     val h = size.height
     val dropPath = state.dropPath
+    drawGroundHaze(state, RAIN_HAZE_ALPHA * layer.intensity * strength)
+    drawFarRain(field, layer.intensity, layer.slant, t, strength)
     for (i in 0 until field.count) {
-        val length = rainLength(field, i, intensity, this)
-        val fall = rainFall(field, i, intensity, h, this, state.scratchFall)
+        val length = rainLength(field, i, layer.intensity, this)
+        val fall = rainFall(field, i, layer.intensity, h, this)
         val p = progress(field, i, fall, t)
         val cycle = cycleOf(field, i, fall, t)
         val y = p * fall.span - length
-        val x = wrap(cycleX(i, cycle) * w + slant * y, w)
+        val x = wrap(cycleX(i, cycle) * w + layer.slant * y, w)
         var endY = y + length
-        var endX = x + slant * length
-        val landing = landingFor(surfaces, i, cycle, length, slant, w, h, state.scratchLanding)
+        var endX = x + layer.slant * length
+        val landing = landingFor(surfaces, i, cycle, length, layer.slant, w, h)
         var visible = true
         if (landing != null) {
             if (landing.ledge <= y) visible = false
             if (landing.ledge < endY) {
                 endY = landing.ledge
-                endX = x + slant * (landing.ledge - y)
+                endX = x + layer.slant * (landing.ledge - y)
             }
         }
-        val alpha = (0.12f + 0.2f * intensity) * (0.6f + 0.4f * field.size[i]) * strength
+        val alpha = (0.12f + 0.2f * layer.intensity) * (0.6f + 0.4f * field.size[i]) * strength
         if (visible) {
             val radius = 1.5.dp.toPx() * (0.75f + 0.5f * field.size[i])
             drawDrop(dropPath, x, y, endX, endY, radius, alpha * 1.6f)
         }
         // The splash belongs to whichever pass last hit something: this one, or the one that just wrapped around.
         for (c in cycle downTo cycle - 1) {
-            val hit = if (c == cycle) landing else landingFor(surfaces, i, c, length, slant, w, h, state.scratchLandingPrev)
+            val hit = if (c == cycle) landing else landingFor(surfaces, i, c, length, layer.slant, w, h)
             val impact = hit?.let { it.ledge / fall.span } ?: fall.impact
             val since = ((cycle - c) + p - impact) / fall.cyclesPerSecond
             if (since < 0f || since > SPLASH_S) continue
             if (hit != null) {
-                drawSplash(since, hit.x, hit.ledge, (0.3f + 0.3f * intensity) * strength)
+                drawSplash(since, hit.x, hit.ledge, (0.3f + 0.3f * layer.intensity) * strength)
             } else if (roll(i, c, SPLASH_SALT) < SPLASH_SHARE) {
-                val bx = wrap(cycleX(i, c) * w + slant * (h - length), w) + slant * length
-                drawSplash(since, bx, h - 2.dp.toPx(), (0.2f + 0.25f * intensity) * strength)
+                val bx = wrap(cycleX(i, c) * w + layer.slant * (h - length), w) + layer.slant * length
+                drawSplash(since, bx, h - 2.dp.toPx(), (0.2f + 0.25f * layer.intensity) * strength)
             }
         }
     }
 }
 
 // A teardrop: round head at the leading end, tapering to a faded point behind it.
-private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Float, headY: Float, radius: Float, alpha: Float) {
+internal fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Float, headY: Float, radius: Float, alpha: Float) {
     val dx = headX - tailX
     val dy = headY - tailY
     val length = sqrt(dx * dx + dy * dy)
@@ -642,7 +624,7 @@ private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Fl
     val ux = dx / length
     val uy = dy / length
     if (length <= radius * 2f) {
-        drawCircle(Color.White.copy(alpha = alpha), min(radius, length / 2f), Offset(headX - ux * length / 2f, headY - uy * length / 2f))
+        drawCircle(precipitationInk.copy(alpha = alpha), min(radius, length / 2f), Offset(headX - ux * length / 2f, headY - uy * length / 2f))
         return
     }
     val nx = -uy
@@ -662,7 +644,7 @@ private fun DrawScope.drawDrop(path: Path, tailX: Float, tailY: Float, headX: Fl
     )
     path.quadraticTo(mx - nx * radius * 0.3f, my - ny * radius * 0.3f, tailX, tailY)
     path.close()
-    drawPath(path, Color.White.copy(alpha = alpha * 0.7f))
+    drawPath(path, precipitationInk.copy(alpha = alpha * 0.7f))
 }
 
 private fun surfaceDepth(i: Int, cycle: Int): Int {
@@ -696,7 +678,7 @@ private fun DrawScope.drawHail(state: LayerState, intensity: Float, t: Float, st
         val p = progress(field, i, fall, t)
         val cycle = cycleOf(field, i, fall, t)
         val y = p * fall.span - radius
-        drawCircle(Color.White.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(cycleX(i, cycle) * w, y))
+        drawCircle(precipitationInk.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(cycleX(i, cycle) * w, y))
         for (c in cycle downTo cycle - 1) {
             val since = ((cycle - c) + p - fall.impact) / fall.cyclesPerSecond
             if (since < 0f || since > SPLASH_S || roll(i, c, SPLASH_SALT) >= HAIL_SPLASH_SHARE) continue
@@ -722,7 +704,7 @@ private fun DrawScope.drawSplash(sinceImpact: Float, x: Float, y: Float, alpha: 
         val px = x + sideways * sinceImpact
         val py = y - up * sinceImpact + 0.5f * gravity * sinceImpact * sinceImpact
         if (py > y) continue
-        drawCircle(Color.White.copy(alpha = alpha * 0.9f * fade), 0.9.dp.toPx(), Offset(px, py))
+        drawCircle(precipitationInk.copy(alpha = alpha * 0.9f * fade), 0.9.dp.toPx(), Offset(px, py))
     }
 }
 
@@ -739,10 +721,6 @@ private class Falling(val t0: Float, val x: Float, val y0: Float, val r: Float, 
 private class SnowState {
     val piles = HashMap<String, FloatArray>()
     val falling = ArrayList<Falling>()
-    val pilePath = Path()
-    val pileXs = ArrayList<Float>()
-    val scratchFlakeBefore = Flake()
-    val scratchFlakeAfter = Flake()
     var tick = 0
     var lastMove = 0f
     var settled = false
@@ -764,18 +742,16 @@ private fun dismissPiles(state: SnowState, surfaces: List<RainSurface>, now: Flo
     state.piles.clear()
 }
 
-private class Flake(var x: Float = 0f, var y: Float = 0f, var radius: Float = 0f, var cycle: Int = 0)
+private class Flake(val x: Float, val y: Float, val radius: Float, val cycle: Int)
 
-private fun flakeAt(field: ParticleField, i: Int, t: Float, w: Float, h: Float, density: Float, out: Flake = Flake()): Flake {
+private fun flakeAt(field: ParticleField, i: Int, t: Float, w: Float, h: Float, density: Float): Flake {
     val radius = (1.4f + 1.8f * field.size[i]) * density
     val span = h + radius * 2
     val rate = 0.08f + 0.1f * field.speed[i]
     val raw = field.phase[i] + t * rate
-    out.y = (raw % 1f) * span - radius
-    out.x = wrap(field.x[i] * w + sin(t * 0.8f + field.phase[i] * TWO_PI) * 10f * density, w)
-    out.radius = radius
-    out.cycle = floor(raw).toInt()
-    return out
+    val y = (raw % 1f) * span - radius
+    val x = wrap(field.x[i] * w + sin(t * 0.8f + field.phase[i] * TWO_PI) * 10f * density, w)
+    return Flake(x, y, radius, floor(raw).toInt())
 }
 
 private fun settleSnow(
@@ -825,7 +801,7 @@ private fun settleSnow(
     }
 }
 
-private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Float, state: SnowState) {
+private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Float) {
     val density = this.density
     val bucket = PILE_BUCKET_DP.dp.toPx()
     val rect = surface.rect
@@ -840,10 +816,8 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
         }
         var end = b
         while (end + 1 <= last && pile[end + 1] > eps) end++
-        val path = state.pilePath
-        path.rewind()
-        val xs = state.pileXs
-        xs.clear()
+        val path = Path()
+        val xs = ArrayList<Float>()
         for (k in (b - 1)..(end + 1)) {
             val x = (surface.anchorLeft + (k + 0.5f) * bucket).coerceIn(rect.left, rect.right)
             val height = if (k < b || k > end) 0f else pile[k]
@@ -853,31 +827,33 @@ private fun DrawScope.drawPile(surface: RainSurface, pile: FloatArray, alpha: Fl
         }
         for (k in xs.indices.reversed()) path.lineTo(xs[k], surface.topAt(xs[k]))
         path.close()
-        drawPath(path, Color.White.copy(alpha = alpha))
+        drawPath(path, precipitationInk.copy(alpha = alpha))
         b = end + 1
     }
 }
 
 private fun DrawScope.drawSnow(
-    field: ParticleField,
+    layer: LayerState,
     t: Float,
     intensity: Float,
     strength: Float,
     surfaces: List<RainSurface>,
     state: SnowState,
 ) {
+    val field = layer.field
     val density = this.density
+    drawGroundHaze(layer, SNOW_HAZE_ALPHA * intensity * strength)
     for (i in 0 until field.count) {
-        val flake = flakeAt(field, i, t, size.width, size.height, density, state.scratchFlakeAfter)
+        val flake = flakeAt(field, i, t, size.width, size.height, density)
         if (surfaces.isNotEmpty()) {
             val ledge = ledgeFor(surfaces, flake.x, surfaceDepth(i, flake.cycle))
             if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
         }
-        drawCircle(Color.White.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
+        drawCircle(precipitationInk.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
     }
     for (surface in surfaces) {
         val pile = state.piles[surface.key] ?: continue
-        drawPile(surface, pile, 0.95f * strength.coerceAtMost(1f), state)
+        drawPile(surface, pile, 0.95f * strength.coerceAtMost(1f))
     }
     for (chunk in state.falling) {
         val dt = t - chunk.t0
@@ -885,7 +861,62 @@ private fun DrawScope.drawSnow(
         val life = 1f - dt / FALL_S
         val cx = chunk.x + chunk.vx * dt
         val cy = chunk.y0 + 0.5f * FALL_GRAVITY_DP * density * dt * dt
-        drawCircle(Color.White.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
+        drawCircle(precipitationInk.copy(alpha = 0.9f * life * strength.coerceAtMost(1f)), chunk.r, Offset(cx, cy))
+    }
+    drawSnowBokeh(layer, t, intensity, strength)
+}
+
+// A few big out-of-focus flakes drifting close to the lens.
+private fun DrawScope.drawSnowBokeh(state: LayerState, t: Float, intensity: Float, strength: Float) {
+    val base = BOKEH_RADIUS_DP.dp.toPx()
+    if (state.glow == null || state.glowWidth != base) {
+        state.glow = Brush.radialGradient(listOf(precipitationInk, precipitationInk.copy(alpha = 0.55f), Color.Transparent), center = Offset.Zero, radius = base)
+        state.glowWidth = base
+    }
+    val brush = state.glow!!
+    val w = size.width
+    val h = size.height
+    val count = ((2 + 6 * intensity) * EffectQuality.particleScale).toInt()
+    for (i in 0 until count) {
+        val k = 0.6f + 0.8f * hash(i * 131 + 7)
+        val span = h + base * k * 2f
+        val raw = hash(i * 151 + 3) + t * (0.1f + 0.08f * hash(i * 173 + 9))
+        val y = (raw % 1f) * span - base * k
+        val sway = sin(t * (0.4f + 0.3f * hash(i * 191 + 1)) + i * 2.1f) * 24.dp.toPx()
+        val x = wrap(hash(i * 211 + 5) * w + sway, w)
+        val alpha = BOKEH_ALPHA * (0.6f + 0.4f * hash(i * 223 + 2)) * strength
+        translate(x, y) {
+            scale(k, k, Offset.Zero) { drawCircle(brush, base, Offset.Zero, alpha = alpha.coerceAtMost(1f)) }
+        }
+    }
+}
+
+private fun DrawScope.drawGroundHaze(state: LayerState, alpha: Float) {
+    if (alpha <= 0.002f) return
+    val h = size.height
+    if (state.rays == null || state.raysWidth != h) {
+        state.rays = Brush.verticalGradient(0f to Color.Transparent, 1f to precipitationInk, startY = h * HAZE_START, endY = h)
+        state.raysWidth = h
+    }
+    drawRect(state.rays!!, topLeft = Offset(0f, h * HAZE_START), alpha = alpha.coerceAtMost(1f))
+}
+
+// Fine, slow streaks far behind the main drops, so heavier rain has some depth.
+private fun DrawScope.drawFarRain(field: ParticleField, intensity: Float, slant: Float, t: Float, strength: Float) {
+    val w = size.width
+    val h = size.height
+    val count = (field.count * FAR_RAIN_SHARE).toInt()
+    if (count == 0) return
+    val length = (5.dp.toPx() + 6.dp.toPx() * intensity)
+    val stroke = 0.8.dp.toPx()
+    val color = precipitationInk.copy(alpha = ((0.05f + 0.09f * intensity) * strength).coerceAtMost(1f))
+    for (i in 0 until count) {
+        val rate = RAIN_SPEED * 0.75f * (1f + 0.6f * hash(i * 307 + 1))
+        val raw = hash(i * 311 + 4) + t * rate
+        val cycle = floor(raw).toInt()
+        val y = (raw % 1f) * (h + length) - length
+        val x = wrap(hash(i * 313 + cycle * 17) * w + slant * 0.6f * y, w)
+        drawLine(color, Offset(x, y), Offset(x + slant * 0.6f * length, y + length), stroke)
     }
 }
 
@@ -903,33 +934,74 @@ private fun DrawScope.drawClouds(state: LayerState, t: Float, intensity: Float, 
         state.brushWidth = w
     }
     val brushes = state.brushes!!
+    if (fog) drawGroundHaze(state, FOG_HAZE_ALPHA * intensity * strength)
     for (i in 0 until field.count) {
         val drift = (field.x[i] + t * (0.008f + 0.012f * field.speed[i])) % 1f
         val cx = (drift * 1.6f - 0.3f) * w
         val cy = if (fog) (0.15f + 0.8f * field.phase[i]) * h else (0.02f + 0.35f * field.phase[i]) * h
         val radius = (if (fog) 0.55f else 0.35f + 0.25f * field.size[i]) * w
         translate(cx, cy) {
-            drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha)
+            if (fog) {
+                scale(FOG_STRETCH_X, FOG_STRETCH_Y, Offset.Zero) { drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha) }
+            } else {
+                drawCircle(brushes[i], radius, Offset.Zero, alpha = alpha)
+            }
         }
     }
 }
 
-private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float, strength: Float) {
-    val radius = size.width * 0.9f
-    if (state.glow == null || state.glowWidth != size.width) {
+class SunAnchor(val offset: Offset, val strength: Float)
+
+private fun DrawScope.drawSunGlow(state: LayerState, t: Float, intensity: Float, strength: Float, anchor: SunAnchor? = null) {
+    val radius = size.width * (if (anchor != null) 0.6f else 0.9f)
+    if (state.glow == null || state.glowWidth != radius) {
         state.glow = Brush.radialGradient(listOf(SUN_COLOR, Color.Transparent), center = Offset.Zero, radius = radius)
-        state.glowWidth = size.width
+        state.glowWidth = radius
     }
     val pulse = 0.85f + 0.15f * sin(t * 0.6f)
-    translate(size.width * 0.85f, 0f) {
-        drawCircle(state.glow!!, radius, Offset.Zero, alpha = 0.22f * intensity * pulse * strength)
+    val origin = anchor?.offset ?: Offset(size.width * 0.85f, 0f)
+    val fade = intensity * strength * (anchor?.strength ?: 1f)
+    translate(origin.x, origin.y) {
+        drawCircle(state.glow!!, radius, Offset.Zero, alpha = 0.22f * fade * pulse)
+        drawSunRays(state, t, fade, anchored = anchor != null)
     }
 }
 
-private fun DrawScope.drawStars(field: ParticleField, t: Float, intensity: Float, strength: Float) {
+private fun DrawScope.drawSunRays(state: LayerState, t: Float, fade: Float, anchored: Boolean) {
+    val length = size.width * 1.2f
+    if (state.rays == null || state.raysWidth != size.width) {
+        state.rays = Brush.radialGradient(listOf(SUN_COLOR, SUN_COLOR.copy(alpha = 0.4f), Color.Transparent), center = Offset.Zero, radius = length)
+        state.raysWidth = size.width
+    }
+    val path = state.dropPath
+    val first = if (anchored) 20f else 95f
+    val sweep = if (anchored) 140f else 80f
+    for (i in 0 until SUN_RAYS) {
+        val base = first + i * (sweep / (SUN_RAYS - 1))
+        val angle = Math.toRadians((base + 4f * sin(t * 0.07f + i * 1.3f)).toDouble())
+        val spread = Math.toRadians((1.6f + 1.4f * hash(i * 61 + 5)).toDouble())
+        val alpha = 0.07f * fade * (0.55f + 0.45f * sin(t * 0.35f + i * 1.9f))
+        if (alpha <= 0.002f) continue
+        path.rewind()
+        path.moveTo(0f, 0f)
+        path.lineTo((cos(angle - spread) * length).toFloat(), (sin(angle - spread) * length).toFloat())
+        path.lineTo((cos(angle + spread) * length).toFloat(), (sin(angle + spread) * length).toFloat())
+        path.close()
+        drawPath(path, state.rays!!, alpha = alpha)
+    }
+}
+
+private fun DrawScope.drawStars(state: LayerState, t: Float, intensity: Float, strength: Float) {
+    val field = state.field
     val fade = intensity * strength
     val w = size.width
     val h = size.height * 0.6f
+    if (state.starGlows == null || state.starGlowDensity != density) {
+        state.starGlows = arrayOfNulls(field.capacity)
+        state.starGlowDensity = density
+    }
+    val glows = state.starGlows!!
+    drawMilkyWay(state, fade)
     for (i in 0 until field.count) {
         val s = field.size[i]
         val magnitude = s * s * s
@@ -947,23 +1019,47 @@ private fun DrawScope.drawStars(field: ParticleField, t: Float, intensity: Float
         if (alpha <= 0.01f) continue
         if (magnitude > 0.6f) {
             val glow = radius * 3f
-            drawCircle(color.copy(alpha = alpha * 0.06f), glow, center)
-            drawCircle(color.copy(alpha = alpha * 0.14f), glow * 0.55f, center)
+            val brush = glows[i] ?: Brush.radialGradient(listOf(color, Color.Transparent), center = Offset.Zero, radius = glow).also { glows[i] = it }
+            translate(center.x, center.y) {
+                drawCircle(brush, glow, Offset.Zero, alpha = alpha * 0.18f)
+            }
         }
         drawCircle(color.copy(alpha = alpha), radius, center)
     }
     drawShootingStar(t, fade, w, h)
 }
 
+private fun DrawScope.drawMilkyWay(state: LayerState, fade: Float) {
+    val radius = size.width * 0.9f
+    if (state.glow == null || state.glowWidth != size.width) {
+        state.glow = Brush.radialGradient(listOf(COOL_STAR, COOL_STAR.copy(alpha = 0.35f), Color.Transparent), center = Offset.Zero, radius = radius)
+        state.glowWidth = size.width
+    }
+    val center = Offset(size.width * 0.5f, size.height * 0.18f)
+    val alpha = MILKY_WAY_ALPHA * fade * horizonFade(center.y)
+    if (alpha <= 0.002f) return
+    translate(center.x, center.y) {
+        rotate(-28f, Offset.Zero) {
+            scale(1.4f, 0.16f, Offset.Zero) { drawCircle(state.glow!!, radius, Offset.Zero, alpha = alpha) }
+            scale(0.9f, 0.07f, Offset.Zero) { drawCircle(state.glow!!, radius, Offset.Zero, alpha = alpha * 0.8f) }
+        }
+    }
+}
+
 private fun DrawScope.horizonFade(y: Float): Float =
     1f - ((y / size.height - HORIZON_FADE_START) / (HORIZON_FADE_END - HORIZON_FADE_START)).coerceIn(0f, 1f)
 
-private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+private fun meteorProgress(t: Float): Float? {
     val cycle = floor(t / METEOR_CYCLE_S).toInt()
-    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return
+    if (hash(cycle * 31 + 7) >= METEOR_CHANCE) return null
     val startAt = cycle * METEOR_CYCLE_S + hash(cycle * 17 + 3) * (METEOR_CYCLE_S - METEOR_S)
     val local = (t - startAt) / METEOR_S
-    if (local !in 0f..1f) return
+    return local.takeIf { it in 0f..1f }
+}
+
+private fun DrawScope.drawShootingStar(t: Float, fade: Float, w: Float, h: Float) {
+    val local = meteorProgress(t) ?: return
+    val cycle = floor(t / METEOR_CYCLE_S).toInt()
     val direction = if (hash(cycle * 23 + 9) < 0.5f) -1f else 1f
     val angle = Math.toRadians(20.0 + 20.0 * hash(cycle * 29 + 4)).toFloat()
     val dx = cos(angle) * direction
@@ -998,6 +1094,48 @@ private fun DrawScope.drawLightning(t: Float, intensity: Float, strength: Float)
     drawRect(Color.White.copy(alpha = 0.28f * flash * intensity * strength))
 }
 
+private fun DrawScope.drawLightningBolt(t: Float, intensity: Float, strength: Float) {
+    val cycle = floor(t / LIGHTNING_CYCLE_S).toInt()
+    if (hash(cycle * 53 + 13) > BOLT_CHANCE) return
+    val local = t - lightningStrike(cycle)
+    if (local !in 0f..0.45f) return
+    val first = (1f - abs(local - 0.05f) / 0.07f).coerceAtLeast(0f)
+    val second = (1f - abs(local - 0.25f) / 0.1f).coerceAtLeast(0f) * 0.6f
+    val alpha = (maxOf(first, second) * intensity * strength).coerceAtMost(1f)
+    if (alpha <= 0.01f) return
+    val jitter = 14.dp.toPx()
+    val startX = (0.15f + 0.7f * hash(cycle * 41 + 2)) * size.width
+    val bottom = (0.35f + 0.3f * hash(cycle * 43 + 5)) * size.height
+    val stepY = bottom / BOLT_STEPS
+    val path = Path()
+    var x = startX
+    var y = 0f
+    path.moveTo(x, y)
+    for (step in 1..BOLT_STEPS) {
+        x += (hash(cycle * 97 + step * 7) - 0.5f) * 2f * jitter
+        y += stepY * (0.7f + 0.6f * hash(cycle * 89 + step * 11))
+        path.lineTo(x, y)
+        if (step in 3..BOLT_STEPS - 3 && hash(cycle * 71 + step * 3) < 0.35f) {
+            val side = if (hash(cycle * 67 + step) < 0.5f) -1f else 1f
+            var bx = x
+            var by = y
+            for (k in 1..4) {
+                bx += side * jitter * (0.5f + hash(cycle * 59 + step * 13 + k))
+                by += stepY * (0.5f + 0.5f * hash(cycle * 47 + step * 17 + k))
+                path.lineTo(bx, by)
+            }
+            path.moveTo(x, y)
+        }
+    }
+    drawCircle(
+        Brush.radialGradient(listOf(BOLT_GLOW.copy(alpha = 0.35f * alpha), Color.Transparent), center = Offset(startX, 0f), radius = size.width * 0.6f),
+        size.width * 0.6f,
+        Offset(startX, 0f),
+    )
+    drawPath(path, BOLT_GLOW.copy(alpha = 0.25f * alpha), style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, precipitationInk.copy(alpha = 0.9f * alpha), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
 private fun wrap(value: Float, max: Float): Float = ((value % max) + max) % max
 
 private fun hash(n: Int): Float {
@@ -1028,3 +1166,17 @@ private const val HORIZON_FADE_END = 0.46f
 private const val METEOR_S = 0.9f
 private const val METEOR_CHANCE = 0.4f
 private val CLEAR_FADE = 32.dp
+private const val FOG_STRETCH_X = 2.2f
+private const val HAZE_START = 0.6f
+private const val RAIN_HAZE_ALPHA = 0.07f
+private const val SNOW_HAZE_ALPHA = 0.06f
+private const val FOG_HAZE_ALPHA = 0.12f
+private const val FAR_RAIN_SHARE = 0.6f
+private const val BOKEH_RADIUS_DP = 9f
+private const val BOKEH_ALPHA = 0.16f
+private const val FOG_STRETCH_Y = 0.5f
+private const val SUN_RAYS = 7
+private const val MILKY_WAY_ALPHA = 0.09f
+private const val BOLT_CHANCE = 0.65f
+private const val BOLT_STEPS = 12
+private val BOLT_GLOW = Color(0xFFB9C8FF)

@@ -12,7 +12,6 @@ package dev.bizenx.ghaima.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -63,13 +62,7 @@ val GoogleSansFlexRounded =
 
 val GoogleSansFlex = GoogleSansFlexRounded
 
-/**
- * The app's one family: the owner's rule is that Latin letters and every numeral render in the
- * upstream face, and Arabic words render in IBM Plex Sans Arabic. Listing their face first and Plex
- * after it, weight by weight, lets the platform resolve each glyph: their face covers Latin and the
- * digits, and anything it does not cover — the Arabic — falls through to Plex.
- */
-val AppFontFamily =
+val GhaimaFontFamily =
     FontFamily(
         Font(
             R.font.google_sans_flex,
@@ -97,49 +90,12 @@ val AppFontFamily =
         Font(R.font.ibm_plex_sans_arabic_bold, weight = FontWeight.Bold),
     )
 
-/**
- * Plex Sans Arabic's own line box is 1.5em (ascent 1085 and descent 415 per 1000 units). Material's
- * Latin line heights are tighter than that, and a line box shorter than the face clips the tops of
- * the ascenders and the dots under ص and م. That clip is what made the strip's hour labels look like
- * a second font sitting off the baseline.
- */
-private const val ARABIC_LINE_RATIO = 1.5f
-
-private fun TextStyle.forApp(family: FontFamily): TextStyle {
-    val minimum = (fontSize.value * ARABIC_LINE_RATIO).sp
-    return copy(
-        fontFamily = family,
-        lineHeight = if (lineHeight.value.isNaN() || lineHeight.value < minimum.value) minimum else lineHeight,
-        platformStyle = PlatformTextStyle(includeFontPadding = true),
-    )
-}
-
-/** The same type scale in another family, so an Arabic build does not keep Latin faces. */
-fun Typography.withFontFamily(family: FontFamily): Typography =
-    Typography(
-        displayLarge = displayLarge.forApp(family),
-        displayMedium = displayMedium.forApp(family),
-        displaySmall = displaySmall.forApp(family),
-        headlineLarge = headlineLarge.forApp(family),
-        headlineMedium = headlineMedium.forApp(family),
-        headlineSmall = headlineSmall.forApp(family),
-        titleLarge = titleLarge.forApp(family),
-        titleMedium = titleMedium.forApp(family),
-        titleSmall = titleSmall.forApp(family),
-        bodyLarge = bodyLarge.forApp(family),
-        bodyMedium = bodyMedium.forApp(family),
-        bodySmall = bodySmall.forApp(family),
-        labelLarge = labelLarge.forApp(family),
-        labelMedium = labelMedium.forApp(family),
-        labelSmall = labelSmall.forApp(family),
-    )
-
-// Set of Material typography styles to start with, using GoogleSansFlex throughout
+// Set of Material typography styles using GoogleSansFlex + IBM Plex Sans Arabic fallback
 val Typography =
     Typography(
         displayLarge =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GhaimaFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
@@ -147,7 +103,7 @@ val Typography =
             ),
         displayMedium =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 45.sp,
                 lineHeight = 52.sp,
@@ -155,7 +111,7 @@ val Typography =
             ),
         displaySmall =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 36.sp,
                 lineHeight = 44.sp,
@@ -163,7 +119,7 @@ val Typography =
             ),
         headlineLarge =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 32.sp,
                 lineHeight = 40.sp,
@@ -171,7 +127,7 @@ val Typography =
             ),
         headlineMedium =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 28.sp,
                 lineHeight = 36.sp,
@@ -179,7 +135,7 @@ val Typography =
             ),
         headlineSmall =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 24.sp,
                 lineHeight = 32.sp,
@@ -187,7 +143,7 @@ val Typography =
             ),
         titleLarge =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
@@ -195,7 +151,7 @@ val Typography =
             ),
         titleMedium =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -203,7 +159,7 @@ val Typography =
             ),
         titleSmall =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -211,7 +167,7 @@ val Typography =
             ),
         bodyLarge =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -219,7 +175,7 @@ val Typography =
             ),
         bodyMedium =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -227,7 +183,7 @@ val Typography =
             ),
         bodySmall =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -235,17 +191,15 @@ val Typography =
             ),
         labelLarge =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                // 1.5x the face, which is Plex Sans Arabic's own line box: a tighter box clips the
-                // tops of its ascenders and the dots under ص and م on the hour strip.
-                lineHeight = 21.sp,
+                lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,
             ),
         labelMedium =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -253,10 +207,34 @@ val Typography =
             ),
         labelSmall =
             TextStyle(
-                fontFamily = AppFontFamily,
+                fontFamily = GoogleSansFlex,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 letterSpacing = 0.5.sp,
             ),
+    )
+
+private val SystemTypography = Typography.withFontFamily(FontFamily.Default)
+
+val AppTypography: Typography
+    get() = if (SystemFontState.enabled) SystemTypography else Typography.withFontFamily(GhaimaFontFamily)
+
+private fun Typography.withFontFamily(family: FontFamily): Typography =
+    copy(
+        displayLarge = displayLarge.copy(fontFamily = family),
+        displayMedium = displayMedium.copy(fontFamily = family),
+        displaySmall = displaySmall.copy(fontFamily = family),
+        headlineLarge = headlineLarge.copy(fontFamily = family),
+        headlineMedium = headlineMedium.copy(fontFamily = family),
+        headlineSmall = headlineSmall.copy(fontFamily = family),
+        titleLarge = titleLarge.copy(fontFamily = family),
+        titleMedium = titleMedium.copy(fontFamily = family),
+        titleSmall = titleSmall.copy(fontFamily = family),
+        bodyLarge = bodyLarge.copy(fontFamily = family),
+        bodyMedium = bodyMedium.copy(fontFamily = family),
+        bodySmall = bodySmall.copy(fontFamily = family),
+        labelLarge = labelLarge.copy(fontFamily = family),
+        labelMedium = labelMedium.copy(fontFamily = family),
+        labelSmall = labelSmall.copy(fontFamily = family),
     )

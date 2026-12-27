@@ -9,24 +9,27 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.bizenx.ghaima.data.repository.SettingsRepository
-import dev.bizenx.ghaima.utils.AppIconManager
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
 import dev.bizenx.ghaima.weather.provider.WeatherProviders
+import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
+import dev.bizenx.ghaima.weather.widget.WidgetRedraw
 import java.util.concurrent.TimeUnit
 
 class WeatherRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        WeatherRepository.refresh(applicationContext)
+        // A successful refresh redraws the widgets itself.
+        if (!WeatherRepository.refresh(applicationContext)) WidgetRedraw.redraw(applicationContext)
         WeatherRepository.state.value.snapshot?.let {
-            WeatherNotifications.checkRainSoon(applicationContext, it)
-            WeatherNotifications.checkHeatwave(applicationContext, it)
-            WeatherNotifications.checkDustStorm(applicationContext, it)
-            WeatherNotifications.checkSkyEvents(applicationContext, it)
-            WeatherNotifications.checkCustomConditions(applicationContext, it)
-            AppIconManager.syncForWeather(applicationContext, it)
+            WeatherNotifications.checkAll(applicationContext, it)
+            dev.bizenx.ghaima.utils.AppIconManager.syncForWeather(applicationContext, it)
         }
+        WeatherWidgetUpdater.refreshPlaces(applicationContext, PLACE_MAX_AGE_MS)
         return Result.success()
+    }
+
+    private companion object {
+        const val PLACE_MAX_AGE_MS = 5 * 60_000L
     }
 }
 
@@ -35,11 +38,8 @@ object WeatherScheduler {
 
     fun schedule(context: Context, intervalMinutes: Int) {
         // Yandex allows 30 requests a day, so its provider sets a longer minimum.
-        val settings = SettingsRepository(context)
-        val provider = WeatherProviders.byId(settings.getWeatherProvider())
-        val autoIcon = dev.bizenx.ghaima.utils.AppIconMode.fromId(settings.getAppIconMode()) == dev.bizenx.ghaima.utils.AppIconMode.AUTO
-        val desired = if (autoIcon) minOf(intervalMinutes, 30) else intervalMinutes
-        val minutes = maxOf(desired, 15, provider.minRefreshMinutes)
+        val provider = WeatherProviders.byId(SettingsRepository(context).getWeatherProvider())
+        val minutes = maxOf(intervalMinutes, 15, provider.minRefreshMinutes)
         val request = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()

@@ -12,15 +12,15 @@ import androidx.compose.ui.platform.LocalContext
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 
-enum class MainSection(val key: String, val iconRes: Int, val titleRes: Int) {
+enum class MainSection(val key: String, val iconRes: Int, val titleRes: Int, val shownByDefault: Boolean = true) {
     TREND("section_trend", R.drawable.rounded_show_chart_24, R.string.trend_title),
+    HISTORY("section_history", R.drawable.rounded_history_24, R.string.day_trend_title),
     DETAILS("section_details", R.drawable.rounded_dashboard_24, R.string.section_details),
     ACTIVITIES("section_activities", R.drawable.rounded_directions_run_24, R.string.activity_title),
     RADAR("section_radar", R.drawable.rounded_radar_24, R.string.section_radar),
     AIR_QUALITY("section_air_quality", R.drawable.rounded_air_24, R.string.aqi_title),
     MARINE("section_marine", R.drawable.rounded_waves_24, R.string.marine_title),
-    RIVER("section_river", R.drawable.rounded_flood_24, R.string.river_title),
-    HISTORY("section_history", R.drawable.rounded_history_24, R.string.history_title),
+    RIVER("section_river", R.drawable.rounded_flood_24, R.string.river_title, shownByDefault = false),
     PLACES("section_places", R.drawable.rounded_location_city_24, R.string.places_title),
     SUN("section_sun", R.drawable.rounded_wb_sunny_24, R.string.section_sun),
     SKY_EVENTS("section_sky_events", R.drawable.rounded_auto_awesome_24, R.string.sky_events_title),
@@ -41,20 +41,4 @@ internal fun rememberVisibleSections(): Set<MainSection> {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return visible
-}
-
-@Composable
-internal fun rememberOrderedSections(): List<MainSection> {
-    val context = LocalContext.current
-    val settings = remember { SettingsRepository(context) }
-    var order by remember { mutableStateOf(settings.getMainSectionOrder()) }
-    DisposableEffect(context) {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == SettingsRepository.KEY_MAIN_SECTION_ORDER) order = settings.getMainSectionOrder()
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
-    return order
 }

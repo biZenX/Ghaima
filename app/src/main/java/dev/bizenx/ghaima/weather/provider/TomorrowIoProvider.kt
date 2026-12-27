@@ -1,5 +1,8 @@
 package dev.bizenx.ghaima.weather.provider
 
+import androidx.annotation.StringRes
+import dev.bizenx.ghaima.GhaimaApp
+import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.WeatherExtras
 import dev.bizenx.ghaima.weather.model.DailyForecast
@@ -7,6 +10,7 @@ import dev.bizenx.ghaima.weather.model.HourlyForecast
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.Instant
@@ -16,6 +20,7 @@ class TomorrowIoProvider : WeatherProvider {
     override val displayName = "Tomorrow.io"
     override val requiresApiKey = true
     override val signupUrl = "https://app.tomorrow.io/signup"
+    override val descriptionRes = R.string.provider_about_tomorrowio
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
@@ -48,7 +53,7 @@ class TomorrowIoProvider : WeatherProvider {
         fun isDay(time: Long) = suns.isEmpty() || suns.any { (rise, set) -> time in rise until set }
 
         val currentValues = hours.getJSONObject(0).getJSONObject("values")
-        val forecast = buildList {
+        val allHours = buildList {
             for (i in 0 until hours.length()) {
                 val h = hours.getJSONObject(i)
                 val time = Instant.parse(h.getString("time")).toEpochMilli()
@@ -64,7 +69,8 @@ class TomorrowIoProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(HOURLY_COUNT)
+        }
+        val forecast = allHours.take(MAX_FORECAST_HOURS)
 
         val today = days.getJSONObject(0).getJSONObject("values")
         fun num(o: JSONObject, name: String): Double? = if (o.has(name) && !o.isNull(name)) o.getDouble(name) else null
@@ -76,7 +82,7 @@ class TomorrowIoProvider : WeatherProvider {
             tempC = temp,
             feelsLikeC = currentValues.optDouble("temperatureApparent", temp),
             condition = conditionFor(code),
-            conditionText = textFor(code),
+            conditionText = GhaimaApp.context.getString(textFor(code)),
             isDay = isDay(now),
             humidity = currentValues.optDouble("humidity", 0.0).toInt(),
             windKph = currentValues.optDouble("windSpeed", 0.0) * 3.6,
@@ -109,7 +115,7 @@ class TomorrowIoProvider : WeatherProvider {
                     condition = conditionFor(v.optInt("weatherCodeMax", v.optInt("weatherCode"))),
                     chanceOfRain = v.optDouble("precipitationProbabilityMax", 0.0).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 
@@ -128,31 +134,31 @@ class TomorrowIoProvider : WeatherProvider {
         else -> WeatherCondition.UNKNOWN
     }
 
-    private fun textFor(code: Int): String = when (code) {
-        1000 -> "Clear"
-        1100 -> "Mostly clear"
-        1101 -> "Partly cloudy"
-        1102 -> "Mostly cloudy"
-        1001 -> "Cloudy"
-        2000 -> "Fog"
-        2100 -> "Light fog"
-        4000 -> "Drizzle"
-        4001 -> "Rain"
-        4200 -> "Light rain"
-        4201 -> "Heavy rain"
-        5000 -> "Snow"
-        5001 -> "Flurries"
-        5100 -> "Light snow"
-        5101 -> "Heavy snow"
-        6000, 6200 -> "Freezing drizzle"
-        6001, 6201 -> "Freezing rain"
-        7000, 7101, 7102 -> "Ice pellets"
-        8000 -> "Thunderstorm"
-        else -> "Unknown"
+    @StringRes
+    private fun textFor(code: Int): Int = when (code) {
+        1000 -> R.string.condition_clear
+        1100 -> R.string.condition_mostly_clear
+        1101 -> R.string.condition_partly_cloudy
+        1102 -> R.string.condition_mostly_cloudy
+        1001 -> R.string.condition_cloudy
+        2000 -> R.string.condition_fog
+        2100 -> R.string.condition_light_fog
+        4000 -> R.string.condition_drizzle
+        4001 -> R.string.condition_rain
+        4200 -> R.string.condition_light_rain
+        4201 -> R.string.condition_heavy_rain
+        5000 -> R.string.condition_snow
+        5001 -> R.string.condition_flurries
+        5100 -> R.string.condition_light_snow
+        5101 -> R.string.condition_heavy_snow
+        6000, 6200 -> R.string.condition_freezing_drizzle
+        6001, 6201 -> R.string.condition_freezing_rain
+        7000, 7101, 7102 -> R.string.condition_ice_pellets
+        8000 -> R.string.condition_thunderstorm
+        else -> R.string.condition_unknown
     }
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

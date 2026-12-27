@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.provider
 
+import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.weather.model.AlertSeverity
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.WeatherExtras
@@ -9,6 +10,7 @@ import dev.bizenx.ghaima.weather.model.WeatherAlert
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -17,6 +19,8 @@ class PirateWeatherProvider : WeatherProvider {
     override val displayName = "Pirate Weather"
     override val requiresApiKey = true
     override val signupUrl = "https://pirate-weather.apiable.io/"
+    override val descriptionRes = R.string.provider_about_pirateweather
+    override val hasAlerts = true
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
@@ -42,7 +46,7 @@ class PirateWeatherProvider : WeatherProvider {
         val dailyToday = dailyArray.getJSONObject(0)
         fun num(o: JSONObject, name: String): Double? = if (o.has(name) && !o.isNull(name)) o.getDouble(name) else null
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (i in 0 until hourlyData.length()) {
                 val h = hourlyData.getJSONObject(i)
                 val time = h.getLong("time") * 1000L
@@ -57,7 +61,8 @@ class PirateWeatherProvider : WeatherProvider {
                     ),
                 )
             }
-        }.take(HOURLY_COUNT)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -121,7 +126,7 @@ class PirateWeatherProvider : WeatherProvider {
                     condition = conditionFor(d.optString("icon"), d.optDouble("precipIntensity", 0.0)),
                     chanceOfRain = (d.optDouble("precipProbability", 0.0) * 100).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 
@@ -153,6 +158,5 @@ class PirateWeatherProvider : WeatherProvider {
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

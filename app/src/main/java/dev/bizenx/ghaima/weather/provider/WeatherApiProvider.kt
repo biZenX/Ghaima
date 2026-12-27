@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.provider
 
+import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.weather.MoonPhase
 import dev.bizenx.ghaima.weather.model.AlertSeverity
 import dev.bizenx.ghaima.weather.model.CityResult
@@ -10,6 +11,7 @@ import dev.bizenx.ghaima.weather.model.WeatherAlert
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.model.withNights
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -27,11 +29,17 @@ class WeatherApiProvider : WeatherProvider {
     override val displayName = "WeatherAPI.com"
     override val requiresApiKey = true
     override val signupUrl = "https://www.weatherapi.com/signup.aspx"
+    override val descriptionRes = R.string.provider_about_weatherapi
+    override val hasAlerts = true
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
         if (key.isEmpty()) throw WeatherProviderException(WeatherProviderException.Reason.INVALID_KEY)
-        val json = JSONObject(get("forecast.json", "key=${encode(key)}&q=${encode(location.query)}&days=3&aqi=no&alerts=yes"))
+        val language = when (val code = ProviderHttp.language()) {
+            "ru", "uk" -> "&lang=$code"
+            else -> ""
+        }
+        val json = JSONObject(get("forecast.json", "key=${encode(key)}&q=${encode(location.query)}&days=3&aqi=no&alerts=yes$language"))
         return try {
             parseForecast(json, location)
         } catch (e: JSONException) {
@@ -56,7 +64,10 @@ class WeatherApiProvider : WeatherProvider {
         }
     }
 
-    private suspend fun get(endpoint: String, query: String): String = withContext(Dispatchers.IO) {
+    private suspend fun get(endpoint: String, query: String): String =
+        HttpCache.get("$BASE_URL/$endpoint?$query") { request(endpoint, query) }
+
+    private suspend fun request(endpoint: String, query: String): String = withContext(Dispatchers.IO) {
         val connection = try {
             URL("$BASE_URL/$endpoint?$query").openConnection() as HttpURLConnection
         } catch (e: IOException) {
@@ -90,7 +101,11 @@ class WeatherApiProvider : WeatherProvider {
         val today = days.getJSONObject(0).getJSONObject("day")
         val now = System.currentTimeMillis()
 
-        val hourly = buildList {
+        val localMidnights = (0 until days.length()).mapNotNull { days.getJSONObject(it) }.associate {
+            it.getLong("date_epoch") * 1000L to it.getJSONArray("hour").getJSONObject(0).getLong("time_epoch") * 1000L
+        }
+
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).getJSONArray("hour")
                 for (h in 0 until hours.length()) {
@@ -108,7 +123,8 @@ class WeatherApiProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONObject("alerts")?.optJSONArray("alert") ?: JSONArray()
         val alerts = (0 until alertArray.length()).map { i ->
@@ -165,7 +181,7 @@ class WeatherApiProvider : WeatherProvider {
                     condition = conditionFor(day.getJSONObject("condition").optInt("code")),
                     chanceOfRain = day.optInt("daily_chance_of_rain"),
                 )
-            },
+            }.withNights(allHours) { localMidnights[it.dayMillis] ?: it.dayMillis },
         )
     }
 
@@ -215,6 +231,5 @@ class WeatherApiProvider : WeatherProvider {
         const val BASE_URL = "https://api.weatherapi.com/v1"
         const val TIMEOUT_MS = 15_000
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

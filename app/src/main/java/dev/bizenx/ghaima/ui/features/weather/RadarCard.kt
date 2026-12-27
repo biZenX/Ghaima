@@ -1,5 +1,18 @@
 package dev.bizenx.ghaima.ui.features.weather
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.bizenx.ghaima.ui.modifiers.containHorizontalScroll
+import dev.bizenx.ghaima.weather.effects.ambientTicks
+import dev.bizenx.ghaima.weather.effects.FPS_MAX
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.boundsInWindow
+import dev.bizenx.ghaima.weather.WeatherTime
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
@@ -10,8 +23,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -21,11 +32,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import android.util.Log
-import dev.bizenx.ghaima.BuildConfig
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,7 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,23 +60,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.utils.HapticUtil
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.bizenx.ghaima.weather.localized
 import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -83,37 +88,44 @@ import dev.bizenx.ghaima.weather.radar.RadarMap
 import dev.bizenx.ghaima.weather.radar.RadarProviders
 import dev.bizenx.ghaima.weather.radar.RadarRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import android.graphics.Bitmap
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import dev.bizenx.ghaima.weather.radar.ForecastGrid
 import dev.bizenx.ghaima.weather.radar.ForecastGridRepository
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.util.lerp
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
-import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.Slider
@@ -150,15 +162,18 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     var providerId by remember { mutableStateOf(settings.getRadarProvider()) }
     var configVersion by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == SettingsRepository.KEY_RADAR_PROVIDER || key?.startsWith(SettingsRepository.KEY_WEATHER_API_KEY) == true) {
                 providerId = settings.getRadarProvider()
                 configVersion++
             }
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        settings.registerChangeListener(listener)
+        settings.registerApiKeyListener(listener)
+        onDispose {
+            settings.unregisterChangeListener(listener)
+            settings.unregisterApiKeyListener(listener)
+        }
     }
     val enabled = RadarProviders.resolve(providerId) != RadarProviders.OFF_ID
     var map by remember { mutableStateOf<RadarMap?>(null) }
@@ -189,15 +204,19 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
         }
     }
 
-    LaunchedEffect(map) {
-        if (map != null) dev.bizenx.ghaima.utils.Perf.mark("map-loaded")
-    }
     val host = LocalMapFullscreenHost.current
-    val scope = rememberCoroutineScope()
     val ui = remember { MapUiState() }
-    val progress = remember { Animatable(0f) }
-    var fullscreen by remember { mutableStateOf(false) }
-    val cardBounds = remember { mutableStateOf(Rect.Zero) }
+    var savedLayer by rememberSaveable { mutableStateOf(ui.layer.name) }
+    var savedPlaying by rememberSaveable { mutableStateOf(ui.playing) }
+    LaunchedEffect(Unit) {
+        runCatching { MapLayer.valueOf(savedLayer) }.getOrNull()?.let { ui.layer = it }
+        ui.playing = savedPlaying
+    }
+    LaunchedEffect(ui.layer, ui.playing) {
+        savedLayer = ui.layer.name
+        savedPlaying = ui.playing
+    }
+    val fullscreen = host?.radarFullscreen == true
     val shownMap = remember { mutableStateOf<RadarMap?>(null) }
     map?.let { shownMap.value = it }
     val latestGrid by rememberUpdatedState(grid)
@@ -205,91 +224,57 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     val latestUnits by rememberUpdatedState(units)
     val latestPalette by rememberUpdatedState(palette)
     val mapView = remember {
-        movableContentOf { contentModifier: Modifier, expanded: Boolean ->
-            shownMap.value?.let { MapView(it, latestGrid, latestSnapshot, latestUnits, latestPalette, ui, contentModifier, expanded) }
+        movableContentOf { contentModifier: Modifier, expanded: Boolean, expansion: () -> Float ->
+            shownMap.value?.let { MapView(it, latestGrid, latestSnapshot, latestUnits, latestPalette, ui, contentModifier, expanded, expansion) }
+        }
+    }
+    val controls = remember(host) {
+        movableContentOf { controlsModifier: Modifier, expansion: () -> Float ->
+            shownMap.value?.let { radar ->
+                val view = LocalView.current
+                val layers = availableLayers(radar, latestGrid)
+                MapControls(
+                    layers = layers,
+                    selected = if (ui.layer in layers) ui.layer else MapLayer.WIND,
+                    fullscreen = host?.radarFullscreen == true,
+                    scroll = ui.controlsScroll,
+                    palette = latestPalette,
+                    expansion = expansion,
+                    modifier = controlsModifier,
+                    onSelect = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        ui.layer = it
+                    },
+                    onToggleFullscreen = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        host?.let { it.radarFullscreen = !it.radarFullscreen }
+                    },
+                )
+            }
         }
     }
 
-    fun close() {
-        scope.launch {
-            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-            fullscreen = false
-            host?.content = null
-        }
-    }
-
-    fun open() {
-        if (host == null) return
-        fullscreen = true
-        host.content = {
-            FullscreenMap(
-                bounds = { cardBounds.value },
-                progress = { progress.value },
-                palette = latestPalette,
-                onExit = { close() },
-            ) { mapView(Modifier.fillMaxSize(), true) }
-        }
-        scope.launch { progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) }
-    }
-
-    PredictiveBackHandler(enabled = fullscreen) { events ->
-        try {
-            events.collect { event -> progress.snapTo(1f - event.progress * BACK_SHRINK) }
-            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-            fullscreen = false
-            host?.content = null
-        } catch (e: CancellationException) {
-            scope.launch { progress.animateTo(1f) }
-            throw e
-        }
-    }
-    DisposableEffect(host) {
-        onDispose { if (fullscreen) host?.content = null }
-    }
-
-    val captureRevision = MapCaptureHooks.revision
-    val revealRequester = remember { BringIntoViewRequester() }
-    LaunchedEffect(captureRevision) {
-        if (MapCaptureHooks.reveal) revealRequester.bringIntoView()
-    }
-    LaunchedEffect(captureRevision, map) {
-        val wanted = MapCaptureHooks.layerName?.let { name -> MapLayer.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
-        val loaded = shownMap.value
-        if (wanted != null && loaded != null && wanted in availableLayers(loaded, grid)) ui.layer = wanted
-        if (MapCaptureHooks.fullscreen && !fullscreen && loaded != null) open()
+    LaunchedEffect(host, mapView, controls) {
+        host?.radarView = mapView
+        host?.radarControls = controls
     }
 
     AnimatedVisibility(
         visible = map != null,
-        modifier = modifier.then(if (BuildConfig.DEBUG) Modifier.bringIntoViewRequester(revealRequester) else Modifier),
+        modifier = modifier,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
-        val radar = shownMap.value ?: return@AnimatedVisibility
-        val view = LocalView.current
+        if (shownMap.value == null) return@AnimatedVisibility
         RoundedCardContainer(Modifier.rainSurface("radar"), spacing = 2.dp, cornerRadius = CARD_BOTTOM_CORNER) {
             Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ModeCarousel(availableLayers(radar, grid), ui.layer, palette, Modifier.weight(1f)) {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        ui.layer = it
-                    }
-                    Surface(
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            open()
-                        },
-                        color = Color.Black.copy(alpha = 0.32f),
-                        contentColor = palette.onBase,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.rounded_fullscreen_24),
-                            contentDescription = null,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).size(24.dp),
-                        )
-                    }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(CONTROLS_HEIGHT)
+                        .onGloballyPositioned { host?.radarControlsBounds = Rect(it.positionInRoot(), it.size.toSize()) },
+                ) {
+                    if (host?.radarShown != true) controls(Modifier.fillMaxSize()) { 0f }
                 }
             }
             Box(
@@ -298,14 +283,9 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
                     .aspectRatio(1.4f)
                     .clip(RoundedCornerShape(CARD_TOP_CORNER))
                     .background(MAP_BACKGROUND)
-                    .onGloballyPositioned { cardBounds.value = it.boundsInRoot() },
+                    .onGloballyPositioned { host?.radarBounds = it.boundsInRoot() },
             ) {
-                if (!fullscreen) mapView(Modifier.fillMaxSize(), false)
-            }
-            AnimatedVisibility(visible = ui.layer.showsWind) {
-                Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
-                    WindStats(snapshot, units, snapshot.extras?.windDirectionDeg, false, onImage = false, color = palette.onBase)
-                }
+                if (!fullscreen) mapView(Modifier.fillMaxSize(), false) { 0f }
             }
             AnimatedVisibility(visible = ui.layer.playable && ui.frameCount > 1) {
                 TimelineSlider(ui, palette)
@@ -314,24 +294,56 @@ fun RadarSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weathe
     }
 }
 
-/**
- * Debug-only controls for the comparison capture. The map card sits inside the weather screen's own
- * scroll container, so a capture that swipes at fixed coordinates lands on the header's gestures
- * instead of the card. These let the capture ask the card to reveal itself, take a named layer and
- * expand, so every frame is taken from a known state rather than from wherever a swipe ended up.
- */
-internal object MapCaptureHooks {
-    var revision by mutableIntStateOf(0)
-    var reveal: Boolean = false
-    var layerName: String? = null
-    var fullscreen: Boolean = false
-    /** Hold the animation on the current radar frame so two captures of one state can be compared. */
-    var frozen: Boolean = false
+internal class MapFullscreenHost {
+    var radarFullscreen by mutableStateOf(false)
+    val dayTrend = DayTrendState()
+    // Stays true until the closing animation is over, unlike radarFullscreen.
+    var radarShown by mutableStateOf(false)
+    var radarBounds by mutableStateOf(Rect.Zero)
+    var radarControlsBounds by mutableStateOf(Rect.Zero)
+    var radarView by mutableStateOf<(@Composable (Modifier, Boolean, () -> Float) -> Unit)?>(null)
+    var radarControls by mutableStateOf<(@Composable (Modifier, () -> Float) -> Unit)?>(null)
+    var dialFullscreen by mutableStateOf(false)
+    var dialShown by mutableStateOf(false)
+    val dialAnchors = mutableStateMapOf<String, Rect>()
+    var dialData by mutableStateOf<Pair<WeatherSnapshot, Long>?>(null)
+    val dialTurn = Animatable(0f)
+    val active: Boolean get() = radarFullscreen || dayTrend.fullscreen || dialFullscreen
 }
 
-internal class MapFullscreenHost {
-    var content by mutableStateOf<(@Composable () -> Unit)?>(null)
-    val active: Boolean get() = content != null
+@Composable
+internal fun FullscreenMapOverlay(host: MapFullscreenHost) {
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(if (host.radarFullscreen) 1f else 0f) }
+
+    LaunchedEffect(host.radarFullscreen) {
+        if (host.radarFullscreen) {
+            host.radarShown = true
+            progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+        } else if (host.radarShown) {
+            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+            host.radarShown = false
+        }
+    }
+
+    PredictiveBackHandler(enabled = host.radarFullscreen) { events ->
+        try {
+            events.collect { event -> progress.snapTo(1f - event.progress * BACK_SHRINK) }
+            host.radarFullscreen = false
+        } catch (e: CancellationException) {
+            scope.launch { progress.animateTo(1f) }
+            throw e
+        }
+    }
+
+    if (!host.radarShown) return
+    val mapView = host.radarView ?: return
+    FullscreenMap(
+        bounds = { host.radarBounds },
+        controlsBounds = { host.radarControlsBounds },
+        progress = { progress.value },
+        controls = { host.radarControls?.invoke(Modifier.fillMaxSize()) { progress.value } },
+    ) { mapView(Modifier.fillMaxSize(), true) { progress.value } }
 }
 
 internal val LocalMapFullscreenHost = staticCompositionLocalOf<MapFullscreenHost?> { null }
@@ -341,7 +353,9 @@ private class MapUiState {
     var frameIndex by mutableIntStateOf(0)
     var frameCount by mutableIntStateOf(0)
     var playing by mutableStateOf(true)
+    var frameLabel by mutableStateOf("")
     var unitPx = 0f
+    val controlsScroll = ScrollState(0)
 }
 
 private const val BACK_SHRINK = 0.3f
@@ -350,12 +364,12 @@ private val MAP_BACKGROUND = Color(0xFF0E0E10)
 @Composable
 private fun FullscreenMap(
     bounds: () -> Rect,
+    controlsBounds: () -> Rect,
     progress: () -> Float,
-    palette: WeatherPalette,
-    onExit: () -> Unit,
+    controls: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val view = LocalView.current
+    val insets = WindowInsets.safeDrawing
     val origin = remember { floatArrayOf(0f, 0f) }
     Box(
         Modifier
@@ -389,26 +403,26 @@ private fun FullscreenMap(
                 .background(MAP_BACKGROUND),
         ) {
             content()
-            Surface(
-                onClick = {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onExit()
-                },
-                color = Color.Black.copy(alpha = 0.55f),
-                contentColor = Color.White,
-                shape = CircleShape,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(12.dp)
-                    .graphicsLayer { alpha = progress().coerceIn(0f, 1f) },
-            ) {
-                Icon(painterResource(R.drawable.rounded_fullscreen_exit_24), contentDescription = null, modifier = Modifier.padding(10.dp).size(24.dp))
-            }
+        }
+        Box(
+            Modifier.layout { measurable, constraints ->
+                val p = progress().coerceIn(0f, 1f)
+                val from = controlsBounds()
+                val insetLeft = insets.getLeft(this, layoutDirection)
+                val insetRight = insets.getRight(this, layoutDirection)
+                val left = lerp(from.left - origin[0], insetLeft.toFloat(), p)
+                val top = lerp(from.top - origin[1], insets.getTop(this).toFloat(), p)
+                val width = lerp(from.width, (constraints.maxWidth - insetLeft - insetRight).toFloat(), p).roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(Constraints.fixed(width, CONTROLS_HEIGHT.roundToPx()))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(left.roundToInt(), top.roundToInt()) }
+            },
+        ) {
+            controls()
         }
     }
 }
 
+private val CONTROLS_HEIGHT = 56.dp
 private val CARD_TOP_CORNER = 4.dp
 private val CARD_BOTTOM_CORNER = 28.dp
 
@@ -427,6 +441,7 @@ private fun TimelineSlider(ui: MapUiState, palette: WeatherPalette) {
             position.animateTo(target, tween(SLIDER_STEP_MS, easing = FastOutSlowInEasing))
         }
     }
+    val title = stringResource(R.string.section_radar)
     Surface(color = palette.card, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.fillMaxWidth()) {
         Slider(
             value = position.value.coerceIn(0f, (ui.frameCount - 1).coerceAtLeast(1).toFloat()),
@@ -447,62 +462,167 @@ private fun TimelineSlider(ui: MapUiState, palette: WeatherPalette) {
                 activeTrackColor = palette.accent,
                 inactiveTrackColor = palette.onBaseMuted.copy(alpha = 0.25f),
             ),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier
+                .semantics {
+                    contentDescription = title
+                    stateDescription = ui.frameLabel
+                }
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
 }
 
 private const val SLIDER_STEP_MS = 450
 
+// One row for the card and for full screen; it takes on darker colours as it moves over the map.
 @Composable
-private fun ModeCarousel(
+private fun MapControls(
     layers: List<MapLayer>,
     selected: MapLayer,
+    fullscreen: Boolean,
+    scroll: ScrollState,
     palette: WeatherPalette,
+    expansion: () -> Float,
     modifier: Modifier,
     onSelect: (MapLayer) -> Unit,
+    onToggleFullscreen: () -> Unit,
 ) {
-    val state = rememberCarouselState { layers.size }
-    HorizontalMultiBrowseCarousel(
-        state = state,
-        preferredItemWidth = 128.dp,
-        itemSpacing = 6.dp,
-        minSmallItemWidth = 44.dp,
-        maxSmallItemWidth = 56.dp,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-        modifier = modifier.height(56.dp),
-    ) { index ->
-        val option = layers[index]
-        val active = option == selected
-        Surface(
-            color = if (active) palette.accent else Color.Black.copy(alpha = 0.32f),
-            contentColor = if (active) Color.Black else palette.onBase,
-            modifier = Modifier
-                .fillMaxSize()
-                .maskClip(MaterialTheme.shapes.extraLarge)
-                .clickable { if (!active) onSelect(option) },
-        ) {
-            val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        translationX = if (isRtl) {
-                            carouselItemDrawInfo.maskRect.right - carouselItemDrawInfo.size
-                        } else {
-                            carouselItemDrawInfo.maskRect.left
-                        }
-                    }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val overMap = expansion().coerceIn(0f, 1f)
+    val container = lerp(palette.base.copy(alpha = if (palette.isLight) 0.7f else 0.32f), Color.Black.copy(alpha = 0.55f), overMap)
+    val content = lerp(palette.onBase, Color.White, overMap)
+    Row(modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            PeekingStrip(
+                viewportWidth = constraints.maxWidth,
+                modifier = Modifier
+                    .fadesAtEnds(scroll)
+                    .containHorizontalScroll()
+                    .horizontalScroll(scroll),
             ) {
-                Icon(painterResource(option.iconRes), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(option.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                layers.forEach { layer ->
+                    key(layer) { LayerButton(layer, layer == selected, palette, container, content) { onSelect(layer) } }
+                }
+            }
+        }
+        Surface(onClick = onToggleFullscreen, color = container, contentColor = content, shape = CircleShape) {
+            Icon(
+                painterResource(if (fullscreen) R.drawable.rounded_fullscreen_exit_24 else R.drawable.rounded_fullscreen_24),
+                contentDescription = stringResource(if (fullscreen) R.string.day_dial_exit_fullscreen else R.string.day_dial_fullscreen),
+                modifier = Modifier.padding(10.dp).size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LayerButton(layer: MapLayer, active: Boolean, palette: WeatherPalette, container: Color, content: Color, onSelect: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val requester = remember { BringIntoViewRequester() }
+    val activation by animateFloatAsState(if (active) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "layerActivation")
+    Surface(
+        onClick = {
+            if (!active) onSelect()
+            scope.launch { requester.bringIntoView() }
+        },
+        color = lerp(container, palette.accent, activation),
+        contentColor = lerp(content, palette.base, activation),
+        shape = CircleShape,
+        modifier = Modifier.bringIntoViewRequester(requester).semantics {
+            selected = active
+            role = Role.RadioButton
+        },
+    ) {
+        Row(
+            Modifier.height(44.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(painterResource(layer.iconRes), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(layer.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+private const val PEEK_MIN = 0.35f
+private const val PEEK_MAX = 0.7f
+
+// Widens every button by the same small amount when needed, so the edge always cuts through one while there is more to scroll.
+@Composable
+private fun PeekingStrip(viewportWidth: Int, modifier: Modifier, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val stretch = remember(scope) { StripStretch(scope) }
+    Layout(content, modifier) { measurables, constraints ->
+        val gap = 6.dp.roundToPx()
+        val side = 8.dp.roundToPx()
+        val natural = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val extra = stretch.towards(peekStretch(natural, gap, side, viewportWidth))
+        val placeables = measurables.mapIndexed { index, measurable ->
+            val width = natural[index] + extra.roundToInt().coerceAtLeast(0)
+            measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        }
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        val width = side * 2 + placeables.sumOf { it.width } + gap * (placeables.size - 1).coerceAtLeast(0)
+        layout(width, height) {
+            var x = side
+            placeables.forEach {
+                it.place(x, (height - it.height) / 2)
+                x += it.width + gap
             }
         }
     }
 }
+
+private fun peekStretch(widths: List<Int>, gap: Int, side: Int, viewport: Int): Float {
+    if (side * 2 + widths.sum() + gap * (widths.size - 1) <= viewport) return 0f
+    val starts = widths.runningFold(side) { start, width -> start + width + gap }
+    var cut = widths.indices.last { starts[it] < viewport || it == 0 }
+    val shown = (viewport - starts[cut]) / widths[cut].toFloat()
+    if (shown in PEEK_MIN..PEEK_MAX) return 0f
+    if (shown < PEEK_MIN && cut > 0) cut--
+    return ((viewport - starts[cut] - PEEK_MAX * widths[cut]) / (cut + PEEK_MAX)).coerceAtLeast(0f)
+}
+
+private class StripStretch(private val scope: CoroutineScope) {
+    private val amount = Animatable(0f)
+    private var target = Float.NaN
+
+    fun towards(next: Float): Float {
+        if (target.isNaN()) {
+            target = next
+            scope.launch { amount.snapTo(next) }
+            return next
+        }
+        if (abs(next - target) > 0.5f) {
+            target = next
+            scope.launch { amount.animateTo(next, spring(stiffness = Spring.StiffnessMediumLow)) }
+        }
+        return amount.value
+    }
+}
+
+private fun Modifier.fadesAtEnds(scroll: ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = 20.dp.toPx()
+        val before = scroll.value.toFloat().coerceIn(0f, fade)
+        val after = (scroll.maxValue - scroll.value).toFloat().coerceIn(0f, fade)
+        if (before > 0f) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = before),
+                size = Size(before, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (after > 0f) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - after, endX = size.width),
+                topLeft = Offset(size.width - after, 0f),
+                size = Size(after, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 private const val RADAR_TILES_ACROSS = 1.2f
 private const val MAX_RADAR_ZOOM = 4f
@@ -537,6 +657,7 @@ private fun MapView(
     ui: MapUiState,
     modifier: Modifier,
     expanded: Boolean,
+    expansion: () -> Float,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -555,13 +676,6 @@ private fun MapView(
     }
     val frameIndex = ui.frameIndex.coerceIn(0, (frames.size - 1).coerceAtLeast(0))
     val frame = frames.getOrNull(frameIndex)
-    val captureRevisionForFrame = MapCaptureHooks.revision
-    LaunchedEffect(captureRevisionForFrame, frames) {
-        if (MapCaptureHooks.frozen) {
-            ui.playing = false
-            ui.frameIndex = frames.indexOfLast { it.radarIndex >= 0 }.coerceAtLeast(0)
-        }
-    }
     var compassOn by remember { mutableStateOf(false) }
     LaunchedEffect(layer) {
         if (layer.playable) compassOn = false
@@ -581,22 +695,17 @@ private fun MapView(
             }
         }
     }
-    // Only while the compass is on. This used to run forever, asking for a frame every frame even
-    // when the rotation had nothing to do, which kept the app from ever going idle: the frame clock
-    // stayed busy and the UI thread re-traversed the page for a rotation that was already settled.
     LaunchedEffect(compassOn) {
-        if (!compassOn) {
-            rotation = 0f
-            return@LaunchedEffect
-        }
-        while (true) withFrameNanos {
-            val target = -heading
+        while (compassOn || rotation != 0f) withFrameNanos {
+            val target = if (compassOn) -heading else 0f
             val delta = ((target - rotation + 540f) % 360f) - 180f
             rotation = if (abs(delta) < 0.05f) target else rotation + delta * 0.12f
         }
     }
-    LaunchedEffect(frames, ui.playing) {
-        if (!ui.playing || frames.size < 2) return@LaunchedEffect
+    var mapVisible by remember { mutableStateOf(false) }
+    val playing by remember { derivedStateOf { ui.playing && mapVisible } }
+    LaunchedEffect(frames, playing) {
+        if (!playing || frames.size < 2) return@LaunchedEffect
         while (true) {
             val current = ui.frameIndex
             delay(if (current == frames.lastIndex || (current == nowIndex && nowIndex > 0)) LOOP_HOLD_MS else LOOP_FRAME_MS)
@@ -613,11 +722,22 @@ private fun MapView(
         val next = pan + panChange
         pan = Offset(next.x.coerceIn(-limitX, limitX), next.y.coerceIn(-limitY, limitY))
     }
+    val shownFrame = frame?.let { frameLabel(context, it, layer, grid, radar, units) }.orEmpty()
+    SideEffect { ui.frameLabel = shownFrame }
+    val mapTitle = "${stringResource(R.string.section_radar)}, ${stringResource(layer.labelRes)}"
+    val playLabel = stringResource(if (ui.playing) R.string.spoken_map_pause else R.string.spoken_map_play)
     BoxWithConstraints(
         modifier
-            // Named so a capture test can scroll to the map and photograph it instead of swiping
-            // blindly: the card sits inside the detail sheet, which is a second scroll surface.
-            .testTag(if (expanded) "radar_map_expanded" else "radar_map")
+            .semantics {
+                contentDescription = mapTitle
+                if (layer.playable && frames.size > 1) {
+                    onClick(playLabel) {
+                        ui.playing = !ui.playing
+                        true
+                    }
+                }
+            }
+            .onGloballyPositioned { mapVisible = !it.boundsInWindow().isEmpty }
             .background(MAP_BACKGROUND)
             .pointerInput(layer) {
                 detectTapGestures(
@@ -645,17 +765,7 @@ private fun MapView(
                     },
                 )
             }
-            .transformable(transformState, canPan = { scale > 1.01f })
-            // Debug builds report where the map is on screen, so a capture can find the card by
-            // measurement instead of guessing from the pixels: the layer chips sit one row above it.
-            .then(
-                if (BuildConfig.DEBUG) Modifier.onGloballyPositioned { coords ->
-                    val pos = coords.positionInWindow()
-                    val top = pos.y.toInt()
-                    val left = pos.x.toInt()
-                    Log.d("GhaimaMapRect", "top=$top bottom=${top + coords.size.height} left=$left right=${left + coords.size.width}")
-                } else Modifier,
-            ),
+            .transformable(transformState, canPan = { scale > 1.01f }),
     ) {
         halfSize[0] = constraints.maxWidth / 2f
         halfSize[1] = constraints.maxHeight / 2f
@@ -664,11 +774,6 @@ private fun MapView(
         SideEffect { if (!expanded) ui.unitPx = cardUnitPx }
         val originX = constraints.maxWidth / 2f - unitPx * radar.centerX
         val originY = constraints.maxHeight / 2f - unitPx * radar.centerY
-        // The map canvas is a grid of geographic tiles: it has no reading direction, so it draws in
-        // LTR whatever the app language is. Without this a Box in Arabic puts every child at its
-        // right edge and offsets are mirrored, which drew the map sideways and cut it in strips.
-        // Only the canvas is scoped; the wind row below it still follows the page direction.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             Modifier
                 .matchParentSize()
@@ -706,7 +811,6 @@ private fun MapView(
                 GridOverlay(grid, layer, frame.forecastIndex, unitPx, originX, originY, radar.gridTiles)
             }
         }
-        }
         Box(
             Modifier
                 .align(Alignment.Center)
@@ -729,31 +833,34 @@ private fun MapView(
                     { rotation },
                     Modifier.matchParentSize().graphicsLayer {
                         alpha = windAlpha
-                        scaleX = scale
-                        scaleY = scale
                         translationX = pan.x
                         translationY = pan.y
                     },
                 )
             }
-            if (expanded) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .graphicsLayer { alpha = windAlpha },
-                ) {
-                    WindStats(snapshot, units, direction, true)
-                }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer { alpha = windAlpha },
+            ) {
+                WindStats(snapshot, units, direction, expanded)
             }
         }
         if (frame != null) {
+            val insets = WindowInsets.safeDrawing
+            val layoutDirection = LocalLayoutDirection.current
             Surface(
                 color = Color.Black.copy(alpha = 0.55f),
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .then(if (expanded) Modifier.statusBarsPadding() else Modifier)
+                    .graphicsLayer {
+                        // Makes room for the controls as they arrive above it.
+                        val p = expansion().coerceIn(0f, 1f)
+                        translationX = insets.getLeft(this, layoutDirection) * p
+                        translationY = (insets.getTop(this) + CONTROLS_HEIGHT.toPx()) * p
+                    }
                     .padding(12.dp),
             ) {
                 Row(
@@ -764,7 +871,7 @@ private fun MapView(
                     if (!ui.playing && frames.size > 1) {
                         Icon(painterResource(R.drawable.rounded_pause_24), contentDescription = null, modifier = Modifier.size(16.dp))
                     }
-                    Text(frameLabel(context, frame, layer, grid, radar, units), style = MaterialTheme.typography.labelMedium)
+                    Text(shownFrame, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -805,14 +912,14 @@ private fun framesFor(layer: MapLayer, radar: RadarMap, grid: ForecastGrid?): Li
 }
 
 private fun frameLabel(context: Context, frame: MapFrame, layer: MapLayer, grid: ForecastGrid?, radar: RadarMap, units: WeatherUnits): String {
-    val sameDay = DateUtils.isToday(frame.timeMillis)
+    val sameDay = WeatherTime.isToday(frame.timeMillis)
     val time = (if (sameDay) "" else dayName(frame.timeMillis) + " ") + formatHour(context, frame.timeMillis)
     if (grid == null || frame.forecastIndex < 0) return time
     val value = sampleAt(grid, layerValues(grid, layer, frame.forecastIndex) ?: return time, radar.centerX, radar.centerY)
     val reading = when (layer) {
         MapLayer.TEMPERATURE -> WeatherFormat.temperature(value.toDouble(), units.temperature)
-        MapLayer.CLOUDS -> "${value.roundToInt()}%"
-        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation)
+        MapLayer.CLOUDS -> "${value.roundToInt()}%".localized()
+        MapLayer.RAIN -> WeatherFormat.precipitation(value.toDouble(), units.precipitation, context)
         MapLayer.WIND, MapLayer.SATELLITE -> return time
     }
     return "$time · $reading"
@@ -837,59 +944,28 @@ private fun sampleAt(grid: ForecastGrid, values: FloatArray, x: Float, y: Float)
     return top * (1 - fy) + bottom * fy
 }
 
-/** The overlay bitmap, built without touching the UI thread. */
-private fun buildGridImage(grid: ForecastGrid, layer: MapLayer, index: Int): ImageBitmap? {
-    val values = layerValues(grid, layer, index) ?: return null
-    val w = (grid.cols - 1) * GRID_RES + 1
-    val h = (grid.rows - 1) * GRID_RES + 1
-    val pixels = IntArray(w * h)
-    for (py in 0 until h) for (px in 0 until w) {
-        val v = sampleAt(grid, values, px.toFloat() / GRID_RES * grid.step, py.toFloat() / GRID_RES * grid.step)
-        pixels[py * w + px] = when (layer) {
-            MapLayer.TEMPERATURE -> rampColor(TemperatureRamp, v, 0.5f)
-            MapLayer.CLOUDS -> argb((v / 100f).coerceIn(0f, 1f).let { it * it } * 0.75f, 0xFFFFFF)
-            MapLayer.RAIN -> if (v < 0.05f) 0 else rampColor(RainRamp, v, (0.35f + v * 0.12f).coerceAtMost(0.8f))
-            MapLayer.WIND, MapLayer.SATELLITE -> 0
-        }
-    }
-    return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
-
-/**
- * The same build the map does, reachable from the cost test. It keeps MapLayer private: the test only
- * needs to know what one overlay costs, not which layer it drew.
- */
-internal fun buildTemperatureOverlayForTest(grid: ForecastGrid, index: Int): ImageBitmap? =
-    buildGridImage(grid, MapLayer.TEMPERATURE, index)
-
 @Composable
 private fun GridOverlay(grid: ForecastGrid, layer: MapLayer, index: Int, unitPx: Float, originX: Float, originY: Float, gridTiles: Int) {
-    // Built off the main thread. It was built during composition, which is the UI thread, for every
-    // animation step: the launch measurements showed a sustained UI-thread stall and this is one of
-    // the two pieces of real work in it.
-    val image by produceState<ImageBitmap?>(initialValue = null, grid, layer, index) {
-        value = withContext(Dispatchers.Default) {
-            val started = android.os.SystemClock.uptimeMillis()
-            val built = buildGridImage(grid, layer, index)
-            dev.bizenx.ghaima.utils.Perf.duration("grid-image", android.os.SystemClock.uptimeMillis() - started)
-            built
+    val image = remember(grid, layer, index) {
+        val values = layerValues(grid, layer, index) ?: return@remember null
+        val w = (grid.cols - 1) * GRID_RES + 1
+        val h = (grid.rows - 1) * GRID_RES + 1
+        val pixels = IntArray(w * h)
+        for (py in 0 until h) for (px in 0 until w) {
+            val v = sampleAt(grid, values, px.toFloat() / GRID_RES * grid.step, py.toFloat() / GRID_RES * grid.step)
+            pixels[py * w + px] = when (layer) {
+                MapLayer.TEMPERATURE -> rampColor(TemperatureRamp, v, 0.5f)
+                MapLayer.CLOUDS -> argb((v / 100f).coerceIn(0f, 1f).let { it * it } * 0.75f, 0xFFFFFF)
+                MapLayer.RAIN -> if (v < 0.05f) 0 else rampColor(RainRamp, v, (0.35f + v * 0.12f).coerceAtMost(0.8f))
+                MapLayer.WIND, MapLayer.SATELLITE -> 0
+            }
         }
-    }
-    val shown = image ?: return
+        Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    } ?: return
     Canvas(Modifier.fillMaxSize()) {
         val size = (gridTiles * unitPx).roundToInt()
-        // The overlay is drawn as one bitmap in a rectangle of its own, and a rectangle that does not
-        // match the tile extent is exactly the hard-edged block that lands in a corner of the card.
-        // One line per draw says what rectangle it used and how big the grid behind it is.
-        if (BuildConfig.DEBUG) {
-            Log.d(
-                "GhaimaGridRect",
-                "layer=$layer cols=${grid.cols} rows=${grid.rows} gridTiles=$gridTiles " +
-                    "unit=$unitPx origin=($originX,$originY) dst=$size step=${grid.step}",
-            )
-        }
         drawImage(
-            shown,
+            image,
             dstOffset = IntOffset(originX.roundToInt(), originY.roundToInt()),
             dstSize = IntSize(size, size),
             filterQuality = FilterQuality.Low,
@@ -963,52 +1039,26 @@ private fun rememberCompassHeading(active: Boolean): State<Float> {
 }
 
 @Composable
-private fun WindStats(
-    snapshot: WeatherSnapshot,
-    units: WeatherUnits,
-    direction: Double?,
-    expanded: Boolean,
-    onImage: Boolean = true,
-    color: Color = Color.White,
-) {
+private fun WindStats(snapshot: WeatherSnapshot, units: WeatherUnits, direction: Double?, expanded: Boolean) {
+    val context = LocalContext.current
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onImage) Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))) else Modifier)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
             .then(if (expanded) Modifier.navigationBarsPadding() else Modifier)
-            .padding(
-                start = 20.dp,
-                end = 20.dp,
-                top = if (onImage) 28.dp else 12.dp,
-                bottom = if (onImage) 16.dp else 14.dp,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
     ) {
-        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { windDirectionWords(it) } ?: "–", color, Modifier.weight(1.35f))
-        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), color, Modifier.weight(1f))
-        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind) } ?: "–", color, Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_direction), direction?.let { compass(it, context) } ?: "–", Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), Modifier.weight(1f))
+        WindStat(stringResource(R.string.weather_detail_gusts), snapshot.extras?.windGustKph?.let { WeatherFormat.wind(it, units.wind, context) } ?: "–", Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun WindStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.Start) {
-        Text(
-            label,
-            color = color.copy(alpha = 0.7f),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                value,
-                color = color,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-        }
+private fun WindStat(label: String, value: String, modifier: Modifier) {
+    Column(modifier.spokenTogether()) {
+        Text(label, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+        Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -1018,13 +1068,13 @@ private const val WIND_PARTICLES = 24
 private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () -> Float, modifier: Modifier) {
     val seeds = remember { Random(7).let { r -> FloatArray(WIND_PARTICLES * 3) { r.nextFloat() } } }
     var time by remember { mutableFloatStateOf(0f) }
+    var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        while (true) withFrameNanos { time = (it - start) / 1_000_000_000f }
+        ambientTicks({ FPS_MAX }, time, { visible }) { now, _, _ -> time = now }
     }
     // Meteorological direction is where the wind comes from; particles travel the other way.
     val speed = (windKph.toFloat() / 30f).coerceIn(0.25f, 2.5f)
-    Canvas(modifier) {
+    Canvas(modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }) {
         val heading = Math.toRadians(directionDeg + 180.0 + rotation())
         val dx = sin(heading).toFloat()
         val dy = -cos(heading).toFloat()
@@ -1041,19 +1091,11 @@ private fun WindParticles(directionDeg: Double, windKph: Double, rotation: () ->
             if (falloff <= 0f) continue
             val alpha = sin(phase * PI.toFloat()) * 0.8f * falloff
             val head = Offset(center.x + u, center.y + v)
-            val mid = Offset(head.x - dx * streak * 0.45f, head.y - dy * streak * 0.45f)
             val tail = Offset(head.x - dx * streak, head.y - dy * streak)
             drawLine(
-                color = Color.White.copy(alpha = alpha * 0.35f),
-                start = tail,
-                end = mid,
-                strokeWidth = stroke * 0.75f,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = Color.White.copy(alpha = alpha),
-                start = mid,
-                end = head,
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = alpha)), start = tail, end = head),
+                tail,
+                head,
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
@@ -1077,23 +1119,19 @@ private fun MapTileImage(
     val top = (originY + tile.y * unitPx).roundToInt()
     val right = (originX + (tile.x + tile.size) * unitPx).roundToInt() + 1
     val bottom = (originY + (tile.y + tile.size) * unitPx).roundToInt() + 1
-    val request = remember(tile.url, context) {
-        ImageRequest.Builder(context)
+    AsyncImage(
+        model = ImageRequest.Builder(context)
             .data(tile.url)
             .addHeader("User-Agent", ProviderHttp.USER_AGENT)
             .size(CoilSize.ORIGINAL)
-            .build()
-    }
-    Box(Modifier.offset { IntOffset(left, top) }) {
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            colorFilter = colorFilter,
-            alpha = alpha,
-            filterQuality = FilterQuality.High,
-            modifier = Modifier
-                .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
-        )
-    }
+            .build(),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        colorFilter = colorFilter,
+        alpha = alpha,
+        filterQuality = FilterQuality.High,
+        modifier = Modifier
+            .offset { IntOffset(left, top) }
+            .size(with(density) { (right - left).toDp() }, with(density) { (bottom - top).toDp() }),
+    )
 }

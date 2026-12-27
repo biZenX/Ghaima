@@ -1,56 +1,115 @@
-/*
- * Copyright (c) 2026 biZenX
- * License: MIT License
- */
-
 package dev.bizenx.ghaima.data.repository
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
+import dev.bizenx.ghaima.utils.CompatibilityMode
+import dev.bizenx.ghaima.utils.HapticUtil
+import dev.bizenx.ghaima.weather.WeatherRepository
+import dev.bizenx.ghaima.weather.notify.WeatherNotifications
+import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
+import dev.bizenx.ghaima.weather.work.WeatherScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 
-/**
- * Exports and imports non-sensitive Ghaima preferences to/from a JSON file.
- * API keys stored in `ghaima_secrets` (and any legacy *_api_key* keys) are never exported.
- */
 object SettingsBackup {
-    private fun isSecretKey(key: String): Boolean =
-        key.contains("api_key", ignoreCase = true) || key.contains("secret", ignoreCase = true)
+    const val MIME_TYPE = "application/json"
+    const val FILE_NAME = "ghaima-backup.json"
 
-    fun exportToUri(context: Context, uri: Uri): Boolean = runCatching {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
-        val root = JSONObject()
-        prefs.all.forEach { (key, value) ->
-            if (isSecretKey(key) || value == null) return@forEach
+    private const val APP = "ghaima"
+    private const val VERSION = 1
+
+    suspend fun export(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
+        val settings = JSONObject()
+        prefs(context).all.forEach { (key, value) ->
+            if (value != null && isPortable(key)) settings.put(key, encode(value))
+        }
+        val root = JSONObject().put("app", APP).put("version", VERSION).put("settings", settings)
+        val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Can't open backup file")
+        stream.bufferedWriter().use { it.write(root.toString(2)) }
+    }
+
+    suspend fun restore(context: Context, uri: Uri) {
+        val app = context.applicationContext
+        withContext(Dispatchers.IO) {
+            val stream = app.contentResolver.openInputStream(uri) ?: throw IOException("Can't open backup file")
+            val root = JSONObject(stream.bufferedReader().use { it.readText() })
+            if (root.optString("app") != APP || root.optInt("version") !in 1..VERSION) throw IOException("Not a Ghaima backup")
+            val settings = root.getJSONObject("settings")
+            val restored = settings.keys().asSequence()
+                .filter(::isPortable)
+                .associateWith { decode(settings.getJSONObject(it)) }
+
+            val prefs = prefs(app)
+            val editor = prefs.edit()
+            prefs.all.keys.filter(::isPortable).forEach { editor.remove(it) }
+            restored.forEach { (key, value) -> editor.putValue(key, value) }
+            if (!editor.commit()) throw IOException("Can't save restored settings")
+            SettingsRepository.keepOldDefaults(app)
+        }
+        withContext(Dispatchers.Main) {
+            CompatibilityMode.initialize(app)
+            HapticUtil.initialize(app)
+        }
+        WeatherScheduler.schedule(app, SettingsRepository(app).getWeatherRefreshMinutes())
+        WeatherNotifications.scheduleSummaries(app)
+        WeatherRepository.clear(app)
+        WeatherWidgetUpdater.updateAll(app)
+        WeatherWidgetUpdater.refreshPreview(app)
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { WeatherRepository.refresh(app, force = true) }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun isPortable(key: String): Boolean =
+        !key.contains("api_key", ignoreCase = true) &&
+            !key.startsWith(SettingsRepository.KEY_AI_BASE_URL) &&
+            !key.startsWith("debug_") &&
+            key != SettingsRepository.KEY_LAST_RAIN_ALERT
+
+    private fun encode(value: Any): JSONObject {
+        val type = when (value) {
+            is Boolean -> "boolean"
+            is Int -> "int"
+            is Long -> "long"
+            is Float -> "float"
+            is Set<*> -> "set"
+            else -> "string"
+        }
+        return JSONObject().put("type", type).put(
+            "value",
             when (value) {
-                is Boolean, is Int, is Long, is Float, is String -> root.put(key, value)
-            }
-        }
-        context.contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(root.toString(2).toByteArray(Charsets.UTF_8))
-        } ?: return false
-        true
-    }.getOrDefault(false)
+                is Float -> value.toDouble()
+                is Set<*> -> JSONArray(value)
+                else -> value
+            },
+        )
+    }
 
-    fun importFromUri(context: Context, uri: Uri): Int = runCatching {
-        val text = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-            ?: return 0
-        val root = JSONObject(text)
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
-        var restored = 0
-        val keys = root.keys()
-        while (keys.hasNext()) {
-            val key = keys.next()
-            if (isSecretKey(key)) continue
-            when (val value = root.opt(key)) {
-                is Boolean -> { editor.putBoolean(key, value); restored++ }
-                is Int -> { editor.putInt(key, value); restored++ }
-                is Long -> { editor.putLong(key, value); restored++ }
-                is String -> { editor.putString(key, value); restored++ }
-            }
+    private fun decode(entry: JSONObject): Any = when (val type = entry.getString("type")) {
+        "boolean" -> entry.getBoolean("value")
+        "int" -> entry.getInt("value")
+        "long" -> entry.getLong("value")
+        "float" -> entry.getDouble("value").toFloat()
+        "set" -> entry.getJSONArray("value").let { array -> List(array.length()) { array.getString(it) }.toSet() }
+        "string" -> entry.getString("value")
+        else -> throw IOException("Unknown setting type $type")
+    }
+
+    private fun SharedPreferences.Editor.putValue(key: String, value: Any) {
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            is Long -> putLong(key, value)
+            is Float -> putFloat(key, value)
+            is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+            else -> putString(key, value.toString())
         }
-        editor.apply()
-        restored
-    }.getOrDefault(0)
+    }
 }

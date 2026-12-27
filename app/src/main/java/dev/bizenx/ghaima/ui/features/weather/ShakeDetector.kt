@@ -1,8 +1,3 @@
-/*
- * Copyright (c) 2026 biZenX
- * License: MIT License
- */
-
 package dev.bizenx.ghaima.ui.features.weather
 
 import android.content.Context
@@ -22,14 +17,14 @@ private const val SHAKES_NEEDED = 3
 private const val SHAKE_GAP_NS = 90_000_000L
 private const val SHAKE_WINDOW_NS = 900_000_000L
 
-/** Triggers [onShake] after a quick deliberate shake gesture. */
+/** Calls back after a few quick jolts in a row. */
 @Composable
 internal fun ShakeEffect(enabled: Boolean, onShake: () -> Unit) {
     val context = LocalContext.current
     val currentOnShake by rememberUpdatedState(onShake)
     DisposableEffect(enabled) {
-        val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = manager?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = manager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
         val listener = object : SensorEventListener {
             private var jolts = 0
             private var first = 0L
@@ -52,9 +47,7 @@ internal fun ShakeEffect(enabled: Boolean, onShake: () -> Unit) {
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (enabled && sensor != null) {
-            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        }
-        onDispose { manager?.unregisterListener(listener) }
+        if (enabled && sensor != null) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        onDispose { manager.unregisterListener(listener) }
     }
 }

@@ -24,7 +24,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,8 +47,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
-import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
-import dev.bizenx.ghaima.ui.core.cards.ConfigPickerItem
 import dev.bizenx.ghaima.ui.core.cards.IconToggleItem
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.utils.HapticUtil
@@ -63,7 +61,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AiSettingsUI(modifier: Modifier = Modifier) {
+fun AiSettingsUI() {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var providerId by remember { mutableStateOf(AiProviders.byId(settings.getAiProvider()).id) }
@@ -71,54 +69,43 @@ fun AiSettingsUI(modifier: Modifier = Modifier) {
     var shownProviderId by remember { mutableStateOf(providerId.takeIf { !provider.isOff } ?: AiProviders.gemini.id) }
     val offLabel = stringResource(R.string.widget_forecast_off)
     val onDeviceLabel = stringResource(R.string.ai_provider_on_device)
-    val geminiLabel = stringResource(R.string.provider_ai_gemini)
-    val openaiLabel = stringResource(R.string.provider_ai_openai)
-    val openrouterLabel = stringResource(R.string.provider_ai_openrouter)
     var onDeviceSupported by remember { mutableStateOf(OnDeviceAi.isSupportedCached() ?: false) }
     LaunchedEffect(Unit) { onDeviceSupported = OnDeviceAi.isSupported() }
     fun label(option: AiProvider) = when {
         option.isOff -> offLabel
         option.isOnDevice -> onDeviceLabel
-        option.id == "gemini" -> geminiLabel
-        option.id == "openai" -> openaiLabel
-        option.id == "openrouter" -> openrouterLabel
         else -> option.displayName
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SectionTitle(R.string.ai_section_title)
-        RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
-            ConfigPickerItem(
-                title = stringResource(R.string.ai_provider_title),
-                selectedValue = label(provider),
-                iconRes = R.drawable.rounded_model_training_24,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                AiProviders.all.filter { !it.isOnDevice || onDeviceSupported || it.id == providerId }.forEach { option ->
-                    SegmentedDropdownMenuItem(
-                        text = { Text(label(option)) },
-                        onClick = {
-                            if (option.id != providerId) {
-                                settings.setAiProvider(option.id)
-                                providerId = option.id
-                                if (!option.isOff) shownProviderId = option.id
-                            }
-                        },
-                    )
-                }
-            }
-            AnimatedVisibility(
-                visible = !provider.isOff,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                AiProviderConfig(AiProviders.byId(shownProviderId), settings)
-            }
+    RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        ProviderPickerItem(
+            title = stringResource(R.string.ai_provider_title),
+            iconRes = R.drawable.rounded_model_training_24,
+            options = AiProviders.all.filter { !it.isOnDevice || onDeviceSupported || it.id == providerId }.map { option ->
+                ProviderOption(
+                    id = option.id,
+                    name = label(option),
+                    description = option.descriptionRes?.let { stringResource(it) },
+                    facts = if (option.isOff) {
+                        emptyList()
+                    } else {
+                        listOf(apiKeyFact(option.requiresApiKey))
+                    },
+                )
+            },
+            selectedId = provider.id,
+            onSelected = { id ->
+                settings.setAiProvider(id)
+                providerId = id
+                if (!AiProviders.byId(id).isOff) shownProviderId = id
+            },
+        )
+        AnimatedVisibility(
+            visible = !provider.isOff,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            AiProviderConfig(AiProviders.byId(shownProviderId), settings)
         }
     }
 }

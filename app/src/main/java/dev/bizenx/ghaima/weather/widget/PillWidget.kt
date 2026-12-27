@@ -1,17 +1,24 @@
-/*
- * Copyright (c) 2026 biZenX
- * License: MIT License
- */
-
 package dev.bizenx.ghaima.weather.widget
 
+import dev.bizenx.ghaima.weather.model.WeatherCondition
+import dev.bizenx.ghaima.ui.theme.SystemFontState
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -20,105 +27,153 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalGlanceId
-import androidx.glance.action.actionStartActivity
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
+import androidx.glance.layout.Box
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import dev.bizenx.ghaima.data.repository.AppLanguage
-import dev.bizenx.ghaima.data.repository.SettingsRepository
-import dev.bizenx.ghaima.ui.activities.WeatherActivity
-import dev.bizenx.ghaima.ui.features.weather.displayCondition
 import dev.bizenx.ghaima.weather.WeatherFormat
-import dev.bizenx.ghaima.weather.WeatherIconStyle
+import dev.bizenx.ghaima.weather.WeatherIconSlot
+import dev.bizenx.ghaima.weather.icons.WeatherIconArt
+import kotlin.math.min
 
-/**
- * Compact Google Weather-inspired rounded Pill Widget showing live icon, temperature, and city.
- */
+private const val CAPSULE_LENGTH = 1.11f
+private const val CAPSULE_WIDTH = 0.73f
+
 class PillWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val previewSizeMode = squarePreview
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, PillWidgetReceiver::class.java)) return
-        WidgetHub.refresh(context)
+        WidgetHub.ensureLoaded(context, id)
+        if (AnimatedWeatherWidget.publish(context, id)) return
         provideContent {
             GlanceTheme {
-                PillWidgetContent()
+                WeatherWidgetUpdater.ConfirmResize()
+                PillRoot()
+            }
+        }
+    }
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val sample = WidgetSample(context, WeatherCondition.PARTLY_CLOUDY, hour = 21f, tempC = 11.0)
+        provideContent {
+            GlanceTheme {
+                PillContent(sample.temperature, sample.icon, WidgetTheme.SYSTEM)
             }
         }
     }
 }
 
+class PillWidgetReceiver : WeatherWidgetProvider() {
+    override val glanceAppWidget: GlanceAppWidget = PillWidget()
+}
+
 @Composable
-private fun PillWidgetContent() {
+private fun PillRoot() {
     val context = LocalContext.current
-    val localized = AppLanguage.localized(context)
-    val weather by WidgetHub.weather.collectAsState()
-    val current = weather
-    val snapshot = current?.snapshot
-    val style = current?.style ?: WeatherIconStyle.fromId(SettingsRepository(context).getWeatherIconStyle())
-    val units = current?.units ?: dev.bizenx.ghaima.weather.WeatherUnits.from(SettingsRepository(context))
+    val glanceId = LocalGlanceId.current
+    val weather = rememberWidgetWeather()
+    val revision by WidgetHub.revision.collectAsState()
+    val theme = remember(revision) { WidgetConfigStore(context).theme(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) }
+    val current = weather ?: return
+    val snapshot = current.snapshot
+    val temperature = snapshot?.let { WeatherFormat.temperature(it.tempC, current.units.temperature) } ?: "--°"
+    val icon = snapshot?.let { current.style.art(it.condition, it.isDay) } ?: current.style.art(WeatherIconSlot.CLOUDY)
+    PillContent(temperature, icon, theme, current.location)
+}
 
-    val temp = snapshot?.let { WeatherFormat.temperature(it.tempC, units.temperature) } ?: "--°"
-    val subtitle = snapshot?.let { it.locationName.ifBlank { displayCondition(localized, it.condition, it.conditionText) } } ?: ""
-    val iconRes = snapshot?.let { style.icon(it.condition, it.isDay) } ?: style.icon(dev.bizenx.ghaima.weather.WeatherIconSlot.PARTLY_CLOUDY_DAY)
+private class PillColors(val container: ColorProvider, val content: ColorProvider)
 
-    Row(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .cornerRadius(40.dp)
-            .background(ColorProvider(Color(0xE614233C)))
-            .clickable(actionStartActivity<WeatherActivity>())
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            provider = ImageProvider(iconRes),
-            contentDescription = null,
-            colorFilter = if (style.tintable) ColorFilter.tint(ColorProvider(Color.White)) else null,
-            modifier = GlanceModifier.size(34.dp),
+@Composable
+private fun pillColors(theme: WidgetTheme): PillColors {
+    val context = LocalContext.current
+    if (theme == WidgetTheme.SYSTEM) {
+        return PillColors(GlanceTheme.colors.primaryContainer, GlanceTheme.colors.onPrimaryContainer)
+    }
+    val scheme = remember(theme) { forcedScheme(context, theme == WidgetTheme.DARK) }
+    return PillColors(ColorProvider(scheme.primaryContainer), ColorProvider(scheme.onPrimaryContainer))
+}
+
+internal fun forcedScheme(context: Context, dark: Boolean): ColorScheme = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    dark -> darkColorScheme()
+    else -> lightColorScheme()
+}
+
+internal fun capsule(sidePx: Int): Bitmap {
+    val side = sidePx.coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+    val centre = side / 2f
+    val length = side * CAPSULE_LENGTH
+    val width = side * CAPSULE_WIDTH
+    canvas.rotate(-45f, centre, centre)
+    canvas.drawRoundRect(RectF(centre - length / 2, centre - width / 2, centre + length / 2, centre + width / 2), width / 2, width / 2, paint)
+    return bitmap
+}
+
+@Composable
+private fun PillContent(temperature: String, icon: WeatherIconArt, theme: WidgetTheme, location: WidgetLocation = WidgetLocation.App) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val density = context.resources.displayMetrics.density
+    val colors = pillColors(theme)
+    val side: Dp = min(size.width.value, size.height.value).dp
+    val sidePx = (side.value * density).toInt()
+    val tempHeight = side * 0.24f
+    val iconSize = side * 0.34f
+
+    val shape = remember(sidePx) { capsule(sidePx) }
+    val tempBitmap = remember(temperature, sidePx, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.render(
+            context, temperature, (side.value * 0.44f * density).toInt(), (tempHeight.value * density).toInt(),
+            WIDGET_TEXT_ARGB, widthAxis = 100, weightAxis = 300, shadow = false,
         )
-        Spacer(GlanceModifier.width(10.dp))
-        Column(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = temp,
-                style = TextStyle(
-                    color = ColorProvider(Color.White),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                maxLines = 1,
+    }
+    val tempWidth = (tempBitmap.width / density).dp
+    val tempBitmapHeight = (tempBitmap.height / density).dp
+
+    Box(
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, location))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = GlanceModifier.size(side)) {
+            Image(
+                provider = ImageProvider(shape),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(colors.container),
+                modifier = GlanceModifier.fillMaxSize(),
             )
-            if (subtitle.isNotBlank()) {
-                Text(
-                    text = subtitle,
-                    style = TextStyle(
-                        color = ColorProvider(Color(0xB8E0ECFF)),
-                        fontSize = 12.sp,
-                    ),
-                    maxLines = 1,
+            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.6f - tempWidth / 2, top = side * 0.424f - tempBitmapHeight / 2)) {
+                Image(
+                    provider = ImageProvider(tempBitmap),
+                    contentDescription = temperature,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(colors.content),
+                    modifier = GlanceModifier.size(tempWidth, tempBitmapHeight),
+                )
+            }
+            Box(modifier = GlanceModifier.fillMaxSize().padding(start = side * 0.14f, top = side * 0.52f)) {
+                Image(
+                    provider = icon.imageProvider(iconSize),
+                    contentDescription = null,
+                    colorFilter = if (icon.tintable) ColorFilter.tint(colors.content) else null,
+                    modifier = GlanceModifier.size(iconSize),
                 )
             }
         }
     }
-}
-
-class PillWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = PillWidget()
 }

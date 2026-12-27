@@ -1,6 +1,9 @@
 package dev.bizenx.ghaima.weather.provider
 
+import androidx.annotation.StringRes
+import dev.bizenx.ghaima.GhaimaApp
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.WeatherFormat
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.DailyForecast
 import dev.bizenx.ghaima.weather.model.HourlyForecast
@@ -8,6 +11,7 @@ import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherExtras
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -21,6 +25,7 @@ class YandexWeatherProvider : WeatherProvider {
     override val displayName = "Yandex Weather"
     override val requiresApiKey = true
     override val signupUrl = "https://yandex.ru/pogoda/b2b/console/smarthome"
+    override val descriptionRes = R.string.provider_about_yandex
     override val minRefreshMinutes = 50
     override val attributionRes = R.string.weather_attribution_yandex
 
@@ -104,7 +109,7 @@ class YandexWeatherProvider : WeatherProvider {
             sunsetMillis = days.getJSONObject(0).optLong("sunsetTimestamp").takeIf { it > 0 }?.times(1000L),
         )
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).getJSONArray("hours")
                 for (h in 0 until hours.length()) {
@@ -122,7 +127,8 @@ class YandexWeatherProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         return WeatherSnapshot(
             locationName = place?.first.orEmpty(),
@@ -130,7 +136,7 @@ class YandexWeatherProvider : WeatherProvider {
             tempC = now.getDouble("temperature"),
             feelsLikeC = now.getDouble("feelsLike"),
             condition = conditionFor(now.getString("condition")),
-            conditionText = now.getString("condition"),
+            conditionText = GhaimaApp.context.getString(textFor(now.getString("condition"))),
             isDay = isDaytime(nowMillis / 1000L, days.getJSONObject(0), now.optString("icon")),
             humidity = null,
             windKph = now.getDouble("windSpeed"),
@@ -142,7 +148,7 @@ class YandexWeatherProvider : WeatherProvider {
             updatedAt = nowMillis,
             providerId = id,
             extras = extras,
-            daily = daily,
+            daily = daily.withNights(allHours),
         )
     }
 
@@ -197,11 +203,21 @@ class YandexWeatherProvider : WeatherProvider {
         else -> WeatherCondition.UNKNOWN
     }
 
+    @StringRes
+    private fun textFor(code: String): Int = when (code) {
+        "OVERCAST" -> R.string.condition_overcast
+        "LIGHT_RAIN" -> R.string.condition_light_rain
+        "SHOWERS" -> R.string.condition_rain_showers
+        "LIGHT_SNOW" -> R.string.condition_light_snow
+        "SNOWFALL" -> R.string.condition_heavy_snow
+        "THUNDERSTORM_WITH_HAIL" -> R.string.condition_thunderstorm_hail
+        else -> WeatherFormat.conditionLabelRes(conditionFor(code))
+    }
+
     private companion object {
         const val BASE_URL = "https://api.weather.yandex.ru/graphql/query"
         const val KEY_HEADER = "X-Yandex-Weather-Key"
         const val HOUR_S = 60 * 60L
-        const val HOURLY_COUNT = 24
         val AUTH_ERROR = Regex("unauthori[sz]ed|forbidden|api key|invalid key|access denied", RegexOption.IGNORE_CASE)
     }
 }

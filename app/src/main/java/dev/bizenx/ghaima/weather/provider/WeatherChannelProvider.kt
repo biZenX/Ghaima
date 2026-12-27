@@ -1,10 +1,7 @@
-/*
- * Copyright (c) 2026 biZenX
- * License: MIT License
- */
-
 package dev.bizenx.ghaima.weather.provider
 
+import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.MoonPhase
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.DailyForecast
 import dev.bizenx.ghaima.weather.model.HourlyForecast
@@ -12,8 +9,6 @@ import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherExtras
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -25,19 +20,16 @@ class WeatherChannelProvider : WeatherProvider {
     override val displayName = "The Weather Channel"
     override val requiresApiKey = true
     override val signupUrl = "https://www.wunderground.com/member/api-keys"
+    override val descriptionRes = R.string.provider_about_twc
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = requireKey(apiKey)
         return try {
-            val (daily, current, hourly, place) = coroutineScope {
-                val dailyDef = async { JSONObject(get("v3/wx/forecast/daily/15day", location, key)) }
-                val currentDef = async { optional { JSONObject(get("v3/wx/observations/current", location, key)) } }
-                val hourlyDef = async { optional { JSONObject(get("v3/wx/forecast/hourly/2day", location, key)) } }
-                val placeDef = async {
-                    location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
-                }
-                Quad(dailyDef.await(), currentDef.await(), hourlyDef.await(), placeDef.await())
-            }
+            val daily = JSONObject(get("v3/wx/forecast/daily/5day", location, key))
+            // Station-owner keys only cover the daily forecast, so the rest is filled from it when refused.
+            val current = optional { JSONObject(get("v3/wx/observations/current", location, key)) }
+            val hourly = optional { JSONObject(get("v3/wx/forecast/hourly/2day", location, key)) }
+            val place = location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
             parse(place, current, hourly, daily)
         } catch (e: JSONException) {
             throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
@@ -45,8 +37,6 @@ class WeatherChannelProvider : WeatherProvider {
     }
 
     override suspend fun searchCities(query: String, apiKey: String?): List<CityResult> = ProviderHttp.searchCities(query)
-
-    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
     private suspend fun get(path: String, location: WeatherLocation, key: String): String =
         ProviderHttp.get("$BASE_URL/$path?geocode=${location.query}&units=m&language=en-US&format=json&apiKey=${ProviderHttp.encode(key)}")
@@ -66,12 +56,7 @@ class WeatherChannelProvider : WeatherProvider {
         return key
     }
 
-    private fun parse(
-        place: Pair<String, String>?,
-        current: JSONObject?,
-        hourlyJson: JSONObject?,
-        dailyJson: JSONObject,
-    ): WeatherSnapshot {
+    private fun parse(place: Pair<String, String>?, current: JSONObject?, hourlyJson: JSONObject?, dailyJson: JSONObject): WeatherSnapshot {
         val now = System.currentTimeMillis()
         val days = parseDaily(dailyJson)
         if (days.isEmpty()) throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, "No daily forecast")
@@ -84,8 +69,7 @@ class WeatherChannelProvider : WeatherProvider {
         val condition = current.int("iconCode")?.let(::conditionFor)
             ?: nextHour?.condition
             ?: conditionFor(parts?.optJSONArray("iconCode").int(part))
-        val isDay = (current?.optString("dayOrNight") ?: parts?.optJSONArray("dayOrNight")?.optString(part))?.let { it != "N" }
-            ?: nextHour?.isDay ?: true
+        val isDay = (current?.optString("dayOrNight") ?: parts?.optJSONArray("dayOrNight")?.optString(part))?.let { it != "N" } ?: nextHour?.isDay ?: true
         val phrase = current?.optString("wxPhraseLong")?.takeIf { it.isNotBlank() }
             ?: parts?.optJSONArray("wxPhraseLong")?.optString(part)?.takeIf { it.isNotBlank() && it != "null" }
             .orEmpty()
@@ -108,88 +92,79 @@ class WeatherChannelProvider : WeatherProvider {
             updatedAt = now,
             providerId = id,
             extras = WeatherExtras(
-                pressureHpa = current.num("pressureMeanSeaLevel") ?: current.num("pressureAltimeter"),
+                pressureHpa = current.num("pressureMeanSeaLevel"),
                 visibilityKm = current.num("visibility"),
                 dewPointC = current.num("temperatureDewPoint"),
-                cloudCover = current.int("cloudCover") ?: nextHour?.cloudCover,
-                uvIndex = current.num("uvIndex") ?: nextHour?.uvIndex,
+                cloudCover = nextHour?.cloudCover ?: parts?.optJSONArray("cloudCover").int(part),
+                uvIndex = current.num("uvIndex") ?: nextHour?.uvIndex ?: days.first().uvIndex,
                 windGustKph = current.num("windGust") ?: nextHour?.windGustKph,
-                windDirectionDeg = current.num("windDirection") ?: nextHour?.windDirectionDeg,
-                precipitationMm = current.num("precip1Hour") ?: nextHour?.precipitationMm,
+                windDirectionDeg = current.num("windDirection") ?: nextHour?.windDirectionDeg ?: parts?.optJSONArray("windDirection").num(part),
+                precipitationMm = current.num("precip1Hour"),
                 sunriseMillis = days.first().sunriseMillis,
                 sunsetMillis = days.first().sunsetMillis,
+                moonPhase = dailyJson.optJSONArray("moonPhaseDay").num(0)?.let { MoonPhase.fromAgeDays(it) },
             ),
             daily = days,
         )
     }
 
     private fun parseDaily(json: JSONObject): List<DailyForecast> {
-        val highs = json.optJSONArray("calendarDayTemperatureMax") ?: json.optJSONArray("temperatureMax") ?: return emptyList()
-        val lows = json.optJSONArray("calendarDayTemperatureMin") ?: json.optJSONArray("temperatureMin") ?: return emptyList()
-        val validTimes = json.optJSONArray("validTimeLocal") ?: return emptyList()
-        val sunrises = json.optJSONArray("sunriseTimeUtc")
-        val sunsets = json.optJSONArray("sunsetTimeUtc")
+        val times = json.optJSONArray("validTimeLocal") ?: return emptyList()
         val parts = json.optJSONArray("daypart")?.optJSONObject(0)
-        val iconCodes = parts?.optJSONArray("iconCode")
-        val precipChances = parts?.optJSONArray("precipChance")
-        val qpf = json.optJSONArray("qpf")
-        val qpfSnow = json.optJSONArray("qpfSnow")
-
-        return buildList {
-            for (i in 0 until validTimes.length()) {
-                val dayMillis = localMidnight(validTimes.optString(i)) ?: continue
-                val hi = highs.num(i) ?: continue
-                val lo = lows.num(i) ?: continue
-                val dayIdx = i * 2
-                val nightIdx = dayIdx + 1
-                val icon = iconCodes.int(dayIdx) ?: iconCodes.int(nightIdx)
-                val rain = maxOf(precipChances.int(dayIdx) ?: 0, precipChances.int(nightIdx) ?: 0)
-                add(
-                    DailyForecast(
-                        dayMillis = dayMillis,
-                        highC = hi,
-                        lowC = lo,
-                        condition = conditionFor(icon),
-                        chanceOfRain = rain,
-                        precipitationMm = qpf.num(i),
-                        snowfallCm = qpfSnow.num(i),
-                        sunriseMillis = sunrises.long(i)?.times(1000L),
-                        sunsetMillis = sunsets.long(i)?.times(1000L),
-                    ),
-                )
-            }
+        val maxes = json.optJSONArray("calendarDayTemperatureMax") ?: json.optJSONArray("temperatureMax")
+        val mins = json.optJSONArray("calendarDayTemperatureMin") ?: json.optJSONArray("temperatureMin")
+        return (0 until times.length()).mapNotNull { i ->
+            val dayMillis = localMidnight(times.optString(i)) ?: return@mapNotNull null
+            val high = maxes.num(i) ?: return@mapNotNull null
+            val low = mins.num(i) ?: return@mapNotNull null
+            val day = i * 2
+            val night = day + 1
+            val icons = parts?.optJSONArray("iconCode")
+            val chances = parts?.optJSONArray("precipChance")
+            DailyForecast(
+                dayMillis = dayMillis,
+                highC = high,
+                lowC = low,
+                condition = conditionFor(icons.int(day) ?: icons.int(night)),
+                chanceOfRain = maxOf(chances.int(day) ?: 0, chances.int(night) ?: 0),
+                precipitationMm = json.optJSONArray("qpf").num(i),
+                snowfallCm = json.optJSONArray("qpfSnow").num(i),
+                windMaxKph = listOfNotNull(parts?.optJSONArray("windSpeed").num(day), parts?.optJSONArray("windSpeed").num(night)).maxOrNull(),
+                windDirectionDeg = parts?.optJSONArray("windDirection").num(day) ?: parts?.optJSONArray("windDirection").num(night),
+                uvIndex = parts?.optJSONArray("uvIndex").num(day) ?: parts?.optJSONArray("uvIndex").num(night),
+                sunriseMillis = json.optJSONArray("sunriseTimeUtc").long(i)?.times(1000L),
+                sunsetMillis = json.optJSONArray("sunsetTimeUtc").long(i)?.times(1000L),
+                nightCondition = icons.int(night)?.let(::conditionFor),
+            )
         }
     }
 
     private fun parseHourly(json: JSONObject): List<HourlyForecast> {
         val times = json.optJSONArray("validTimeUtc") ?: return emptyList()
-        val temps = json.optJSONArray("temperature") ?: return emptyList()
-        return buildList {
-            for (i in 0 until times.length()) {
-                val time = times.long(i)?.times(1000L) ?: continue
-                val temp = temps.num(i) ?: continue
-                add(
-                    HourlyForecast(
-                        timeMillis = time,
-                        tempC = temp,
-                        condition = conditionFor(json.optJSONArray("iconCode").int(i)),
-                        isDay = json.optJSONArray("dayOrNight")?.optString(i) != "N",
-                        chanceOfRain = json.optJSONArray("precipChance").int(i) ?: 0,
-                        precipitationMm = json.optJSONArray("qpf").num(i),
-                        snowfallCm = json.optJSONArray("qpfSnow").num(i),
-                        feelsLikeC = json.optJSONArray("temperatureFeelsLike").num(i),
-                        humidity = json.optJSONArray("relativeHumidity").int(i),
-                        windKph = json.optJSONArray("windSpeed").num(i),
-                        windGustKph = json.optJSONArray("windGust").num(i),
-                        windDirectionDeg = json.optJSONArray("windDirection").num(i),
-                        uvIndex = json.optJSONArray("uvIndex").num(i),
-                        cloudCover = json.optJSONArray("cloudCover").int(i),
-                    ),
-                )
-            }
+        val temps = json.optJSONArray("temperature")
+        return (0 until times.length()).mapNotNull { i ->
+            val time = times.long(i) ?: return@mapNotNull null
+            val temp = temps.num(i) ?: return@mapNotNull null
+            HourlyForecast(
+                timeMillis = time * 1000L,
+                tempC = temp,
+                condition = conditionFor(json.optJSONArray("iconCode").int(i)),
+                isDay = json.optJSONArray("dayOrNight")?.optString(i) != "N",
+                chanceOfRain = json.optJSONArray("precipChance").int(i) ?: 0,
+                precipitationMm = json.optJSONArray("qpf").num(i),
+                snowfallCm = json.optJSONArray("qpfSnow").num(i),
+                feelsLikeC = json.optJSONArray("temperatureFeelsLike").num(i),
+                humidity = json.optJSONArray("relativeHumidity").int(i),
+                windKph = json.optJSONArray("windSpeed").num(i),
+                windGustKph = json.optJSONArray("windGust").num(i),
+                windDirectionDeg = json.optJSONArray("windDirection").num(i),
+                uvIndex = json.optJSONArray("uvIndex").num(i),
+                cloudCover = json.optJSONArray("cloudCover").int(i),
+            )
         }
     }
 
+    // Today's daytime half is null once the afternoon has passed, so the first filled daypart is the current one.
     private fun firstPart(parts: JSONObject?): Int {
         val icons = parts?.optJSONArray("iconCode") ?: return 0
         return (0 until icons.length()).firstOrNull { !icons.isNull(it) } ?: 0

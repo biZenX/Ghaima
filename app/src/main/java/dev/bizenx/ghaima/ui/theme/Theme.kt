@@ -10,7 +10,6 @@
 package dev.bizenx.ghaima.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -18,12 +17,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import dev.bizenx.ghaima.data.repository.AppLanguage
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.bizenx.ghaima.utils.HapticUtil
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 
@@ -43,7 +38,7 @@ private val LightColorScheme =
 
 @Composable
 fun GhaimaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = isAppInDarkTheme(),
     pitchBlackTheme: Boolean = false,
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
@@ -85,15 +80,12 @@ fun GhaimaTheme(
             else -> LightColorScheme
         }
 
-    // Honor the user's System Font preference reactively; otherwise use Ghaima's unified font family.
-    val context = LocalContext.current
-    val useSystemFont = isSystemFontEnabled()
-    val typography = if (useSystemFont) Typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Default) else Typography
-    val gatedHaptics = HapticUtil.gate(context, LocalHapticFeedback.current)
+    SystemBarsAppearance(darkTheme)
+    val gatedHaptics = HapticUtil.gate(LocalContext.current, LocalHapticFeedback.current)
     CompositionLocalProvider(LocalHapticFeedback provides gatedHaptics) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography,
+            typography = AppTypography,
             shapes = Shapes,
             content = content,
         )

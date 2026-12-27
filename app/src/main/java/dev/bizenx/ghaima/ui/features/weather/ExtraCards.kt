@@ -1,5 +1,7 @@
 package dev.bizenx.ghaima.ui.features.weather
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -17,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +42,7 @@ import dev.bizenx.ghaima.weather.extra.ForecastConfidence
 import dev.bizenx.ghaima.weather.extra.InsightData
 import dev.bizenx.ghaima.weather.extra.MarineData
 import dev.bizenx.ghaima.weather.extra.RiverData
+import dev.bizenx.ghaima.weather.localized
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -89,7 +92,7 @@ private fun ExtraCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(painterResource(iconRes), contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-                    Text(stringResource(title), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(title), color = palette.onBase, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 }
                 content()
             }
@@ -109,6 +112,7 @@ private fun DetailGrid(details: List<Detail>, palette: WeatherPalette) {
 
 @Composable
 fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val loaded = rememberExtra(snapshot) { ExtraRepository.marine(it) }
     val shown = remember { mutableStateOf<MarineData?>(null) }
     loaded?.let { shown.value = it }
@@ -117,11 +121,11 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
         DetailGrid(
             buildList {
                 marine.waveHeightM?.let {
-                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f m".format(it) + (marine.waveDirectionDeg?.let { d -> " ${windDirectionWords(d)}" } ?: "")))
+                    add(Detail(WeatherDetailSlot.HUMIDITY, R.string.marine_waves, "%.1f ${WeatherFormat.unit(context, "m")}".format(it).localized() + (marine.waveDirectionDeg?.let { d -> " ${compass(d, context)}" } ?: "")))
                 }
-                marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} s")) }
-                marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f m".format(it))) }
-                marine.seaTemperatureC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.marine_sea_temperature, units.temperature(it))) }
+                marine.wavePeriodS?.let { add(Detail(WeatherDetailSlot.WIND, R.string.marine_period, "${it.roundToInt()} ${WeatherFormat.unit(context, "s")}")) }
+                marine.swellHeightM?.let { add(Detail(WeatherDetailSlot.GUSTS, R.string.marine_swell, "%.1f ${WeatherFormat.unit(context, "m")}".format(it).localized())) }
+                marine.seaTemperatureC?.let { add(Detail(WeatherDetailSlot.DEW_POINT, R.string.marine_sea_temperature, WeatherFormat.temperature(it, units.temperature))) }
             },
             palette,
         )
@@ -130,6 +134,7 @@ fun MarineSection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: Weath
 
 @Composable
 fun RiverSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val loaded = rememberExtra(snapshot) { ExtraRepository.river(it) }
     val shown = remember { mutableStateOf<RiverData?>(null) }
     loaded?.let { shown.value = it }
@@ -137,8 +142,8 @@ fun RiverSection(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier: M
         val river = shown.value ?: return@ExtraCard
         DetailGrid(
             listOf(
-                Detail(WeatherDetailSlot.HUMIDITY, R.string.river_today, "${river.todayM3s.roundToInt()} m³/s"),
-                Detail(WeatherDetailSlot.PRECIPITATION, R.string.river_peak, "${river.peakM3s.roundToInt()} m³/s · ${dayName(river.peakDayMillis)}"),
+                Detail(WeatherDetailSlot.HUMIDITY, R.string.river_today, "${river.todayM3s.roundToInt()} ${WeatherFormat.unit(context, "m³/s")}".localized()),
+                Detail(WeatherDetailSlot.PRECIPITATION, R.string.river_peak, "${river.peakM3s.roundToInt()} ${WeatherFormat.unit(context, "m³/s")} · ${dayName(river.peakDayMillis)}".localized()),
             ),
             palette,
         )
@@ -152,7 +157,7 @@ internal fun vsUsualDetail(context: Context, snapshot: WeatherSnapshot, units: W
     val normal = insight?.normalHighC ?: return null
     val diff = snapshot.todayHighC() - normal
     val delta = if (units.temperature == TemperatureUnit.FAHRENHEIT) abs(diff) * 9 / 5 else abs(diff)
-    val amount = "${delta.roundToInt()}°"
+    val amount = "${delta.roundToInt()}°".localized()
     val text = when {
         abs(diff) < 1 -> context.getString(R.string.insight_normal)
         diff > 0 -> context.getString(R.string.insight_warmer, amount)
@@ -169,9 +174,9 @@ fun ConfidencePill(snapshot: WeatherSnapshot, palette: WeatherPalette, modifier:
         confidence?.let { shown.value = it }
         val level = shown.value ?: return@AnimatedVisibility
         val label = when (level) {
-            ForecastConfidence.HIGH -> R.string.pollen_level_high
-            ForecastConfidence.MEDIUM -> R.string.aqi_moderate
-            ForecastConfidence.LOW -> R.string.pollen_level_low
+            ForecastConfidence.HIGH -> R.string.confidence_high
+            ForecastConfidence.MEDIUM -> R.string.confidence_medium
+            ForecastConfidence.LOW -> R.string.confidence_low
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Surface(color = palette.card, contentColor = palette.onBaseMuted, shape = CircleShape) {

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <include domain="sharedpref" path="." />
-    <!-- Exclude API keys and sensitive credentials from cloud backup -->
-    <exclude domain="sharedpref" path="ghaima_secrets.xml" />
+    <exclude domain="sharedpref" path="ghaima_api_keys.xml" />
 </full-backup-content>

@@ -22,11 +22,12 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.DemoMode
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.components.menus.SegmentedDropdownMenuItem
@@ -58,6 +60,8 @@ import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.provider.ProviderHttp
 import dev.bizenx.ghaima.weather.provider.WeatherProviderException
 import dev.bizenx.ghaima.weather.provider.WeatherProviders
+import dev.bizenx.ghaima.weather.scene.SceneCatalog
+import dev.bizenx.ghaima.weather.scene.nearestTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -105,7 +109,8 @@ fun LocationsBottomSheet(
     onDismissRequest: () -> Unit,
     onSelectCurrent: () -> Unit,
     onSelectPlace: (WeatherPlace) -> Unit,
-    onTopChanged: (Float) -> Unit,
+    onTopChanged: (Float) -> Unit = {},
+    isSelected: ((WeatherPlace?) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -117,8 +122,11 @@ fun LocationsBottomSheet(
         val apiKey = settings.getWeatherApiKey("weatherapi")
         WeatherProviders.resolve(settings.getWeatherProvider(), apiKey)
     }
-    val deviceSelected = remember { settings.getWeatherLocationMode() != "manual" }
+    val appOnDevice = remember { settings.getWeatherLocationMode() != "manual" }
     val manualLocation = remember { settings.getWeatherManualLocation() }
+    fun selected(place: WeatherPlace?): Boolean = isSelected?.invoke(place)
+        ?: if (place == null) appOnDevice else !appOnDevice && manualLocation?.let { place.sameSpotAs(it.first, it.second) } == true
+    val deviceSelected = selected(null)
     val hasLocationPermission = remember { DeviceLocationSource.hasPermission(context) }
 
     var deviceLocation by remember { mutableStateOf<WeatherLocation?>(null) }
@@ -128,6 +136,13 @@ fun LocationsBottomSheet(
     var results by remember { mutableStateOf<List<CityResult>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<Int?>(null) }
+
+    val scenes by SceneCatalog.scenes.collectAsState()
+    val showScenes = remember { settings.isLocationSceneEnabled() }
+    val rankedResults = remember(results, scenes) {
+        results.map { it to (showScenes && scenes.nearestTo(it.latitude, it.longitude) != null) }.sortedByDescending { it.second }
+    }
+    LaunchedEffect(Unit) { SceneCatalog.load(context) }
 
     DisposableEffect(Unit) {
         onDispose { onTopChanged(Float.NaN) }
@@ -272,7 +287,7 @@ fun LocationsBottomSheet(
                                 PlaceRow(
                                     place = place,
                                     iconRes = R.drawable.rounded_location_on_24,
-                                    selected = manualLocation?.let { !deviceSelected && place.sameSpotAs(it.first, it.second) } == true,
+                                    selected = selected(place),
                                     onClick = { choose(place) },
                                     menu = {
                                         SegmentedDropdownMenuItem(
@@ -294,7 +309,7 @@ fun LocationsBottomSheet(
                                 PlaceRow(
                                     place = place,
                                     iconRes = R.drawable.rounded_history_24,
-                                    selected = manualLocation?.let { !deviceSelected && place.sameSpotAs(it.first, it.second) } == true,
+                                    selected = selected(place),
                                     onClick = { choose(place) },
                                     menu = {
                                         SegmentedDropdownMenuItem(
@@ -317,10 +332,10 @@ fun LocationsBottomSheet(
                     }
                 }
             } else {
-                if (results.isNotEmpty()) {
+                if (rankedResults.isNotEmpty()) {
                     item {
                         RoundedCardContainer {
-                            results.forEach { city ->
+                            rankedResults.forEach { (city, hasScene) ->
                                 val place = WeatherPlace.from(city)
                                 val isSaved = saved.any { it.id == place.id }
                                 IconToggleItem(
@@ -331,21 +346,31 @@ fun LocationsBottomSheet(
                                     showToggle = false,
                                     onClick = { choose(place) },
                                     trailingContent = {
-                                        IconButton(
-                                            onClick = {
-                                                HapticUtil.performVirtualKeyHaptic(view)
-                                                toggleSaved(place)
-                                            },
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(
-                                                    if (isSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
-                                                ),
-                                                contentDescription = stringResource(
-                                                    if (isSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
-                                                ),
-                                                tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (hasScene) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.rounded_globe_24),
+                                                    contentDescription = stringResource(R.string.location_has_scene),
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    HapticUtil.performVirtualKeyHaptic(view)
+                                                    toggleSaved(place)
+                                                },
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(
+                                                        if (isSaved) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
+                                                    ),
+                                                    contentDescription = stringResource(
+                                                        if (isSaved) R.string.weather_place_remove_saved else R.string.weather_place_save,
+                                                    ),
+                                                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                         }
                                     },
                                 )
@@ -370,7 +395,7 @@ fun LocationsBottomSheet(
 }
 
 @Composable
-private fun LocationSearchField(
+internal fun LocationSearchField(
     query: String,
     searching: Boolean,
     onQueryChange: (String) -> Unit,
@@ -437,8 +462,8 @@ private fun PlaceRow(
     val parts = place.label.split(", ", limit = 2)
     IconToggleItem(
         iconRes = iconRes,
-        title = place.name,
-        description = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
+        title = DemoMode.name(place.name),
+        description = parts.getOrNull(1)?.let { DemoMode.region(it) }?.takeIf { it.isNotBlank() },
         showToggle = false,
         onClick = onClick,
         trailingContent = if (selected) {

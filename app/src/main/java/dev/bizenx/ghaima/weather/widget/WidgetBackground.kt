@@ -3,15 +3,22 @@ package dev.bizenx.ghaima.weather.widget
 import android.content.Context
 import androidx.annotation.StringRes
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.utils.DeviceUtils
 
 enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
     NONE("none", R.string.widget_bg_none),
     AMBIENT("ambient", R.string.widget_bg_ambient),
     MATERIAL("material", R.string.widget_bg_material),
+    BLUR("blur", R.string.widget_bg_blur),
     ;
 
+    // Draws its own surface, so content takes the theme colours rather than white.
+    val plated: Boolean get() = this == MATERIAL || this == BLUR
+
     companion object {
-        fun fromId(id: String?): WidgetBackground = entries.firstOrNull { it.id == id } ?: NONE
+        val available: List<WidgetBackground> get() = entries.filter { it != BLUR || DeviceUtils.supportsWidgetBlur }
+
+        fun fromId(id: String?): WidgetBackground = available.firstOrNull { it.id == id } ?: NONE
     }
 }
 
@@ -26,30 +33,29 @@ enum class WidgetForecast(val id: String, @StringRes val labelRes: Int) {
     }
 }
 
-// Each placed widget remembers its own background and forecast row.
-class WidgetConfigStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("ghaima_widget_prefs", Context.MODE_PRIVATE).also { target ->
-        if (target.all.isEmpty()) {
-            val legacy = context.applicationContext.getSharedPreferences("overcast_widget_prefs", Context.MODE_PRIVATE)
-            val entries = legacy.all
-            if (entries.isNotEmpty()) {
-                val editor = target.edit()
-                entries.forEach { (k, v) ->
-                    when (v) {
-                        is String -> editor.putString(k, v)
-                        is Float -> editor.putFloat(k, v)
-                        is Int -> editor.putInt(k, v)
-                        is Boolean -> editor.putBoolean(k, v)
-                        is Long -> editor.putLong(k, v)
-                    }
-                }
-                editor.apply()
-                legacy.edit().clear().apply()
-            }
-        }
-    }
+enum class WidgetTheme(val id: String, @StringRes val labelRes: Int) {
+    SYSTEM("system", R.string.widget_theme_system),
+    LIGHT("light", R.string.widget_theme_light),
+    DARK("dark", R.string.widget_theme_dark),
+    ;
 
-    fun background(appWidgetId: Int): WidgetBackground = WidgetBackground.fromId(prefs.getString(key(appWidgetId), null))
+    companion object {
+        fun fromId(id: String?): WidgetTheme = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
+// Each placed widget remembers its own location, background and forecast row.
+class WidgetConfigStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("ghaima_widget_prefs", Context.MODE_PRIVATE)
+
+    fun background(appWidgetId: Int, default: WidgetBackground = WidgetBackground.NONE): WidgetBackground =
+        prefs.getString(key(appWidgetId), null)?.let(WidgetBackground::fromId) ?: default
+
+    fun theme(appWidgetId: Int): WidgetTheme = WidgetTheme.fromId(prefs.getString("theme_$appWidgetId", null))
+
+    fun setTheme(appWidgetId: Int, theme: WidgetTheme) {
+        prefs.edit().putString("theme_$appWidgetId", theme.id).apply()
+    }
 
     fun setBackground(appWidgetId: Int, background: WidgetBackground) {
         prefs.edit().putString(key(appWidgetId), background.id).apply()
@@ -61,29 +67,27 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putString("forecast_$appWidgetId", forecast.id).apply()
     }
 
-    
+    fun animate(appWidgetId: Int): Boolean = prefs.getBoolean("animate_$appWidgetId", false)
+
+    fun setAnimate(appWidgetId: Int, animate: Boolean) {
+        prefs.edit().putBoolean("animate_$appWidgetId", animate).apply()
+    }
+
     fun spacing(appWidgetId: Int): Float? = prefs.getFloat("spacing_$appWidgetId", Float.NaN).takeUnless { it.isNaN() }
 
     fun setSpacing(appWidgetId: Int, spacing: Float) {
         prefs.edit().putFloat("spacing_$appWidgetId", spacing).apply()
     }
 
-    fun locationName(appWidgetId: Int): String? =
-        prefs.getString("location_$appWidgetId", null)?.takeIf { it.isNotBlank() }
+    fun location(appWidgetId: Int): WidgetLocation = WidgetLocation.decode(prefs.getString("location_$appWidgetId", null))
 
-    fun setLocationName(appWidgetId: Int, name: String?) {
-        val editor = prefs.edit()
-        if (name.isNullOrBlank()) editor.remove("location_$appWidgetId") else editor.putString("location_$appWidgetId", name)
-        editor.apply()
+    fun setLocation(appWidgetId: Int, location: WidgetLocation) {
+        prefs.edit().putString("location_$appWidgetId", WidgetLocation.encode(location)).apply()
     }
 
     fun remove(appWidgetId: Int) {
-        prefs.edit()
-            .remove(key(appWidgetId))
-            .remove("forecast_$appWidgetId")
-            .remove("spacing_$appWidgetId")
-            .remove("location_$appWidgetId")
-            .apply()
+        prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
+            .remove("location_$appWidgetId").remove("animate_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

@@ -5,6 +5,8 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import dev.bizenx.ghaima.utils.CompatibilityMode
 import dev.bizenx.ghaima.weather.effects.EffectQuality
+import dev.bizenx.ghaima.weather.effects.FPS_MAX
+import dev.bizenx.ghaima.weather.effects.ambientTicks
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -14,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -37,22 +38,9 @@ private object RainOnGlassApi33 {
     @Composable
     fun apply(modifier: Modifier, intensity: () -> Float, slant: () -> Float, density: Float, light: () -> Offset): Modifier {
         val shader = remember { runCatching { RuntimeShader(SOURCE) }.getOrNull() } ?: return modifier
-        val accessibility = rememberAccessibilityGlassState()
-        if (accessibility.reduceTransparency) return modifier
-        val time = remember { mutableFloatStateOf(if (accessibility.reduceMotion) 4.2f else 0f) }
-        LaunchedEffect(accessibility.reduceMotion) {
-            if (accessibility.reduceMotion) {
-                time.floatValue = 4.2f // Clean static refracting rain droplets when reduceMotion is active
-                return@LaunchedEffect
-            }
-            val start = withFrameNanos { it }
-            var last = start
-            while (true) {
-                val frame = withFrameNanos { it }
-                if (frame - last < EffectQuality.MIN_FRAME_NS) continue
-                last = frame
-                time.floatValue = (frame - start) / 1_000_000_000f
-            }
+        val time = remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(Unit) {
+            ambientTicks({ FPS_MAX }, time.floatValue) { now, _, _ -> time.floatValue = now }
         }
         return modifier.graphicsLayer {
             shader.setFloatUniform("resolution", size.width, size.height)

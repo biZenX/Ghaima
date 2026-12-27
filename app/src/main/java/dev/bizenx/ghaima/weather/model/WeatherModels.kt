@@ -1,7 +1,10 @@
 package dev.bizenx.ghaima.weather.model
 
 import androidx.annotation.Keep
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.abs
 
 @Keep
 enum class WeatherCondition {
@@ -47,6 +50,7 @@ data class CityResult(
     val country: String,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String = "",
 ) {
     val label: String get() = listOf(name, region, country).filter { it.isNotBlank() }.distinct().joinToString(", ")
 }
@@ -89,6 +93,7 @@ data class DailyForecast(
     val uvIndex: Double? = null,
     val sunriseMillis: Long? = null,
     val sunsetMillis: Long? = null,
+    val nightCondition: WeatherCondition? = null,
 )
 
 @Keep
@@ -122,7 +127,19 @@ data class WeatherAlert(
     val description: String,
     val effectiveMillis: Long?,
     val expiresMillis: Long?,
+    val source: String? = null,
+    private val knownKind: AlertKind? = null,
+    private val knownLevel: AlertLevel? = null,
 ) {
+    val kind: AlertKind
+        get() = knownKind ?: AlertKind.fromText(event).takeIf { it != AlertKind.OTHER } ?: AlertKind.fromText(headline)
+
+    val level: AlertLevel
+        get() = knownLevel ?: AlertLevel.fromText(headline) ?: AlertLevel.fromText(event) ?: AlertLevel.of(severity)
+
+    val isUrgent: Boolean
+        get() = severity.isSevere || level >= AlertLevel.ORANGE
+
     fun isActive(now: Long): Boolean = expiresMillis == null || expiresMillis > now
 }
 
@@ -146,12 +163,42 @@ data class WeatherSnapshot(
     val providerId: String,
     val extras: WeatherExtras? = null,
     val daily: List<DailyForecast>? = null,
-    /** The place's own zone, so its hours are shown in its time and not the phone's. */
-    val timeZoneId: String? = null,
+    val zoneId: String? = null,
+    // Language of provider wording, persisted with the forecast for offline display.
+    val conditionTextLanguage: String? = null,
 ) {
     fun activeAlerts(now: Long = System.currentTimeMillis()): List<WeatherAlert> = alerts.filter { it.isActive(now) }
 
     fun upcomingHours(now: Long = System.currentTimeMillis()): List<HourlyForecast> = hourly.filter { it.timeMillis + HOUR_MS > now }
+
+    // Some providers forecast in steps of three hours or more, so an entry lasts until the next one starts.
+    private fun forecastIndexAt(now: Long): Int? {
+        val index = hourly.indexOfLast { it.timeMillis <= now }.takeIf { it >= 0 } ?: return null
+        val start = hourly[index].timeMillis
+        val length = when {
+            index < hourly.lastIndex -> hourly[index + 1].timeMillis - start
+            index > 0 -> start - hourly[index - 1].timeMillis
+            else -> HOUR_MS
+        }
+        return index.takeIf { now < start + length.coerceIn(HOUR_MS, MAX_FORECAST_STEP_MS) }
+    }
+
+    private fun forecastAt(now: Long, value: (HourlyForecast) -> Double?): Double? {
+        val index = forecastIndexAt(now) ?: return null
+        val from = value(hourly[index]) ?: return null
+        val next = hourly.getOrNull(index + 1) ?: return from
+        val to = value(next) ?: return from
+        val progress = (now - hourly[index].timeMillis).toDouble() / (next.timeMillis - hourly[index].timeMillis)
+        return from + (to - from) * progress.coerceIn(0.0, 1.0)
+    }
+
+    // Starts from the measured value and eases onto the forecast, so an early miss never shows up as a jump.
+    private fun projected(now: Long, measured: Double, value: (HourlyForecast) -> Double?): Double? {
+        val forecast = forecastAt(now, value) ?: return null
+        val miss = forecastAt(updatedAt, value)?.let { measured - it } ?: 0.0
+        val remaining = 1.0 - abs(now - updatedAt).toDouble() / BLEND_MS
+        return forecast + miss * remaining.coerceIn(0.0, 1.0)
+    }
 
     fun todayHighC(now: Long = System.currentTimeMillis()): Double = todayEntry(now)?.highC ?: highC
 
@@ -162,24 +209,45 @@ data class WeatherSnapshot(
 
     fun upcomingDays(now: Long = System.currentTimeMillis()): List<DailyForecast> = daily.orEmpty().filter { it.dayMillis + DAY_MS > now }
 
-    /**
-     * Day or night at [now], from the sun times the forecast carries rather than a flag on the
-     * current conditions: the hero, the sky and the hourly row then cannot disagree.
-     */
     fun isDayAt(now: Long = System.currentTimeMillis()): Boolean {
-        val days = daily.orEmpty()
-        if (days.isEmpty()) return isDay
-        val day = days.lastOrNull { it.dayMillis <= now } ?: days.first()
-        val sunrise = day.sunriseMillis
-        val sunset = day.sunsetMillis
-        if (sunrise == null || sunset == null || sunset <= sunrise) return isDay
-        return now in sunrise until sunset
+        val todayDaily = daily?.firstOrNull { it.dayMillis <= now && it.dayMillis + DAY_MS > now }
+        val sunrise = todayDaily?.sunriseMillis ?: extras?.sunriseMillis
+        val sunset = todayDaily?.sunsetMillis ?: extras?.sunsetMillis
+        if (sunrise != null && sunset != null) {
+            val shift = Math.floorDiv(now - sunrise, DAY_MS) * DAY_MS
+            val r = sunrise + shift
+            val s = sunset + shift
+            return now in r..s
+        }
+        forecastIndexAt(now)?.let { return hourly[it].isDay }
+        val zone = zoneId?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault()
+        val hour = Calendar.getInstance(zone).apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
+        return hour in 6..18
     }
 
-    fun timeZone(): java.util.TimeZone =
-        timeZoneId?.let { runCatching { java.util.TimeZone.getTimeZone(it) }.getOrNull() }
-            ?.takeIf { it.id == timeZoneId }
-            ?: java.util.TimeZone.getDefault()
+    // The last fetched weather moved along its own forecast to another time, or kept as it is where the forecast has no entry.
+    fun atTime(now: Long, conditionLabel: (WeatherCondition) -> String): WeatherSnapshot {
+        val base = copy(isDay = isDayAt(now), highC = todayHighC(now), lowC = todayLowC(now))
+        val entry = forecastIndexAt(now)?.let { hourly[it] } ?: return base
+        val temp = projected(now, tempC) { it.tempC } ?: tempC
+        val moved = base.copy(
+            tempC = temp,
+            feelsLikeC = projected(now, feelsLikeC) { it.feelsLikeC } ?: (temp + feelsLikeC - tempC),
+        )
+        if (abs(now - updatedAt) < MEASURED_FRESH_MS) return moved
+        val wind = entry.windKph ?: windKph
+        return moved.copy(
+            condition = entry.condition,
+            conditionText = if (entry.condition == condition) conditionText else conditionLabel(entry.condition),
+            humidity = entry.humidity ?: humidity,
+            windKph = wind,
+            chanceOfRain = entry.chanceOfRain,
+            extras = extras?.copy(
+                windGustKph = entry.windGustKph ?: extras.windGustKph?.takeIf { it >= wind },
+                windDirectionDeg = entry.windDirectionDeg ?: extras.windDirectionDeg,
+            ),
+        )
+    }
 }
 
 sealed interface WeatherError {
@@ -200,3 +268,6 @@ data class WeatherState(
 
 private const val HOUR_MS = 60 * 60_000L
 private const val DAY_MS = 24 * HOUR_MS
+private const val MEASURED_FRESH_MS = 30 * 60_000L
+private const val BLEND_MS = 2 * HOUR_MS
+private const val MAX_FORECAST_STEP_MS = 6 * HOUR_MS

@@ -44,10 +44,11 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -69,6 +72,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -80,35 +86,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.core.content.FileProvider
-import dev.bizenx.ghaima.data.repository.AppLanguage
+import dev.bizenx.ghaima.weather.conditionLabel
+import dev.bizenx.ghaima.weather.localizedConditionText
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.core.sheets.GhaimaBottomSheet
 import dev.bizenx.ghaima.ui.theme.GhaimaTheme
 import dev.bizenx.ghaima.utils.HapticUtil
+import dev.bizenx.ghaima.weather.DemoMode
 import dev.bizenx.ghaima.weather.TemperatureUnit
 import dev.bizenx.ghaima.weather.WeatherFormat
+import dev.bizenx.ghaima.weather.WeatherTime
 import dev.bizenx.ghaima.weather.WeatherUnits
 import dev.bizenx.ghaima.weather.effects.WeatherEffectSpec
 import dev.bizenx.ghaima.weather.effects.drawWeatherEffectsStill
+import dev.bizenx.ghaima.weather.localized
 import dev.bizenx.ghaima.weather.model.HourlyForecast
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
-import dev.bizenx.ghaima.weather.scene.SceneType
+import dev.bizenx.ghaima.weather.scene.LocationScene
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.util.lerp
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val CARD_WIDTH_PX = 1080
 private val CARD_WIDTH = 360.dp
@@ -388,29 +393,29 @@ private fun CardPreview(layer: GraphicsLayer, widthFraction: Float, content: @Co
 }
 
 private fun hourLabel(context: Context, millis: Long): String =
-    (if (DateUtils.isToday(millis)) "" else dayName(millis) + " ") + formatHour(context, millis)
+    (if (WeatherTime.isToday(millis)) "" else dayName(millis) + " ") + formatHour(context, millis)
 
 private fun cacheForSharing(context: Context, bitmap: Bitmap): Uri {
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
-    val file = File(dir, "${context.getString(R.string.app_slug)}-weather.png")
+    val file = File(dir, "ghaima-weather.png")
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }
 
 private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
-    val name = "${context.getString(R.string.app_slug)}-${System.currentTimeMillis()}.png"
+    val name = "Ghaima-${System.currentTimeMillis()}.png"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/${context.getString(R.string.app_slug)}")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Ghaima")
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
         return resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
     }
     @Suppress("DEPRECATION")
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), context.getString(R.string.app_slug)).apply { mkdirs() }
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Ghaima").apply { mkdirs() }
     val file = File(dir, name)
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
@@ -418,11 +423,11 @@ private fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
 }
 
 @Composable
-private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: SceneType?, extras: Set<String>) {
+private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: LocationScene?, extras: Set<String>) {
     val context = LocalContext.current
     val snapshot = moment.snapshot
     val palette = moment.palette
-    fun temp(celsius: Double) = units.temperature(celsius)
+    fun temp(celsius: Double) = WeatherFormat.temperature(celsius, units.temperature)
     val temperature = if (units.temperature == TemperatureUnit.FAHRENHEIT) snapshot.tempC * 9 / 5 + 32 else snapshot.tempC
     Box(
         Modifier
@@ -439,7 +444,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
         SkyBody(snapshot, { moment.timeMillis }, { 0f })
         if (scene != null && ShareExtra.LANDSCAPE.name in extras) {
             Image(
-                painter = painterResource(scene.drawableRes),
+                painter = rememberScenePainter(scene),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),
@@ -458,34 +463,33 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             )
         }
         if (ShareExtra.EFFECTS.name in extras) {
-            Canvas(Modifier.fillMaxSize()) { drawWeatherEffectsStill(moment.effectSpec, strength = 1.7f, areaScale = 1f) }
+            Canvas(Modifier.fillMaxSize()) {
+                val sun = skySunAnchor(snapshot, moment.timeMillis, Size(size.width, SKY_HEIGHT.toPx()))
+                drawWeatherEffectsStill(moment.effectSpec, strength = 1.7f, areaScale = 1f, anchor = sun)
+            }
         }
         Column(Modifier.fillMaxSize().padding(28.dp)) {
             Text(
-                snapshot.locationName,
+                DemoMode.name(snapshot.locationName),
                 color = palette.onBase,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
             Text(
-                SimpleDateFormat("EEEE, d MMMM", AppLanguage.locale(AppLanguage.state.value)).format(Date(moment.timeMillis)) +
+                WeatherTime.formatter("EEEE, d MMMM").format(Date(moment.timeMillis)) +
                     if (moment.timeMillis > System.currentTimeMillis() + 30 * 60_000L) " · ${formatHour(context, moment.timeMillis)}" else "",
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${temperature.roundToInt()}°",
+                "${temperature.roundToInt()}°".localized(),
                 color = palette.onBase,
                 style = TextStyle(fontFamily = temperatureFont(100, 250), fontSize = 150.sp, lineHeight = 150.sp),
             )
-            Text(displayCondition(context, snapshot.condition, snapshot.conditionText), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
+            Text(localizedConditionText(LocalContext.current, snapshot), color = palette.onBase, style = MaterialTheme.typography.headlineSmall)
             Text(
-                stringResource(
-                    R.string.weather_high_low,
-                    temp(snapshot.todayHighC(moment.timeMillis)),
-                    temp(snapshot.todayLowC(moment.timeMillis)),
-                ),
+                stringResource(R.string.weather_high_low, temp(snapshot.todayHighC(moment.timeMillis)), temp(snapshot.todayLowC(moment.timeMillis))),
                 color = palette.onBaseMuted,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 4.dp),
@@ -493,9 +497,9 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             if (ShareExtra.DETAILS.name in extras) {
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     CardStat(stringResource(R.string.weather_detail_feels_like), temp(snapshot.feelsLikeC), palette, Modifier.weight(1f))
-                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind), palette, Modifier.weight(1f))
-                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%", palette, Modifier.weight(1f)) }
-                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%", palette, Modifier.weight(1f)) }
+                    CardStat(stringResource(R.string.weather_detail_wind), WeatherFormat.wind(snapshot.windKph, units.wind, context), palette, Modifier.weight(1f))
+                    snapshot.humidity?.let { CardStat(stringResource(R.string.weather_detail_humidity), "$it%".localized(), palette, Modifier.weight(1f)) }
+                    snapshot.chanceOfRain?.let { CardStat(stringResource(R.string.share_rain), "$it%".localized(), palette, Modifier.weight(1f)) }
                 }
             }
             if (ShareExtra.HOURLY.name in extras && moment.hours.size > 1) {
@@ -504,7 +508,7 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(formatHour(context, hour.timeMillis), color = palette.onBaseMuted, style = MaterialTheme.typography.labelMedium)
                             Text(temp(hour.tempC), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
-                            Text("${hour.chanceOfRain}%", color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("${hour.chanceOfRain}%".localized(), color = palette.onBaseMuted, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -521,7 +525,8 @@ private fun ShareCardContent(moment: ShareMoment, units: WeatherUnits, scene: Sc
             Spacer(Modifier.weight(0.6f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(APP_ICON_SIZE).clip(CircleShape), contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.app_icon_preview_default), contentDescription = null, modifier = Modifier.size(APP_ICON_SIZE))
+                    Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
+                    Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(APP_ICON_SIZE * 1.5f))
                 }
                 Text(stringResource(R.string.app_name), color = palette.onBase, style = MaterialTheme.typography.titleMedium)
             }

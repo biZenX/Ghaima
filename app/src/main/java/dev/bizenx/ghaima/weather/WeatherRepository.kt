@@ -6,6 +6,7 @@ import androidx.annotation.Keep
 import com.google.gson.Gson
 import java.util.Locale
 import dev.bizenx.ghaima.data.repository.SettingsRepository
+import dev.bizenx.ghaima.weather.alerts.PublicAlerts
 import dev.bizenx.ghaima.weather.location.DeviceLocationSource
 import dev.bizenx.ghaima.weather.location.WeatherPlaces
 import dev.bizenx.ghaima.weather.model.WeatherError
@@ -15,6 +16,7 @@ import dev.bizenx.ghaima.weather.model.WeatherState
 import dev.bizenx.ghaima.weather.provider.WeatherProviderException
 import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
 import dev.bizenx.ghaima.weather.provider.WeatherProviders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +67,7 @@ object WeatherRepository {
                 }
             }
             loaded = true
+            WeatherTime.update(cache.snapshot)
             _state.update { it.copy(snapshot = cache.snapshot) }
         }
     }
@@ -89,39 +92,45 @@ object WeatherRepository {
         return System.currentTimeMillis() - snapshot.updatedAt >= interval
     }
 
-    // Resolves location once, then refreshes if data is stale or the user moved significantly.
-    suspend fun refreshIfNeeded(context: Context): Boolean {
-        val app = context.applicationContext
-        ensureLoaded(app)
-        if (isStale(app)) return refresh(app, force = false)
-        val config = config(app)
-        if (config.locationMode != WeatherLocationMode.DEVICE) return false
-        val last = cache.lastDeviceLocation ?: return false
-        val now = DeviceLocationSource.current(app) ?: return false
-        val result = FloatArray(1)
-        Location.distanceBetween(last.latitude, last.longitude, now.latitude, now.longitude, result)
-        return if (result[0] > MOVED_THRESHOLD_M) {
-            refresh(app, force = true, preResolvedLocation = now)
-        } else {
-            false
+    // Returns true when fresh data was stored.
+    suspend fun refresh(context: Context, force: Boolean = false, fallbackToSaved: Boolean = false): Boolean {
+        val refreshed = refreshForecast(context, force, fallbackToSaved)
+        if (refreshed) {
+            WeatherWidgetUpdater.refreshPlacesLater(context, config(context).refreshIntervalMinutes * 60_000L)
+            refreshPublicAlerts(context.applicationContext)
         }
+        return refreshed
     }
 
-    // Returns true when fresh data was stored.
-    suspend fun refresh(
-        context: Context,
-        force: Boolean = false,
-        fallbackToSaved: Boolean = false,
-        preResolvedLocation: WeatherLocation? = null,
-    ): Boolean {
+    // Runs after the forecast is shown, so a slow alert server never holds it back. The alerts already known stay if this fails.
+    private suspend fun refreshPublicAlerts(app: Context) {
+        val (snapshot, location) = mutex.withLock { cache.snapshot to cache.lastFetchLocation }
+        if (snapshot == null || location == null || WeatherProviders.byId(snapshot.providerId).hasAlerts) return
+        val alerts = try {
+            PublicAlerts.fetch(location)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        val changed = mutex.withLock {
+            val latest = cache.snapshot?.takeIf { it.updatedAt == snapshot.updatedAt && it.providerId == snapshot.providerId && it.alerts != alerts }
+                ?: return@withLock false
+            val updated = latest.copy(alerts = alerts)
+            cache = cache.copy(snapshot = updated)
+            persist(app)
+            _state.update { it.copy(snapshot = updated) }
+            true
+        }
+        if (changed) WeatherWidgetUpdater.updateAll(app)
+    }
+
+    private suspend fun refreshForecast(context: Context, force: Boolean, fallbackToSaved: Boolean): Boolean {
         val app = context.applicationContext
         ensureLoaded(app)
         return mutex.withLock {
             val current = _state.value.snapshot
-            if (SettingsRepository(app).isFreezeApisEnabled() && current != null) {
-                _state.update { it.copy(loading = false) }
-                return@withLock false
-            }
+            if (current != null && SettingsRepository(app).isApiFrozen()) return@withLock false
             if (!force && current != null && System.currentTimeMillis() - current.updatedAt < MIN_INTERVAL_MS) {
                 return@withLock false
             }
@@ -132,11 +141,7 @@ object WeatherRepository {
                 return@withLock false
             }
             _state.update { it.copy(loading = true) }
-            val location = preResolvedLocation?.also {
-                if (config.locationMode == WeatherLocationMode.DEVICE) {
-                    cache = cache.copy(lastDeviceLocation = it, lastDeviceLocationAt = System.currentTimeMillis())
-                }
-            } ?: resolveLocation(app, config)
+            val location = resolveLocation(app, config)
                 ?: if (fallbackToSaved) fallbackLocation(app, config) else null
             if (location == null) {
                 val error = if (config.locationMode == WeatherLocationMode.DEVICE && !DeviceLocationSource.hasPermission(app)) {
@@ -155,14 +160,21 @@ object WeatherRepository {
                 return@withLock false
             }
             try {
-                val snapshot = provider.fetch(location, config.apiKey)
+                val language = context.resources.configuration.locales[0].language
+                val fetched = provider.fetch(location, config.apiKey).copy(conditionTextLanguage = language)
+                    .let { if (SettingsRepository(app).isFillGapsEnabled()) ForecastGaps.fill(app, it, location) else it }
+                val knownAlerts = current?.alerts?.takeIf { !provider.hasAlerts && cache.lastFetchKey == fetchKey }
+                val snapshot = fetched.copy(
+                    zoneId = fetched.zoneId ?: TimeZoneResolver.resolve(app, location),
+                    alerts = knownAlerts ?: fetched.alerts,
+                )
                 cache = cache.copy(snapshot = snapshot, lastFetchKey = fetchKey, lastFetchLocation = location)
                 persist(app)
                 ForecastChangeTracker.record(current, snapshot)
+                WeatherTime.update(snapshot)
                 _state.value = WeatherState(snapshot = snapshot)
                 WeatherWidgetUpdater.updateAll(app)
                 dev.bizenx.ghaima.utils.AppIconManager.syncForWeather(app, snapshot)
-                GadgetbridgeWeatherBroadcaster.broadcastIfEnabled(app, snapshot)
                 true
             } catch (e: WeatherProviderException) {
                 val error = when (e.reason) {
@@ -180,11 +192,24 @@ object WeatherRepository {
         }
     }
 
+    // Shows weather already loaded for a new location, so the app doesn't go blank while it refreshes.
+    suspend fun switchTo(context: Context, snapshot: WeatherSnapshot?, location: WeatherLocation?) {
+        val app = context.applicationContext
+        ensureLoaded(app)
+        mutex.withLock {
+            cache = cache.copy(snapshot = snapshot, lastFetchKey = null, lastFetchLocation = location ?: cache.lastFetchLocation)
+            persist(app)
+            WeatherTime.update(snapshot)
+            _state.value = WeatherState(snapshot = snapshot)
+        }
+    }
+
     suspend fun clear(context: Context) {
         ensureLoaded(context)
         mutex.withLock {
             cache = cache.copy(snapshot = null)
             persist(context.applicationContext)
+            WeatherTime.update(null)
             _state.value = WeatherState()
         }
     }

@@ -1,5 +1,6 @@
 package dev.bizenx.ghaima.weather.provider
 
+import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.weather.model.AlertSeverity
 import dev.bizenx.ghaima.weather.model.CityResult
 import dev.bizenx.ghaima.weather.model.WeatherExtras
@@ -9,6 +10,7 @@ import dev.bizenx.ghaima.weather.model.WeatherAlert
 import dev.bizenx.ghaima.weather.model.WeatherCondition
 import dev.bizenx.ghaima.weather.model.WeatherLocation
 import dev.bizenx.ghaima.weather.model.WeatherSnapshot
+import dev.bizenx.ghaima.weather.model.withNights
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.OffsetDateTime
@@ -19,6 +21,8 @@ class VisualCrossingProvider : WeatherProvider {
     override val displayName = "Visual Crossing"
     override val requiresApiKey = true
     override val signupUrl = "https://www.visualcrossing.com/sign-up"
+    override val descriptionRes = R.string.provider_about_visualcrossing
+    override val hasAlerts = true
 
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
@@ -43,7 +47,7 @@ class VisualCrossingProvider : WeatherProvider {
         val days = json.getJSONArray("days")
         val today = days.getJSONObject(0)
 
-        val hourly = buildList {
+        val allHours = buildList {
             for (d in 0 until days.length()) {
                 val hours = days.getJSONObject(d).optJSONArray("hours") ?: continue
                 for (h in 0 until hours.length()) {
@@ -62,7 +66,8 @@ class VisualCrossingProvider : WeatherProvider {
                     )
                 }
             }
-        }.take(HOURLY_COUNT)
+        }
+        val hourly = allHours.take(MAX_FORECAST_HOURS)
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -126,7 +131,7 @@ class VisualCrossingProvider : WeatherProvider {
                     condition = conditionFor(d.optString("icon")),
                     chanceOfRain = d.optDouble("precipprob", 0.0).toInt(),
                 )
-            },
+            }.withNights(allHours),
         )
     }
 
@@ -158,6 +163,5 @@ class VisualCrossingProvider : WeatherProvider {
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
-        const val HOURLY_COUNT = 24
     }
 }

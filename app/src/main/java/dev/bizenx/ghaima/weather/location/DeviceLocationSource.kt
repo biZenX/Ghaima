@@ -52,11 +52,7 @@ object DeviceLocationSource {
             tokenSource.cancel()
             fresh ?: lastKnown?.takeIf { now - it.time <= MAX_LAST_KNOWN_AGE_MS }
         }
-        // Carry the remembered name so a provider does not have to resolve it again, and so the
-        // home screen can label the place before any network answer arrives.
-        return location?.let {
-            WeatherLocation(it.latitude, it.longitude, PlaceNames.cached(it.latitude, it.longitude)?.first)
-        }
+        return location?.let { WeatherLocation(it.latitude, it.longitude) }
     }
 
     private suspend fun Task<Location>.awaitOrNull(): Location? = suspendCancellableCoroutine { cont ->

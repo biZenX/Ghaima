@@ -9,24 +9,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.graphics.graphicsLayer
-import dev.bizenx.ghaima.utils.CompatibilityMode
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -70,16 +68,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import dev.bizenx.ghaima.BuildConfig
 import dev.bizenx.ghaima.R
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.features.weather.LocationsBottomSheet
-import dev.bizenx.ghaima.ui.theme.GoogleSansFlexRounded
+import dev.bizenx.ghaima.ui.features.weather.hasCameraPermission
+import dev.bizenx.ghaima.ui.features.weather.rememberCameraAccess
+import dev.bizenx.ghaima.ui.theme.AppFontFamily
 import dev.bizenx.ghaima.utils.HapticUtil
+import dev.bizenx.ghaima.weather.DemoMode
 import dev.bizenx.ghaima.weather.WeatherRepository
 import dev.bizenx.ghaima.weather.location.DeviceLocationSource
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
+import dev.bizenx.ghaima.weather.rtlSign
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlinx.coroutines.launch
 
 private enum class OnboardingStep { WELCOME, LOCATION }
@@ -102,6 +105,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         hasNotifications = WeatherNotifications.canPost(context)
     }
+    var hasCamera by remember { mutableStateOf(hasCameraPermission(context)) }
+    val requestCamera = rememberCameraAccess { hasCamera = true }
     var pickedPlace by remember { mutableStateOf<String?>(null) }
     var showSheet by remember { mutableStateOf(false) }
 
@@ -151,9 +156,9 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             targetState = step,
             transitionSpec = {
                 if (targetState.ordinal > initialState.ordinal) {
-                    (slideInHorizontally { it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { -it } + fadeOut(tween(400)))
+                    (slideInHorizontally { rtlSign.toInt() * it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { -rtlSign.toInt() * it } + fadeOut(tween(400)))
                 } else {
-                    (slideInHorizontally { -it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { it } + fadeOut(tween(400)))
+                    (slideInHorizontally { -rtlSign.toInt() * it } + fadeIn(tween(400))).togetherWith(slideOutHorizontally { rtlSign.toInt() * it } + fadeOut(tween(400)))
                 }
             },
             label = "OnboardingTransition",
@@ -170,6 +175,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     hasLocation = hasLocation,
                     hasBackground = hasBackground,
                     hasNotifications = hasNotifications,
+                    hasCamera = hasCamera,
                     pickedPlace = pickedPlace,
                     onAllowLocation = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                     onAllowBackground = {
@@ -178,6 +184,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     onAllowNotifications = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
+                    onAllowCamera = requestCamera,
                     onSearch = { showSheet = true },
                     onBack = {
                         HapticUtil.performVirtualKeyHaptic(view)
@@ -199,22 +206,8 @@ private fun WelcomeStep(onNext: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val reducedMotion = CompatibilityMode.reducedMotion
-    val tapScale = remember { Animatable(1f) }
-    val floatOffsetY = if (reducedMotion) {
-        0f
-    } else {
-        val transition = rememberInfiniteTransition(label = "ghaima_welcome_float")
-        transition.animateFloat(
-            initialValue = -8f,
-            targetValue = 8f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "floatY",
-        ).value
-    }
+    val rotationAnimatable = remember { Animatable(0f) }
+    var center by remember { mutableStateOf(Offset.Zero) }
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -224,34 +217,64 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.statusBarsPadding())
             Spacer(Modifier.weight(1f))
             Image(
-                painter = painterResource(R.drawable.app_icon_preview_default),
+                painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(168.dp)
-                    .graphicsLayer {
-                        translationY = floatOffsetY
-                        scaleX = tapScale.value
-                        scaleY = tapScale.value
+                    .size(240.dp)
+                    .onSizeChanged { center = Offset(it.width / 2f, it.height / 2f) }
+                    .pointerInput(Unit) {
+                        val majorStep = 60f
+                        val minorStep = 2f
+                        var rotation = 0f
+                        var lastMajor = 0
+                        var lastMinor = 0
+                        detectDragGestures(
+                            onDragStart = {
+                                scope.launch { rotationAnimatable.stop() }
+                                rotation = rotationAnimatable.value
+                                lastMajor = kotlin.math.round(rotation / majorStep).toInt()
+                                lastMinor = kotlin.math.round(rotation / minorStep).toInt()
+                            },
+                            onDrag = { change, _ ->
+                                val oldAngle = atan2(change.previousPosition.y - center.y, change.previousPosition.x - center.x)
+                                val newAngle = atan2(change.position.y - center.y, change.position.x - center.x)
+                                var delta = (newAngle - oldAngle) * 180 / PI
+                                if (delta > 180) delta -= 360
+                                if (delta < -180) delta += 360
+                                rotation += delta.toFloat()
+                                val minor = kotlin.math.round(rotation / minorStep).toInt()
+                                if (minor != lastMinor) {
+                                    HapticUtil.performMicroHaptic(view)
+                                    lastMinor = minor
+                                }
+                                lastMajor = kotlin.math.round(rotation / majorStep).toInt()
+                                scope.launch { rotationAnimatable.snapTo(rotation) }
+                            },
+                            onDragEnd = {
+                                scope.launch {
+                                    rotationAnimatable.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                                    ) {
+                                        val major = kotlin.math.round(value / majorStep).toInt()
+                                        if (major != lastMajor) {
+                                            HapticUtil.performMediumHaptic(view)
+                                            lastMajor = major
+                                        }
+                                    }
+                                    rotation = 0f
+                                    lastMajor = 0
+                                    lastMinor = 0
+                                }
+                            },
+                        )
                     }
-                    .clip(RoundedCornerShape(42.dp))
-                    .clickable {
-                        HapticUtil.performUIHaptic(view)
-                        scope.launch {
-                            tapScale.snapTo(0.92f)
-                            tapScale.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                            )
-                        }
-                    },
+                    .graphicsLayer { rotationZ = rotationAnimatable.value },
             )
             Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = GoogleSansFlexRounded, fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -259,22 +282,13 @@ private fun WelcomeStep(onNext: () -> Unit) {
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (BuildConfig.PLAY_BUILD) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.onboarding_thanks),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-            }
             Spacer(Modifier.weight(1f))
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(100.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .clickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://t.me/inxjet".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/biZenX/Ghaima".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -314,10 +328,12 @@ private fun LocationStep(
     hasLocation: Boolean,
     hasBackground: Boolean,
     hasNotifications: Boolean,
+    hasCamera: Boolean,
     pickedPlace: String?,
     onAllowLocation: () -> Unit,
     onAllowBackground: () -> Unit,
     onAllowNotifications: () -> Unit,
+    onAllowCamera: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
@@ -333,7 +349,7 @@ private fun LocationStep(
             Spacer(Modifier.height(32.dp))
             Text(
                 text = stringResource(R.string.onboarding_location_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontFamily = GoogleSansFlexRounded, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineLarge.copy(fontFamily = AppFontFamily, fontWeight = FontWeight.Bold),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
@@ -383,9 +399,20 @@ private fun LocationStep(
                     )
                 }
                 PermissionCard(
+                    iconRes = R.drawable.rounded_photo_camera_24,
+                    title = stringResource(R.string.onboarding_perm_camera_title),
+                    usage = stringResource(R.string.onboarding_perm_camera_usage),
+                    done = hasCamera,
+                    actionLabel = stringResource(R.string.onboarding_allow),
+                    onAction = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onAllowCamera()
+                    },
+                )
+                PermissionCard(
                     iconRes = R.drawable.rounded_search_24,
                     title = stringResource(R.string.onboarding_search_title),
-                    usage = pickedPlace ?: stringResource(R.string.onboarding_search_usage),
+                    usage = pickedPlace?.let { DemoMode.name(it) } ?: stringResource(R.string.onboarding_search_usage),
                     done = pickedPlace != null,
                     actionLabel = stringResource(R.string.onboarding_search_action),
                     onAction = {

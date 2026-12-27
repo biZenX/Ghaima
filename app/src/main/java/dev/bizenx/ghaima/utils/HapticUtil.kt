@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType as ComposeHapticFeedbackType
 import dev.bizenx.ghaima.domain.HapticFeedbackType
-import dev.bizenx.ghaima.data.repository.SettingsRepository
 
 /**
  * Centralized haptic feedback utility that can be toggled on/off app-wide.
@@ -219,6 +218,34 @@ object HapticUtil {
         if (!isAppHapticsEnabled.value) return
         val vibrator = getVibrator(context)
         performHapticFeedback(vibrator, type)
+    }
+
+    fun performRumblePulse(context: Context, strength: Float, durationMs: Long) {
+        if (!isAppHapticsEnabled.value || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator() || !vibrator.hasAmplitudeControl()) return
+        val amplitude = (boost(strength) * 255).toInt().coerceIn(1, 255)
+        vibrateWithTouchAttributes(vibrator, VibrationEffect.createOneShot(durationMs, amplitude))
+    }
+
+    fun performDetachHaptic(context: Context, strength: Float = 1f) {
+        if (!isAppHapticsEnabled.value) return
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            vibrator.areAllPrimitivesSupported(
+                VibrationEffect.Composition.PRIMITIVE_CLICK,
+                VibrationEffect.Composition.PRIMITIVE_QUICK_FALL,
+            )
+        ) {
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, boost(0.85f * strength))
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL, boost(0.45f * strength))
+                .composeBoosted(vibrator)
+            vibrateWithTouchAttributes(vibrator, effect)
+            return
+        }
+        performCustomHaptic(context, 0.85f * strength)
     }
 
     fun performRumbleHaptic(context: Context) {
@@ -539,7 +566,7 @@ object HapticUtil {
     }
 
     fun loadHapticMode(context: Context): AppHapticMode {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("ghaima_prefs", Context.MODE_PRIVATE)
         val stored = prefs.getString("app_haptics_mode", null)
         if (stored != null) return runCatching { AppHapticMode.valueOf(stored) }.getOrDefault(AppHapticMode.ENABLED)
         return if (prefs.getBoolean("app_haptics_enabled", true)) AppHapticMode.ENABLED else AppHapticMode.DISABLED
@@ -549,7 +576,7 @@ object HapticUtil {
         context: Context,
         mode: AppHapticMode,
     ) {
-        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("ghaima_prefs", Context.MODE_PRIVATE)
         prefs.edit().putString("app_haptics_mode", mode.name).apply()
         applyMode(mode)
     }

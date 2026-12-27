@@ -14,15 +14,21 @@
         android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <permission
+        android:name="${applicationId}.permission.READ_WEATHER"
+        android:description="@string/permission_read_weather_description"
+        android:label="@string/permission_read_weather"
+        android:protectionLevel="dangerous" />
 
     <application
-        android:localeConfig="@xml/locales_config"
         android:name=".GhaimaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -33,7 +39,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ghaima">
         <activity
-            android:name=".ui.activities.WeatherActivity"
+            android:name=".ui.activities.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTask"
@@ -46,7 +52,7 @@
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -60,7 +66,7 @@
             android:icon="@mipmap/ic_launcher_day"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_day_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -74,7 +80,7 @@
             android:icon="@mipmap/ic_launcher_cloudy"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_cloudy_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -88,7 +94,7 @@
             android:icon="@mipmap/ic_launcher_rain"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_rain_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -102,7 +108,7 @@
             android:icon="@mipmap/ic_launcher_night"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_night_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -116,7 +122,7 @@
             android:icon="@mipmap/ic_launcher_aurora"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_aurora_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -130,7 +136,7 @@
             android:icon="@mipmap/ic_launcher_sunset"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_sunset_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -144,7 +150,7 @@
             android:icon="@mipmap/ic_launcher_storm"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_storm_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -158,7 +164,7 @@
             android:icon="@mipmap/ic_launcher_obsidian"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_obsidian_round"
-            android:targetActivity=".ui.activities.WeatherActivity">
+            android:targetActivity=".ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -176,15 +182,17 @@
         </activity>
 
         <activity
+            android:name=".ui.activities.SkyViewfinderActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false"
+            android:label="@string/sky_viewfinder"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Ghaima.Viewfinder" />
+
+        <activity
             android:name=".ui.activities.SettingsActivity"
             android:exported="true"
             android:label="@string/settings_activity_label"
-            android:theme="@style/Theme.Ghaima" />
-
-        <activity
-            android:name=".ui.activities.SkyViewfinderActivity"
-            android:exported="false"
-            android:label="@string/sky_viewfinder_title"
             android:theme="@style/Theme.Ghaima" />
 
         <receiver
@@ -224,99 +232,15 @@
         </receiver>
 
         <receiver
-            android:name=".weather.widget.ExpressiveShapeWidgetReceiver"
+            android:name=".weather.widget.CardWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_exp_shape_label">
+            android:label="@string/widget_card_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/expressive_shape_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.ExpressiveClockWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_exp_clock_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/expressive_clock_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.ExpressiveDetailsWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_exp_details_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/expressive_details_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.ExpressiveSunMoonWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_exp_sunmoon_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/expressive_sunmoon_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.ExpressiveStackWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_exp_stack_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/expressive_stack_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.DotMatrixWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_dot_matrix_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/dot_matrix_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.AsciiWeatherWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_ascii_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/ascii_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".weather.widget.FullForecastWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_full_7day_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/full_7day_widget_info" />
+                android:resource="@xml/card_widget_info" />
         </receiver>
 
         <receiver
@@ -332,16 +256,47 @@
         </receiver>
 
         <receiver
-            android:name=".weather.widget.CardWidgetReceiver"
+            android:name=".weather.widget.NowcastWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_card_label">
+            android:label="@string/widget_nowcast_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/card_widget_info" />
+                android:resource="@xml/nowcast_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".weather.widget.AqiWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_aqi_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aqi_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.WidgetRedrawReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".weather.notify.SummaryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".weather.notify.RainCheckReceiver"
+            android:exported="false" />
 
         <service
             android:name=".weather.screensaver.GhaimaDreamService"
@@ -358,6 +313,7 @@
                 android:name="android.service.dream"
                 android:resource="@xml/dream" />
         </service>
+
         <service
             android:name=".weather.wallpaper.GhaimaWallpaperService"
             android:exported="true"
@@ -372,6 +328,12 @@
         </service>
 
         <provider
+            android:name=".weather.share.WeatherContentProvider"
+            android:authorities="${applicationId}.weather"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_WEATHER" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"
             android:exported="false"
@@ -382,5 +344,14 @@
         </provider>
 
     </application>
+
+    <queries>
+        <intent>
+            <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
+        </intent>
+        <intent>
+            <action android:name="${applicationId}.action.WEATHER_UPDATED" />
+        </intent>
+    </queries>
 
 </manifest>

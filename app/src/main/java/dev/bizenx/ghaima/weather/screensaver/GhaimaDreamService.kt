@@ -51,7 +51,7 @@ class GhaimaDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
         decor.setViewTreeLifecycleOwner(this)
         decor.setViewTreeSavedStateRegistryOwner(this)
         decor.setViewTreeViewModelStoreOwner(this)
-        setContentView(ComposeView(this).apply { setContent { GhaimaTheme { DreamContent(onDismiss = { this@GhaimaDreamService.finish() }) } } })
+        setContentView(ComposeView(this).apply { setContent { GhaimaTheme(darkTheme = true) { DreamContent(onDismiss = { this@GhaimaDreamService.finish() }) } } })
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
     }
 

@@ -6,15 +6,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
-import dev.bizenx.ghaima.ui.theme.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.R
@@ -25,21 +31,34 @@ import dev.bizenx.ghaima.ui.core.cards.IconToggleItem
 import dev.bizenx.ghaima.ui.core.containers.RoundedCardContainer
 import dev.bizenx.ghaima.ui.core.pickers.SegmentedPicker
 import dev.bizenx.ghaima.utils.HapticUtil
+import dev.bizenx.ghaima.weather.DemoMode
 import dev.bizenx.ghaima.weather.WeatherRepository
+import dev.bizenx.ghaima.weather.alerts.ConditionKind
 import dev.bizenx.ghaima.weather.effects.WeatherSimulation
+import dev.bizenx.ghaima.weather.effects.label
+import dev.bizenx.ghaima.weather.model.AlertKind
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
+import dev.bizenx.ghaima.weather.scene.LocationScene
+import dev.bizenx.ghaima.weather.scene.SceneCatalog
 import dev.bizenx.ghaima.weather.scene.SceneType
+import dev.bizenx.ghaima.weather.widget.WeatherWidgetUpdater
+import kotlinx.coroutines.launch
 
-private fun SceneType.labelRes(): Int = when (this) {
-    SceneType.CITY -> R.string.scene_city
-    SceneType.COASTAL_CITY -> R.string.scene_coastal_city
-    SceneType.COAST -> R.string.scene_coast
-    SceneType.MOUNTAINS -> R.string.scene_mountains
-    SceneType.HILLS -> R.string.scene_hills
-    SceneType.FOREST -> R.string.scene_forest
-    SceneType.FIELDS -> R.string.scene_fields
-    SceneType.DESERT -> R.string.scene_desert
-}
+private fun SceneType.label(context: android.content.Context): String = context.getString(
+    when (this) {
+        SceneType.CITY -> R.string.simulation_scene_city
+        SceneType.COASTAL_CITY -> R.string.simulation_scene_coastal_city
+        SceneType.COAST -> R.string.simulation_scene_coast
+        SceneType.MOUNTAINS -> R.string.simulation_scene_mountains
+        SceneType.SNOWY_MOUNTAINS -> R.string.simulation_scene_snowy_mountains
+        SceneType.HILLS -> R.string.simulation_scene_hills
+        SceneType.FOREST -> R.string.simulation_scene_forest
+        SceneType.FIELDS -> R.string.simulation_scene_fields
+        SceneType.DESERT -> R.string.simulation_scene_desert
+    },
+)
+
+private class TestAlert(val label: String, val iconRes: Int, val send: () -> Boolean)
 
 @Composable
 fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
@@ -50,18 +69,67 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
     var simulatedAlert by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_ALERT, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
     var simulatedTime by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TIME, "auto") ?: "auto") }
     var simulatedScene by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_SCENE, "auto") ?: "auto") }
+    val scope = rememberCoroutineScope()
+    var fetchingScenes by remember { mutableStateOf(false) }
+    val placeScenes by SceneCatalog.scenes.collectAsState()
+    LaunchedEffect(Unit) { SceneCatalog.load(context) }
+    val sceneOptions = remember(placeScenes, context.resources.configuration) { SceneType.entries.map { it.name to it.label(context) } + placeScenes.map { LocationScene.simulationId(it) to it.name } }
     var simulatedTemp by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_TEMP, "auto") ?: "auto") }
 
+    var simulatedRain by remember { mutableStateOf(settings.getString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, WeatherSimulation.OFF) ?: WeatherSimulation.OFF) }
+
+    var apiFrozen by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, false)) }
+
+    var demoMode by remember { mutableStateOf(settings.getBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, false)) }
+
+    val testAlerts = AlertKind.entries.map { kind -> TestAlert(kind.label(context), kind.iconRes) { WeatherNotifications.postTestAlert(context, kind) } } +
+        ConditionKind.entries.map { kind -> TestAlert(stringResource(kind.titleRes), kind.iconRes) { WeatherNotifications.postTestCondition(context, kind) } } +
+        TestAlert(stringResource(R.string.notify_evening_summary), R.drawable.rounded_bedtime_24) {
+            WeatherRepository.state.value.snapshot?.let { WeatherNotifications.postEveningSummary(context, it) } == true
+        }
+    var testAlert by remember { mutableStateOf<TestAlert?>(null) }
+    val sendTestAlert = {
+        testAlert?.let { alert ->
+            if (!alert.send()) {
+                Toast.makeText(context, R.string.dev_notification_blocked, Toast.LENGTH_SHORT).show()
+            }
+        }
+        Unit
+    }
+    val alertPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { sendTestAlert() }
+
     RoundedCardContainer(modifier = modifier, spacing = 2.dp, cornerRadius = 24.dp) {
+        IconToggleItem(
+            iconRes = R.drawable.rounded_location_on_24,
+            title = stringResource(R.string.dev_demo_mode_title),
+            isChecked = demoMode,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                demoMode = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_DEMO_MODE, it)
+                DemoMode.changed()
+                WeatherWidgetUpdater.updateAll(context)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_pause_24,
+            title = stringResource(R.string.dev_freeze_api_title),
+            isChecked = apiFrozen,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                apiFrozen = it
+                settings.putBoolean(SettingsRepository.KEY_DEBUG_FREEZE_API, it)
+            },
+        )
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_weather_title),
             iconRes = R.drawable.rounded_partly_cloudy_day_24,
-            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.let { stringResource(it.labelRes) }.orEmpty(),
+            selectedValue = WeatherSimulation.presets.firstOrNull { it.id == simulatedWeather }?.let { WeatherSimulation.label(context, it) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.presets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(stringResource(preset.labelRes)) },
+                    text = { Text(WeatherSimulation.label(context, preset)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedWeather = preset.id
@@ -71,18 +139,57 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
             }
         }
         ConfigPickerItem(
+            title = stringResource(R.string.dev_simulate_rain_title),
+            iconRes = R.drawable.rounded_rainy_24,
+            selectedValue = WeatherSimulation.rainPresets.firstOrNull { it.id == simulatedRain }?.label.orEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            WeatherSimulation.rainPresets.forEach { preset ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(WeatherSimulation.label(context, preset)) },
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        simulatedRain = preset.id
+                        settings.putString(SettingsRepository.KEY_DEBUG_SIMULATED_RAIN, preset.id)
+                    },
+                )
+            }
+        }
+        ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_alerts_title),
             iconRes = R.drawable.rounded_warning_24,
-            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.let { stringResource(it.labelRes) }.orEmpty(),
+            selectedValue = WeatherSimulation.alertPresets.firstOrNull { it.id == simulatedAlert }?.let { WeatherSimulation.label(context, it) }.orEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             WeatherSimulation.alertPresets.forEach { preset ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(stringResource(preset.labelRes)) },
+                    text = { Text(WeatherSimulation.label(context, preset)) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedAlert = preset.id
                         settings.putString(SettingsRepository.KEY_DEBUG_SIMULATED_ALERT, preset.id)
+                    },
+                )
+            }
+        }
+        ConfigPickerItem(
+            title = stringResource(R.string.dev_send_alert_title),
+            iconRes = R.drawable.rounded_notifications_24,
+            selectedValue = testAlert?.label ?: stringResource(R.string.ask_send),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            testAlerts.forEach { alert ->
+                SegmentedDropdownMenuItem(
+                    text = { Text(alert.label) },
+                    leadingIcon = { Icon(painterResource(alert.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        testAlert = alert
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !WeatherNotifications.canPost(context)) {
+                            alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            sendTestAlert()
+                        }
                     },
                 )
             }
@@ -110,12 +217,12 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
         ConfigPickerItem(
             title = stringResource(R.string.dev_simulate_location_title),
             iconRes = R.drawable.rounded_landscape_24,
-            selectedValue = SceneType.entries.firstOrNull { it.name == simulatedScene }?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.weather_sim_time_auto),
+            selectedValue = sceneOptions.firstOrNull { it.first == simulatedScene }?.second ?: stringResource(R.string.weather_sim_time_auto),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            (listOf("auto") + SceneType.entries.map { it.name }).forEach { id ->
+            (listOf("auto" to stringResource(R.string.weather_sim_time_auto)) + sceneOptions).forEach { (id, label) ->
                 SegmentedDropdownMenuItem(
-                    text = { Text(SceneType.entries.firstOrNull { it.name == id }?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.weather_sim_time_auto)) },
+                    text = { Text(label) },
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         simulatedScene = id
@@ -157,34 +264,33 @@ fun WeatherExperimentsUI(modifier: Modifier = Modifier) {
             },
         )
         IconToggleItem(
+            iconRes = R.drawable.rounded_download_24,
+            title = stringResource(R.string.dev_fetch_scenes_title),
+            showToggle = false,
+            onClick = {
+                if (!fetchingScenes) {
+                    fetchingScenes = true
+                    scope.launch {
+                        val revision = SceneCatalog.forceRefresh(context)
+                        fetchingScenes = false
+                        val message = if (revision == null) {
+                            context.getString(R.string.dev_fetch_scenes_failed)
+                        } else {
+                            context.getString(R.string.dev_fetch_scenes_done, SceneCatalog.scenes.value.size, revision)
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+        )
+        BackupSettingsItems()
+        IconToggleItem(
             iconRes = R.drawable.rounded_history_24,
             title = stringResource(R.string.dev_reset_welcome_title),
             showToggle = false,
             onClick = {
                 settings.setOnboardingCompleted(false)
                 Toast.makeText(context, R.string.dev_reset_welcome_done, Toast.LENGTH_SHORT).show()
-            },
-        )
-        var freezeApis by remember { mutableStateOf(settings.isFreezeApisEnabled()) }
-        IconToggleItem(
-            iconRes = R.drawable.rounded_cloud_24,
-            title = stringResource(R.string.dev_freeze_apis_title),
-            isChecked = freezeApis,
-            onCheckedChange = {
-                HapticUtil.performVirtualKeyHaptic(view)
-                freezeApis = it
-                settings.setFreezeApisEnabled(it)
-            },
-        )
-        var demoMode by remember { mutableStateOf(settings.isDemoModeEnabled()) }
-        IconToggleItem(
-            iconRes = R.drawable.rounded_auto_awesome_24,
-            title = stringResource(R.string.dev_demo_mode_title),
-            isChecked = demoMode,
-            onCheckedChange = {
-                HapticUtil.performVirtualKeyHaptic(view)
-                demoMode = it
-                settings.setDemoModeEnabled(it)
             },
         )
     }

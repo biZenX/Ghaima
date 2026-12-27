@@ -6,6 +6,13 @@ import androidx.compose.runtime.DisposableEffect
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawWithContent
@@ -15,11 +22,22 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.weather.DemoMode
 import dev.bizenx.ghaima.weather.WeatherRepository
+import dev.bizenx.ghaima.weather.location.WeatherPlace
+import dev.bizenx.ghaima.weather.scene.LocationScene
+import dev.bizenx.ghaima.weather.scene.PlaceScene
+import dev.bizenx.ghaima.weather.scene.SceneCatalog
 import dev.bizenx.ghaima.weather.scene.SceneRepository
 import dev.bizenx.ghaima.weather.scene.SceneType
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +60,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,16 +70,16 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.bizenx.ghaima.ui.components.LocalWeatherIconStyle
 import dev.bizenx.ghaima.utils.CompatibilityMode
-import dev.bizenx.ghaima.ui.modifiers.frostMicroCrystals
 import dev.bizenx.ghaima.ui.modifiers.rainOnGlass
-import dev.bizenx.ghaima.ui.modifiers.rememberAccessibilityGlassState
-import dev.bizenx.ghaima.ui.modifiers.stormVolumetricGlass
 import dev.bizenx.ghaima.weather.effects.WeatherEffectLayer
 import dev.bizenx.ghaima.weather.effects.WeatherEffectSpec
 import dev.bizenx.ghaima.weather.effects.WeatherEffects
@@ -79,22 +98,21 @@ import androidx.compose.runtime.setValue
 import java.util.Calendar
 
 internal val AMBIENT_EDGE_GAP = 16.dp
-internal const val AMBIENT_SURFACE_PREFIX = "ambient-hourly"
+internal val AMBIENT_TEXT_GAP = 24.dp
 
-/**
- * The page's own sky: one gradient from the top of the status bar to the bottom edge.
- *
- * It never lands on the base colour, which is pure black in the night palette. The bottom of the sky
- * is the sky's own colour, deep but still blue, so the page reads as one continuous sky and no
- * part of it is black.
- */
-internal fun pageSkyBrush(palette: WeatherPalette): Brush =
-    Brush.verticalGradient(
-        0f to palette.glow,
-        0.45f to palette.glowSecondary,
-        0.78f to lerp(palette.glowSecondary, palette.base, 0.30f),
-        1f to lerp(palette.glowSecondary, palette.base, 0.48f),
-    )
+// The share of the width the temperature takes when the clock and forecast sit beside it.
+internal const val AMBIENT_SPLIT = 0.5f
+
+// The share of the height it may fill there, and the empty share above the digits in its text box.
+internal const val AMBIENT_SPLIT_FILL = 0.74f
+internal const val AMBIENT_TOP_BLANK = 0.09f
+private val AMBIENT_SPLIT_MAX_HEIGHT = 600.dp
+private val AMBIENT_SPLIT_MIN_WIDTH = 560.dp
+
+// A phone in landscape is too short to stack the clock, temperature and forecast.
+internal fun ambientSideBySide(width: Dp, height: Dp): Boolean =
+    height > 0.dp && width > height && height < AMBIENT_SPLIT_MAX_HEIGHT && width >= AMBIENT_SPLIT_MIN_WIDTH
+internal const val AMBIENT_SURFACE_PREFIX = "ambient-hourly"
 
 // The gradient and the sun or moon, shared by the main screen and the screensaver.
 @Composable
@@ -105,7 +123,18 @@ internal fun BoxScope.WeatherSkyBackground(
     collapse: () -> Float,
     rise: () -> Float = { 1f },
 ) {
-    Box(Modifier.fillMaxSize().background(pageSkyBrush(palette)))
+    Box(
+        Modifier
+            .matchParentSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to palette.glow,
+                    0.4f to palette.glowSecondary,
+                    0.8f to palette.base,
+                    1f to palette.base,
+                ),
+            ),
+    )
     snapshot?.let { SkyBody(it, now, collapse, rise) }
     LocationScene(snapshot, palette, collapse)
 }
@@ -113,11 +142,11 @@ internal fun BoxScope.WeatherSkyBackground(
 @Composable
 private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, collapse: () -> Float) {
     val scene = rememberLocationScene(snapshot)
-    Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { type ->
-        if (type == null) return@Crossfade
+    Crossfade(scene, animationSpec = tween(1200), label = "locationScene") { shown ->
+        if (shown == null) return@Crossfade
         Box(Modifier.fillMaxWidth().height(SKY_HEIGHT + SCENE_DROP)) {
             Image(
-                painter = painterResource(type.drawableRes),
+                painter = rememberScenePainter(shown),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 colorFilter = ColorFilter.tint(sceneTint(palette)),
@@ -139,20 +168,72 @@ private fun LocationScene(snapshot: WeatherSnapshot?, palette: WeatherPalette, c
 }
 
 @Composable
-internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
-    val context = LocalContext.current
-    val settings = remember { SettingsRepository(context) }
-    var settingsVersion by remember { mutableIntStateOf(0) }
+private fun rememberSettingsVersion(settings: SettingsRepository): Int {
+    var version by remember { mutableIntStateOf(0) }
     DisposableEffect(settings) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settingsVersion++ }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
         settings.registerChangeListener(listener)
         onDispose { settings.unregisterChangeListener(listener) }
     }
+    return version
+}
+
+// Scenes by place id, or null while location visualization is off.
+@Composable
+internal fun rememberKnownScenes(places: List<WeatherPlace>): Map<String, LocationScene>? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val settingsVersion = rememberSettingsVersion(settings)
     val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
-    val simulated = remember(settingsVersion) { settings.getSimulatedScene()?.let { id -> SceneType.entries.firstOrNull { it.name == id } } }
-    val scene by produceState<SceneType?>(null, snapshot?.locationName, enabled, simulated) {
+    val catalog by SceneCatalog.scenes.collectAsState()
+    val scenes by produceState(emptyMap<String, LocationScene>(), places, enabled, catalog, DemoMode.enabled) {
+        value = if (!enabled) {
+            emptyMap()
+        } else {
+            places.mapNotNull { place -> SceneRepository.knownScene(context, place.latitude, place.longitude)?.let { place.id to it } }.toMap()
+        }
+    }
+    return if (enabled) scenes else null
+}
+
+@Composable
+internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: LocationScene?) {
+    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(palette.glow, palette.glowSecondary)))) {
+        if (scene != null) {
+            Image(
+                painter = rememberScenePainter(scene),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(sceneTint(palette)),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxHeight()
+                    .aspectRatio(PlaceScene.SCENE_WIDTH / PlaceScene.SCENE_HEIGHT, matchHeightConstraintsFirst = true)
+                    .graphicsLayer {
+                        alpha = 0.8f
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black), blendMode = BlendMode.DstIn)
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberLocationScene(snapshot: WeatherSnapshot?): LocationScene? {
+    val context = LocalContext.current
+    val settings = remember { SettingsRepository(context) }
+    val settingsVersion = rememberSettingsVersion(settings)
+    val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
+    val places by SceneCatalog.scenes.collectAsState()
+    val simulatedId = remember(settingsVersion) { settings.getSimulatedScene() }
+    val scene by produceState<LocationScene?>(null, snapshot?.locationName, enabled, simulatedId, places) {
         value = null
         if (!enabled) return@produceState
+        val simulated = simulatedId?.let { LocationScene.simulated(it, SceneCatalog.load(context)) }
         if (simulated != null) {
             value = simulated
             return@produceState
@@ -164,14 +245,31 @@ internal fun rememberLocationScene(snapshot: WeatherSnapshot?): SceneType? {
     return scene
 }
 
+@Composable
+internal fun rememberScenePainter(scene: LocationScene): Painter = when (scene) {
+    is LocationScene.Generic -> painterResource(scene.type.drawableRes)
+    is LocationScene.Place -> rememberVectorPainter(remember(scene.place) { scene.place.sceneVector() })
+}
+
+private fun PlaceScene.sceneVector(): ImageVector =
+    ImageVector.Builder(id, PlaceScene.SCENE_WIDTH.dp, PlaceScene.SCENE_HEIGHT.dp, PlaceScene.SCENE_WIDTH, PlaceScene.SCENE_HEIGHT)
+        .apply {
+            scene.forEach { layer ->
+                addPath(
+                    pathData = layer.nodes,
+                    pathFillType = if (layer.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+                    fill = SolidColor(Color.Black),
+                    fillAlpha = layer.alpha,
+                )
+            }
+        }
+        .build()
+
 private const val SCENE_ALPHA = 0.85f
 private val SCENE_DROP = 150.dp
 
-internal fun sceneTint(palette: WeatherPalette): Color = when {
-    palette.isLight -> lerp(palette.glowSecondary, palette.onBase, 0.28f)
-    palette.glow.luminance() < 0.03f -> lerp(palette.glow, palette.accent, 0.2f)
-    else -> palette.base
-}
+internal fun sceneTint(palette: WeatherPalette): Color =
+    if (palette.isLight) lerp(palette.glow, palette.accent, 0.35f) else if (palette.glow.luminance() < 0.03f) lerp(palette.glow, palette.accent, 0.2f) else palette.base
 
 internal val SceneType.drawableRes: Int
     get() = when (this) {
@@ -179,6 +277,7 @@ internal val SceneType.drawableRes: Int
         SceneType.COASTAL_CITY -> R.drawable.scene_coastal_city
         SceneType.COAST -> R.drawable.scene_coast
         SceneType.MOUNTAINS -> R.drawable.scene_mountains
+        SceneType.SNOWY_MOUNTAINS -> R.drawable.scene_mountains_snow
         SceneType.HILLS -> R.drawable.scene_hills
         SceneType.FOREST -> R.drawable.scene_forest
         SceneType.FIELDS -> R.drawable.scene_fields
@@ -197,38 +296,22 @@ internal fun Modifier.weatherGlass(
     rise: () -> Float = { 1f },
 ): Modifier {
     val density = LocalDensity.current
-    val accessibility = rememberAccessibilityGlassState()
     val rain = spec.layers.filterIsInstance<WeatherEffectLayer.Rain>().maxByOrNull { it.intensity }.takeIf { enabled }
-    val snow = spec.layers.filterIsInstance<WeatherEffectLayer.Snow>().maxByOrNull { it.intensity }.takeIf { enabled }
-    val lightning = spec.layers.filterIsInstance<WeatherEffectLayer.Lightning>().maxByOrNull { it.intensity }.takeIf { enabled }
-    val windKph = (snapshot?.windKph ?: 12.0).toFloat()
-    val windVec = Offset((windKph / 35f).coerceIn(0.25f, 1.8f), 0.18f)
     val skyHeightPx = with(density) { SKY_HEIGHT.toPx() }
     val collapseShiftPx = with(density) { 60.dp.toPx() }
     val fallbackYPx = with(density) { 150.dp.toPx() }
-    return this
-        .rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
-            val sky = snapshot?.let { skyState(it, now()) }
-            if (sky == null) {
-                Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
-            } else {
-                val t = sky.first * rise()
-                Offset(
-                    0.9f - 0.8f * t,
-                    skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
-                )
-            }
+    return rainOnGlass((rain?.intensity ?: 0f) * intensityScale, rain?.slant ?: 0f) {
+        val sky = snapshot?.let { skyState(it, now()) }
+        if (sky == null) {
+            Offset(0.5f, fallbackYPx - collapse() * collapseShiftPx)
+        } else {
+            val t = sky.first * rise()
+            Offset(
+                0.9f - 0.8f * t,
+                skyHeightPx * (0.66f - 0.4f * kotlin.math.sin(Math.PI.toFloat() * t)) - collapse() * collapseShiftPx,
+            )
         }
-        .frostMicroCrystals(
-            intensity = (snow?.intensity ?: 0f) * intensityScale,
-            windVector = windVec,
-            accessibility = accessibility,
-        )
-        .stormVolumetricGlass(
-            intensity = (lightning?.intensity ?: 0f) * intensityScale,
-            windSlant = (rain?.slant ?: 0.25f).coerceAtLeast(0.2f),
-            accessibility = accessibility,
-        )
+    }
 }
 
 @Composable
@@ -259,6 +342,44 @@ internal fun AmbientForecast(
             },
     ) {
         HourlySection(snapshot, unit, palette, AMBIENT_SURFACE_PREFIX)
+    }
+}
+
+private fun Modifier.shrinkToFitHeight(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = placeable.height.coerceAtMost(constraints.maxHeight)
+    val scale = if (placeable.height > height) height.toFloat() / placeable.height else 1f
+    layout(placeable.width, height) {
+        placeable.placeRelativeWithLayer(0, (height - placeable.height) / 2) {
+            scaleX = scale
+            scaleY = scale
+        }
+    }
+}
+
+// Places the clock and forecast above and below the temperature, or together in the other half of a short, wide screen.
+@Composable
+internal fun BoxScope.AmbientSurroundings(
+    split: Boolean,
+    clock: @Composable (Modifier) -> Unit,
+    forecast: @Composable (Modifier) -> Unit,
+) {
+    if (split) {
+        Column(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxWidth(1f - AMBIENT_SPLIT)
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+                .shrinkToFitHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AMBIENT_EDGE_GAP),
+        ) {
+            clock(Modifier)
+            forecast(Modifier)
+        }
+    } else {
+        clock(Modifier.align(Alignment.TopCenter))
+        forecast(Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -315,53 +436,63 @@ internal fun AmbientWeatherScene(
                 modifier = Modifier.matchParentSize(),
                 strength = 1.7f * stage(0.1f, 0.6f),
                 surfaces = cards,
-                cover = cards,
+                sunAnchor = {
+                    snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
+                },
             )
             if (snapshot != null) {
                 val maxHeightPx = this@BoxWithConstraints.constraints.maxHeight
-                val forecastShown = showForecast && timeline == null && ambientForecastFits(maxHeightPx, clockPx.intValue, forecastPx.intValue)
+                val wantsForecast = showForecast && timeline == null
+                val split = (wantsForecast || timeline != null) && ambientSideBySide(maxWidth, maxHeight)
+                val forecastShown = wantsForecast && (split || ambientForecastFits(maxHeightPx, clockPx.intValue, forecastPx.intValue))
+                val available = with(LocalDensity.current) {
+                    if (split) {
+                        (maxHeightPx * AMBIENT_SPLIT_FILL).roundToInt()
+                    } else {
+                        ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0, AMBIENT_TEXT_GAP.roundToPx())
+                    }
+                }
                 Box(Modifier.fillMaxSize().offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3)) {
                     Header(
                         snapshot,
                         presentation.units.temperature,
                         presentation.palette,
-                        0f,
-                        1f,
+                        { 0f },
+                        { 1f },
                         Modifier
+                            .fillMaxWidth(if (split) AMBIENT_SPLIT else 1f)
                             .padding(horizontal = SIDE_PADDING)
-                            .ambientCenter(1f, maxHeightPx, rememberAnimatedAvailable(ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0)))
+                            .ambientCenter({ 1f }, maxHeightPx, if (split) AMBIENT_TOP_BLANK else 0f, rememberAnimatedAvailable(available))
                             .graphicsLayer {
                                 val reveal = stage(0.15f, 0.65f)
                                 alpha = reveal
                                 translationY = (1f - reveal) * 48.dp.toPx()
                             },
                     )
-                    AmbientClock(
-                        { 0.4f + 0.6f * stage(0.3f, 0.75f) },
-                        presentation.palette,
-                        Modifier.align(Alignment.TopCenter).onSizeChanged { clockPx.intValue = it.height },
-                        timeMillis = presentation.clockLabel.takeIf { timeline != null },
-                        showReturn = showReturn && !autoAnimate,
-                        atNow = presentation.timelineAtNow,
-                        onReturn = { timeline?.animateTo(scope, 0f) },
+                    AmbientSurroundings(
+                        split = split,
+                        clock = { clockModifier ->
+                            AmbientClock(
+                                { 0.4f + 0.6f * stage(0.3f, 0.75f) },
+                                presentation.palette,
+                                clockModifier.onSizeChanged { clockPx.intValue = it.height },
+                                timeMillis = presentation.clockLabel.takeIf { timeline != null },
+                                showReturn = showReturn && !autoAnimate,
+                                atNow = presentation.timelineAtNow,
+                                onReturn = { timeline?.animateTo(scope, 0f) },
+                            )
+                        },
+                        forecast = { forecastModifier ->
+                            val measured = forecastModifier.onSizeChanged { forecastPx.intValue = it.height }
+                            val reveal = { 0.4f + 0.6f * stage(0.45f, 0.95f) }
+                            if (timeline != null) {
+                                TimelineRain(reveal, snapshot.chanceOfRain, presentation.palette, measured)
+                            }
+                            if (forecastShown) {
+                                AmbientForecast(reveal, snapshot, presentation.units.temperature, presentation.palette, measured)
+                            }
+                        },
                     )
-                    if (timeline != null) {
-                        TimelineRain(
-                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
-                            snapshot.chanceOfRain,
-                            presentation.palette,
-                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
-                        )
-                    }
-                    if (forecastShown) {
-                        AmbientForecast(
-                            { 0.4f + 0.6f * stage(0.45f, 0.95f) },
-                            snapshot,
-                            presentation.units.temperature,
-                            presentation.palette,
-                            Modifier.align(Alignment.BottomCenter).onSizeChanged { forecastPx.intValue = it.height },
-                        )
-                    }
                 }
             }
         }

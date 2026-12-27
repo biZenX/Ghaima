@@ -6,12 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.style.MetricAffectingSpan
 import dev.bizenx.ghaima.R
+import dev.bizenx.ghaima.ui.theme.SystemFontState
+import dev.bizenx.ghaima.ui.theme.systemTypeface
+import dev.bizenx.ghaima.weather.isRtlLocale
+import dev.bizenx.ghaima.weather.usesNativeDigits
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
@@ -29,8 +28,10 @@ object WidgetTemperatureRenderer {
 
     private val faces = ConcurrentHashMap<String, Typeface>()
 
-    internal fun typeface(context: Context, widthAxis: Int, weightAxis: Int): Typeface =
-        faces.getOrPut("$widthAxis/$weightAxis") { build(context.applicationContext, widthAxis, weightAxis) }
+    internal fun typeface(context: Context, widthAxis: Int, weightAxis: Int): Typeface {
+        if (SystemFontState.enabled) return systemTypeface(weightAxis)
+        return faces.getOrPut("$widthAxis/$weightAxis") { build(context.applicationContext, widthAxis, weightAxis) }
+    }
 
     private fun build(context: Context, widthAxis: Int, weightAxis: Int): Typeface {
         val file = File(context.cacheDir, "widget_google_sans_flex.ttf")
@@ -64,16 +65,13 @@ object WidgetTemperatureRenderer {
         widthAxis: Int = 52,
         weightAxis: Int = 1,
         shadow: Boolean = true,
+        balanceDegree: Boolean = true,
     ): Bitmap {
         val maxW = maxWidthPx.coerceIn(1, MAX_SIDE_PX)
         val maxH = maxHeightPx.coerceIn(1, MAX_SIDE_PX)
         val face = typeface(context, widthAxis, weightAxis)
         val hasDegree = temperature.endsWith(DEGREE)
-        val digits =
-            temperature
-                .replace(Char(0x2066).toString(), "")
-                .replace(Char(0x2069).toString(), "")
-                .removeSuffix(DEGREE)
+        val digits = temperature.removeSuffix(DEGREE)
 
         fun measure(size: Float): Triple<Rect, Rect, Float> {
             val digitBounds = Rect()
@@ -85,7 +83,8 @@ object WidgetTemperatureRenderer {
         }
 
         val (baseDigits, _, baseSide) = measure(MEASURE_SIZE)
-        val totalW = baseDigits.width() + 2 * baseSide
+        val sides = if (balanceDegree) 2 else 1
+        val totalW = baseDigits.width() + sides * baseSide
         val scale = min(maxW / totalW.coerceAtLeast(1f), maxH.toFloat() / baseDigits.height().coerceAtLeast(1))
         val size = MEASURE_SIZE * scale
         val (digitBounds, degreeBounds, side) = measure(size)
@@ -99,14 +98,15 @@ object WidgetTemperatureRenderer {
         }
         val pad = ceil(shadowRadius * 2).toInt() + 1
 
-        val width = ceil(digitBounds.width() + 2 * side).toInt() + pad * 2
+        val width = ceil(digitBounds.width() + sides * side).toInt() + pad * 2
         val height = digitBounds.height() + pad * 2
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val digitsLeft = pad + side
+        val degreeFirst = usesNativeDigits() && isRtlLocale()
+        val digitsLeft = pad + if (balanceDegree || (degreeFirst && hasDegree)) side else 0f
         canvas.drawText(digits, digitsLeft - digitBounds.left, (pad - digitBounds.top).toFloat(), digitPaint)
         if (hasDegree) {
-            val degreeLeft = digitsLeft + digitBounds.width() + size * DEGREE_GAP
+            val degreeLeft = if (degreeFirst) digitsLeft - side else digitsLeft + digitBounds.width() + size * DEGREE_GAP
             canvas.drawText(DEGREE, degreeLeft - degreeBounds.left, (pad - degreeBounds.top).toFloat(), degreePaint)
         }
         return bitmap
@@ -122,87 +122,17 @@ object WidgetTemperatureRenderer {
         weightAxis: Int = 500,
         shadow: Boolean = true,
     ): Bitmap {
-        val latin = typeface(context, widthAxis, weightAxis)
-        val paint = paint(latin, color, textSizePx).apply { letterSpacing = 0f }
+        val paint = paint(typeface(context, widthAxis, weightAxis), color, textSizePx).apply { letterSpacing = 0f }
         val measured = paint.measureText(text)
         if (measured > maxWidthPx && maxWidthPx > 0) paint.textSize = textSizePx * maxWidthPx / measured
         val radius = if (shadow) paint.textSize * 0.06f else 0f
         if (shadow) paint.setShadowLayer(radius, 0f, radius * 0.5f, 0x66000000)
         val pad = ceil(radius * 2).toInt() + 1
-        // Arabic words take IBM Plex Sans Arabic, the same split the app's own text makes. A widget
-        // draws through RemoteViews and Glance, which take no font family, so without this the
-        // Arabic fell to the device's own face while the digits kept the upstream one.
-        val styled = SpannableString(text)
-        for (match in ArabicRuns.findAll(text)) {
-            styled.setSpan(
-                TypefaceSpan(plexTypeface(context)),
-                match.range.first,
-                match.range.last + 1,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-        }
-        val hasArabic = ArabicRuns.containsMatchIn(text)
-        val width = ceil(paint.measureText(text)).toInt() + pad * 2
         val metrics = paint.fontMetrics
-        if (hasArabic) {
-            // The layout is what decides the real size: measuring the string with one paint
-            // undercounts a run drawn in another face, and the tail of the line fell outside the
-            // bitmap that way.
-            // A wide measuring width, so the line never wraps: the bitmap takes the layout's own
-            // width afterwards, and measuring the string with the Latin face undercounts a line
-            // drawn partly in Plex, which pushed the digits onto a second line.
-            val layoutWidth = if (maxWidthPx > 0) maxWidthPx else (width * 3).coerceAtLeast(1)
-            val layout = StaticLayout.Builder
-                .obtain(styled, 0, styled.length, TextPaint(paint), layoutWidth)
-                .setIncludePad(false)
-                .build()
-            val bitmap = Bitmap.createBitmap(
-                (layout.width + pad * 2).coerceAtLeast(1),
-                (layout.height + pad * 2).coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888,
-            )
-            val canvas = Canvas(bitmap)
-            canvas.save()
-            canvas.translate(pad.toFloat(), pad.toFloat())
-            layout.draw(canvas)
-            canvas.restore()
-            return bitmap
-        }
+        val width = ceil(paint.measureText(text)).toInt() + pad * 2
         val height = ceil(metrics.descent - metrics.ascent).toInt() + pad * 2
         val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         Canvas(bitmap).drawText(text, pad.toFloat(), pad - metrics.ascent, paint)
         return bitmap
-    }
-
-    /** IBM Plex Sans Arabic, built from the copy in the APK the same way the temperature face is. */
-    private fun plexTypeface(context: Context): Typeface =
-        faces.getOrPut("plex") {
-            val file = File(context.cacheDir, "widget_plex_sans_arabic.ttf")
-            try {
-                synchronized(this) {
-                    if (!file.exists() || file.length() == 0L) {
-                        context.resources.openRawResource(R.font.ibm_plex_sans_arabic_medium).use { input ->
-                            file.outputStream().use { input.copyTo(it) }
-                        }
-                    }
-                }
-                Typeface.Builder(file).build() ?: Typeface.DEFAULT
-            } catch (_: Exception) {
-                Typeface.DEFAULT
-            }
-        }
-
-    /** Arabic letters and the Arabic presentation forms, the same ranges the app's text splits on. */
-    private val ArabicRuns =
-        Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+")
-
-    private class TypefaceSpan(private val face: Typeface) : MetricAffectingSpan() {
-        override fun updateDrawState(tp: TextPaint) {
-            tp.typeface = face
-        }
-
-        override fun updateMeasureState(tp: TextPaint) {
-            tp.typeface = face
-        }
     }
 }
