@@ -5,7 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.util.Locale
 import java.net.URL
@@ -14,6 +16,7 @@ import java.net.URLEncoder
 internal object ProviderHttp {
     const val USER_AGENT = "Ghaima/2.0 github.com/biZenX/Ghaima"
     private const val TIMEOUT_MS = 15_000
+    private const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
@@ -40,8 +43,16 @@ internal object ProviderHttp {
     }
 
     private suspend fun execute(url: String, headers: Map<String, String>, body: String?): Response = withContext(Dispatchers.IO) {
+        val parsed = try {
+            URL(url)
+        } catch (e: IOException) {
+            throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, e.message)
+        }
+        if (!parsed.protocol.equals("http", ignoreCase = true) && !parsed.protocol.equals("https", ignoreCase = true)) {
+            throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, "Unsupported URL scheme")
+        }
         val connection = try {
-            URL(url).openConnection() as HttpURLConnection
+            parsed.openConnection() as HttpURLConnection
         } catch (e: IOException) {
             throw WeatherProviderException(WeatherProviderException.Reason.NETWORK, e.message)
         }
@@ -58,12 +69,28 @@ internal object ProviderHttp {
             }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            Response(code, stream?.use { readLimited(it) }.orEmpty())
         } catch (e: IOException) {
             throw WeatherProviderException(WeatherProviderException.Reason.NETWORK, e.message)
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun readLimited(input: InputStream): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_RESPONSE_BYTES) {
+                throw WeatherProviderException(WeatherProviderException.Reason.BAD_RESPONSE, "Response too large")
+            }
+            output.write(buffer, 0, read)
+        }
+        return output.toString(Charsets.UTF_8.name())
     }
 
     fun language(): String = Locale.getDefault().language.ifBlank { "en" }
