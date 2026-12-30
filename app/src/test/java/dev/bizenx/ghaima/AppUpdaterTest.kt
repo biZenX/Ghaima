@@ -126,4 +126,24 @@ class AppUpdaterTest {
         assertFalse(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", "2.0.2", t0, t0 + 11 * hour))
         assertTrue(AppUpdater.shouldAutoPrompt("2.0.2", "2.0.1", "2.0.2", t0, t0 + 12 * hour))
     }
+
+    @Test
+    fun trustedApkUrlAllowsOnlyHttpsGitHubHosts() {
+        assertTrue(AppUpdater.isTrustedApkUrl("https://github.com/biZenX/Ghaima/releases/download/v2.0.2/app.apk"))
+        assertTrue(AppUpdater.isTrustedApkUrl("https://objects.githubusercontent.com/github-production-release-asset/123"))
+        assertTrue(AppUpdater.isTrustedApkUrl("https://release-assets.githubusercontent.com/abc.apk"))
+        assertFalse(AppUpdater.isTrustedApkUrl("http://github.com/biZenX/Ghaima/releases/download/v2.0.2/app.apk"))
+        assertFalse(AppUpdater.isTrustedApkUrl("https://evil.example.com/app.apk"))
+        assertFalse(AppUpdater.isTrustedApkUrl("https://github.com.evil.example/app.apk"))
+        assertFalse(AppUpdater.isTrustedApkUrl("https://notgithubusercontent.com/app.apk"))
+    }
+
+    @Test
+    fun sanitizeVersionForFileRemovesTraversalCharacters() {
+        assertEquals("2.0.2", AppUpdater.sanitizeVersionForFile("2.0.2"))
+        assertEquals("_.._evil", AppUpdater.sanitizeVersionForFile("../../evil"))
+        assertEquals("update", AppUpdater.sanitizeVersionForFile("..."))
+        assertFalse(AppUpdater.sanitizeVersionForFile("../../evil/app").contains("/"))
+        assertFalse(AppUpdater.sanitizeVersionForFile("..\\..\\evil").contains("\\"))
+    }
 }

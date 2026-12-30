@@ -22,10 +22,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 data class ReleaseInfo(
     val versionName: String,
@@ -66,7 +68,9 @@ object AppUpdater {
     private const val REMIND_INTERVAL_MS = 12 * 60 * 60_000L
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 20_000
+    private const val MAX_RELEASE_JSON_BYTES = 1024 * 1024
     private const val UPDATES_DIR = "updates"
+    private val SAFE_VERSION_CHARS = Regex("[^A-Za-z0-9._-]")
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -97,6 +101,16 @@ object AppUpdater {
         if (dismissedAtMs <= 0L || nowMs < dismissedAtMs) return true
         return (nowMs - dismissedAtMs) >= REMIND_INTERVAL_MS
     }
+
+    internal fun isTrustedApkUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { URL(rawUrl) }.getOrNull() ?: return false
+        if (!parsed.protocol.equals("https", ignoreCase = true)) return false
+        val host = parsed.host.lowercase(Locale.ROOT)
+        return host == "github.com" || host.endsWith(".githubusercontent.com")
+    }
+
+    internal fun sanitizeVersionForFile(version: String): String =
+        version.trim().replace(SAFE_VERSION_CHARS, "_").trim('.').ifBlank { "update" }.take(64)
 
     internal fun isNewerVersion(remote: String, local: String): Boolean {
         val remoteParts = parseVersionParts(remote)
@@ -252,7 +266,7 @@ object AppUpdater {
             if (code !in 200..299) {
                 throw IllegalStateException("GitHub API HTTP $code")
             }
-            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            val text = readLimited(conn.inputStream, MAX_RELEASE_JSON_BYTES)
             val json = JSONObject(text)
             val tagName = json.optString("tag_name").trim()
             if (tagName.isBlank()) return null
@@ -271,7 +285,7 @@ object AppUpdater {
                     break
                 }
             }
-            val finalUrl = apkUrl?.takeIf { it.isNotBlank() } ?: return null
+            val finalUrl = apkUrl?.takeIf { isTrustedApkUrl(it) } ?: return null
             val (notesAr, notesEn, fallback) = parseBilingualNotes(body)
             return ReleaseInfo(
                 versionName = versionName,
@@ -297,7 +311,8 @@ object AppUpdater {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = File(appContext.cacheDir, UPDATES_DIR).apply { mkdirs() }
-                    val targetFile = File(dir, "Ghaima-${release.versionName}.apk")
+                    val safeVersion = sanitizeVersionForFile(release.versionName)
+                    val targetFile = File(dir, "Ghaima-$safeVersion.apk")
                     // Reuse already-downloaded intact APK instead of re-downloading
                     if (targetFile.isFile && targetFile.length() > 0L &&
                         (release.apkSizeBytes <= 0L || targetFile.length() == release.apkSizeBytes)
@@ -306,7 +321,7 @@ object AppUpdater {
                     }
                     // Clean old files and download atomically into a .part file
                     dir.listFiles()?.forEach { it.delete() }
-                    val partFile = File(dir, "Ghaima-${release.versionName}.apk.part")
+                    val partFile = File(dir, "Ghaima-$safeVersion.apk.part")
                     try {
                         downloadWithRedirects(release.apkUrl, partFile, release.apkSizeBytes) { progress, downloaded, total ->
                             _state.value = UpdateState.Downloading(release, progress, downloaded, total)
@@ -352,8 +367,11 @@ object AppUpdater {
         var currentUrl = startUrl
         var redirects = 0
         while (redirects < 5) {
+            if (!isTrustedApkUrl(currentUrl)) {
+                throw IllegalStateException("Untrusted APK download URL")
+            }
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
+                instanceFollowRedirects = false
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("User-Agent", "Ghaima-Android/${BuildConfig.VERSION_NAME}")
@@ -363,7 +381,9 @@ object AppUpdater {
                 val location = conn.getHeaderField("Location")
                 conn.disconnect()
                 if (location.isNullOrBlank()) throw IllegalStateException("Redirect missing Location")
-                currentUrl = location
+                val resolved = URL(URL(currentUrl), location).toString()
+                if (!isTrustedApkUrl(resolved)) throw IllegalStateException("Untrusted redirect URL")
+                currentUrl = resolved
                 redirects++
                 continue
             }
@@ -398,6 +418,22 @@ object AppUpdater {
             return
         }
         throw IllegalStateException("Too many redirects")
+    }
+
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        input.use { stream ->
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > maxBytes) throw IllegalStateException("Release metadata exceeds limit")
+                output.write(buffer, 0, read)
+            }
+        }
+        return output.toString(Charsets.UTF_8.name())
     }
 
     /**
