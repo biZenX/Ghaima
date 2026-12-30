@@ -214,7 +214,7 @@ class GhaimaWallpaperService : WallpaperService() {
 
         override fun onZoomChanged(zoom: Float) {
             systemZoom = zoom.coerceIn(0f, 1f)
-            if (!visible) drawFrame()
+            if (!visible && surfaceHolder.surface?.isValid == true) drawFrame()
         }
 
         override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xOffsetStep: Float, yOffsetStep: Float, xPixelOffset: Int, yPixelOffset: Int) {
@@ -255,7 +255,7 @@ class GhaimaWallpaperService : WallpaperService() {
             val clock = WeatherSimulation.timeFor(fetched, timeOverride, now)
             val snapshot = fetched?.atSkyTime(clock)
             val effects = snapshot != null && settings.isWallpaperEffectsEnabled() && settings.isWeatherEffectsEnabled() && !DeviceUtils.isPowerSaveMode(applicationContext)
-            val spec = if (effects && snapshot != null) simulation?.spec ?: WeatherEffectSpec.from(snapshot) else WeatherEffectSpec.None
+            val spec = if (effects) simulation?.spec ?: WeatherEffectSpec.from(snapshot) else WeatherEffectSpec.None
             return Presentation(snapshot, WeatherPalette.from(snapshot, clock, timeOverride), spec, clock, now / 60_000L).also { shown = it }
         }
 
