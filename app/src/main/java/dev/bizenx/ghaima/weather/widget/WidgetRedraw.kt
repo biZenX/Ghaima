@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -35,10 +36,23 @@ internal object WidgetRedraw {
     )
 
     @Volatile private var drawnAt: Long? = null
+    @Volatile private var nightMode: Int? = null
+    @Volatile private var receiverRegistered = false
 
     fun start(context: Context) {
-        ContextCompat.registerReceiver(context, WidgetRedrawReceiver(), IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (!receiverRegistered) {
+            receiverRegistered = true
+            ContextCompat.registerReceiver(context.applicationContext, WidgetRedrawReceiver(), IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         schedule(context)
+    }
+
+    fun onConfigurationChanged(context: Context, config: Configuration) {
+        val mode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (mode == nightMode) return
+        nightMode = mode
+        WeatherWidgetUpdater.updateAll(context)
     }
 
     // RTC rather than RTC_WAKEUP: nobody sees a widget while the phone sleeps, so a due alarm can wait for it to wake.
@@ -89,7 +103,9 @@ class WidgetRedrawReceiver : BroadcastReceiver() {
             try {
                 if (intent?.action == WidgetRedraw.ACTION_REFRESH) {
                     val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                    refreshWidgetWeather(app, WidgetConfigStore(app).location(id))
+                    if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        refreshWidgetWeather(app, WidgetConfigStore(app).location(id))
+                    }
                 } else if (WeatherWidgetUpdater.hasWidgets(app)) {
                     WidgetRedraw.onBroadcast(app, intent?.action)
                 }

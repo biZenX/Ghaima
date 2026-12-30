@@ -4,6 +4,7 @@ import dev.bizenx.ghaima.weather.notify.QuietTime
 import dev.bizenx.ghaima.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import dev.bizenx.ghaima.data.repository.AppLanguage
 import dev.bizenx.ghaima.data.repository.SettingsRepository
 import dev.bizenx.ghaima.supporter.Supporter
@@ -37,6 +38,11 @@ class GhaimaApp : Application() {
         }
         super.attachBaseContext(base.createConfigurationContext(config))
         context = this
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        WidgetRedraw.onConfigurationChanged(this, newConfig)
     }
 
     override fun onCreate() {
