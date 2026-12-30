@@ -8,6 +8,7 @@ import java.io.StringReader
 import java.time.DateTimeException
 import java.time.OffsetDateTime
 import java.util.Locale
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -60,8 +61,10 @@ internal class CapPolygon(private val points: List<Pair<Double, Double>>) : CapA
 
 internal class CapCircle(private val latitude: Double, private val longitude: Double, private val radiusKm: Double) : CapArea {
     override fun contains(latitude: Double, longitude: Double): Boolean {
+        if (radiusKm < 0.0 || !radiusKm.isFinite()) return false
         val north = (latitude - this.latitude) * KM_PER_DEGREE
-        val east = (longitude - this.longitude) * KM_PER_DEGREE * cos(Math.toRadians(latitude))
+        val deltaLon = ((longitude - this.longitude + 540.0) % 360.0) - 180.0
+        val east = deltaLon * KM_PER_DEGREE * cos(Math.toRadians(latitude))
         return hypot(north, east) <= radiusKm
     }
 
@@ -76,8 +79,20 @@ internal object CapAlerts {
     private val WHITESPACE = Regex("\\s+")
 
     fun parse(xml: String): CapMessage? {
-        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        val alert = factory.newDocumentBuilder().parse(InputSource(StringReader(xml))).documentElement
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            isExpandEntityReferences = false
+            isXIncludeAware = false
+            runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
+            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        }
+        val builder = factory.newDocumentBuilder().apply {
+            setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        }
+        val alert = builder.parse(InputSource(StringReader(xml))).documentElement
         val identifier = alert.text("identifier") ?: return null
         val type = alert.text("msgType")
         return CapMessage(
@@ -175,7 +190,8 @@ internal object CapAlerts {
     private fun parseCircle(text: String): CapCircle? {
         val (center, radius) = text.trim().split(WHITESPACE).takeIf { it.size == 2 } ?: return null
         val (latitude, longitude) = parsePoint(center) ?: return null
-        return CapCircle(latitude, longitude, radius.toDoubleOrNull() ?: return null)
+        val radiusKm = radius.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() } ?: return null
+        return CapCircle(latitude, longitude, radiusKm)
     }
 
     private fun parsePoint(text: String): Pair<Double, Double>? {
