@@ -8,7 +8,6 @@ import java.io.StringReader
 import java.time.DateTimeException
 import java.time.OffsetDateTime
 import java.util.Locale
-import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -82,12 +81,6 @@ internal object CapAlerts {
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
             isExpandEntityReferences = false
-            isXIncludeAware = false
-            runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
-            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
-            runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
         }
         val builder = factory.newDocumentBuilder().apply {
             setEntityResolver { _, _ -> InputSource(StringReader("")) }
@@ -190,8 +183,7 @@ internal object CapAlerts {
     private fun parseCircle(text: String): CapCircle? {
         val (center, radius) = text.trim().split(WHITESPACE).takeIf { it.size == 2 } ?: return null
         val (latitude, longitude) = parsePoint(center) ?: return null
-        val radiusKm = radius.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() } ?: return null
-        return CapCircle(latitude, longitude, radiusKm)
+        return CapCircle(latitude, longitude, radius.toDoubleOrNull() ?: return null)
     }
 
     private fun parsePoint(text: String): Pair<Double, Double>? {
